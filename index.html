@@ -1493,8 +1493,10 @@ function contributionContext(hero,rows){
  const effect=weight?output.reduce((n,r)=>n+r.effect*r.weight,0)/weight:null;
  const weakPrimary=primary&&primary.effect<0&&meaningfulMetric(primary);
  const credit=Boolean(primary)&&!weakPrimary&&effect!==null&&effect>=-.12;
- const independent=new Set(output.map(r=>r.key==='finals'||r.key==='elims'?'finishing':r.key.startsWith('utility:')?'utility':r.key));
- return {credit,canPraiseSurvival:credit&&independent.size>=2&&!output.some(r=>r.effect<0&&meaningfulMetric(r)),effect};
+ // Survival is meaningful when the hero's role-critical output is at peer level;
+ // requiring a second unrelated output metric wrongly rejected damage + survival.
+ const otherWeakness=output.some(r=>r!==primary&&r.effect<0&&meaningfulMetric(r));
+ return {credit,canPraiseSurvival:credit&&!otherWeakness,effect,primary};
 }
 function comparisonRows(hero,a=performanceAssessment(hero)){
  const orders={support:['healing','damage','deaths','assists','finals'],tank:['damage','mitigation','deaths','finals'],damage:['damage','finals','deaths','elims']};
@@ -1575,11 +1577,16 @@ function coachingReport(hero){
  const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
  const personal=personalOutcomeStrength(hero);
- const detail=m=>fmt(m.value)+' vs '+fmt(m.baseline)+' / 10 min'+(e.level==='limited'?' · tentative':'');
+ const detail=m=>{
+  let text=fmt(m.value)+' vs '+fmt(m.baseline)+' '+metricName(m.key).toLowerCase()+' / 10 min';
+  if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary)text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs '+fmt(context.primary.baseline)+' / 10 min';
+  return text+(e.level==='limited'?' · tentative':'');
+ };
  const strongLabels={deaths:'Fewer deaths, contribution held',healing:'Healing output signal',damage:'Damage output signal',finals:'Finishing output signal',elims:'Elimination output signal',mitigation:'Mitigation output signal',assists:'Assist output signal'};
  const weakLabels={deaths:'Reduce deaths',healing:'Raise healing output',damage:'Add damage safely',finals:'Improve finishing output',elims:'Improve elimination output',mitigation:'Review mitigation use',assists:'Increase assist contribution','utility:damage_amplified_avg_per_10_min':'Boost more damage','utility:players_saved_avg_per_10_min':'Review ally saves','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Review cleanse use'};
  const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
- const strength=strong?signal(strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
+ const survivalLabel=hero.role==='support'?'Fewer deaths, healing held':hero.role==='tank'?'Fewer deaths, tank output held':'Fewer deaths, damage held';
+ const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
  const balancedFocus=a.state==='above'
   ?signal('Sustain the overall edge','Role-weighted metrics are above same-hero peers and lift this pick.'+(e.level==='limited'?' Treat this as tentative.':''))
   :a.state==='below'
