@@ -1,0 +1,258 @@
+// Hero Coach application section: 05-hero-details.js
+function compareRow(label,value) {
+  const row = node("div","","compare-row");
+  const track = node("div","","bar-track");
+  const fill = node("div","","bar-fill");
+  fill.style.width = Number.isFinite(value) ? Math.max(0,Math.min(100,value)) + "%" : "0%";
+  track.append(fill);
+  row.append(node("span",label),track,node("strong",percent(value)));
+  return row;
+}
+function renderRoster() {
+  const heroes = catalog.filter(hero => hero.role === selectedRole);
+  if (!heroes.some(hero => hero.key === selectedHero)) selectedHero = [...heroes].sort((a,b)=>(combinedHero(b.key)?.time_played||0)-(combinedHero(a.key)?.time_played||0))[0]?.key;
+  byId("roster").replaceChildren(...heroes.map(hero => {
+    const button = node("button","","hero-tile");
+    button.type = "button";
+    button.setAttribute("aria-label",hero.name);
+    button.setAttribute("aria-pressed",String(hero.key === selectedHero));
+    const e=adviceEvidence(hero);button.className+=' evidence-'+e.level;button.title=e.label+': '+e.reason+' '+e.action;button.setAttribute('aria-description',button.title);
+    button.append(portrait(hero),node("span",hero.name),node('small',e.label==='Supported assessment'?'Supported':e.label==='Limited evidence'?'Limited':'Unassessed','roster-evidence'));
+    button.onclick = () => { selectedHero = hero.key; renderRoster(); void loadReference(hero.key); };
+    return button;
+  }));
+  const hero = heroes.find(hero => hero.key === selectedHero);
+  const stats = combinedHero(selectedHero);
+  const detail = byId("heroDetail");
+  detail.replaceChildren();
+  byId("empty").textContent = stats ? "" : "No personal stats available for " + (hero?.name || "this hero") + ".";
+  if (!hero) return;
+  const heading = node("div","","detail-heading");
+  heading.append(portrait(hero),node("h3",hero.name));
+  const assessment=kitAssessment(hero.key);heading.append(infoPopover("Playstyle and aim requirements",node('p',assessment.note+" Aim preference "+(assessment.aim>0?'+':'')+assessment.aim+" points, only while the mode is enabled. "+(assessment.reviewed?"Reviewed kit; changed ability text invalidates this assessment.":"Limited automatic assessment."))));
+  detail.append(heading,evidencePanel(hero));
+  const summary = node("div","","stat-strip");
+  for (const [label,value] of [["Winrate",percent(winrate(stats))],["Games",fmt(stats?.games_played)],["Playtime",duration(stats?.time_played)],["KDA",fmt(stats?.kda)]]) {
+    const cell = node("div");
+    cell.append(node("strong",value),node("small",label));
+    summary.append(cell);
+  }
+  detail.append(summary);
+  detail.append(renderReferences(hero));
+  const development=node('div');
+  const deaths=heroMetrics(hero).find(m=>m.key==='deaths_avg_per_10_min')?.value;
+  if(Number.isFinite(deaths))development.append(node('p',"Your current survival: "+fmt(deaths)+" deaths per 10 minutes ("+fmt(deaths/10)+" per minute). This is your career average, not a rank standard."));
+  development.append(node('p',"For "+ranks[goalFor(hero.role)]+", no reliable public standard for your hero is available for accuracy, deaths, damage or healing. A required improvement in percentages or deaths per minute therefore cannot be calculated here. More damage or healing alone does not prove better impact."));
+  development.append(node('p',"You can compare your hero win rate with the same hero in the loaded rank win-rate data. Career stats and meta may cover different periods and modes. During practice, review avoidable deaths while maintaining your role contribution; replay footage and relevant match data are needed to understand why."));
+  detail.append(infoPopover("Development towards "+ranks[goalFor(hero.role)],development));
+  const report=contribution(hero), panel=node('div','','contribution');
+  panel.append(node('h4',report.title),infoPopover("Assessment criteria",node('p',report.text)));
+  const evidenceList=evidence(hero.key);
+  for(const item of evidenceList)panel.append(node('small',modes[item.mode]+' · '+percent(winrate(item.stats))+" wins · "+fmt(item.stats.games_played)+" games · "+duration(item.stats.time_played)));
+  if(hero.role==='tank'&&mitigationMetric(hero.key)===null)panel.append(node('small',"Mitigation: not supplied by the public source. Not zero, and not replaced with shield damage blocked."));
+  const list=node('div','','metric-grid');
+  for(const m of report.metrics.filter(m=>m.core)){const cell=node('div');cell.append(node('strong',fmt(m.value)),node('small',m.label));list.append(cell);}panel.append(list);
+  const utility=report.metrics.filter(m=>!m.core);
+  if(utility.length){const disclosure=node('details');disclosure.append(node('summary',"Hero-specific utility ("+utility.length+')'));
+    const grid=node('div','','metric-grid');for(const m of utility){const cell=node('div');cell.append(node('strong',fmt(m.value)),node('small',m.label));grid.append(cell);}disclosure.append(grid);panel.append(disclosure);
+  }else panel.append(node('small',"Hero-specific utility is missing from the loaded source data."));
+
+  const item={hero,stats,meta:metaFor(hero.key,hero.role),target:targetFor(hero.key)};
+  const calculation=scoreParts(item);
+  if(calculation)panel.append(infoPopover('How your recommendation index is calculated',pickExplanation(item)));
+
+  detail.append(panel);
+  const combat=combatEvidence(hero.key);
+  if(combat.rows.length)detail.append(node('p','Eliminations / deaths: '+fmt(combat.eliminations)+' / '+fmt(combat.deaths)+" · ratio "+fmt(combat.ratio)+(combat.adequate?'':" · limited sample")+". Eliminations also include assists."));
+  const fit = suitability(hero,stats,metaFor(hero.key));
+  detail.append(node("p",fit.reason,fit.eligible ? "chart-note" : "error"));
+  const hit = accuracyDetails(hero.key);
+  if (hit.samples.length) detail.append(node("small",hit.samples.map(sample=>modes[sample.mode] + " " + percent(sample.value)).join(" · ") + (hit.samples.length > 1 ? " · combined and weighted by playtime" : "")));
+  if (Object.keys(careerErrors).length) detail.append(node("small","Some accuracy data could not be refreshed."));
+
+  const meta = metaFor(hero.key);
+  const comparison = node("div","","comparison");
+  comparison.append(node("h4","Winrate · " + metaLabel()),compareRow(displayTag(),winrate(stats)),compareRow(profile?.competitive?.[account.platform]?.[selectedRole]?.division?"Role rank":"Comparison target",meta?.winrate));
+  comparison.append(compareRow(ranks[goalFor(selectedRole)],targetFor(hero.key)?.winrate));
+  if (meta && played(stats)) {
+    const delta = winrate(stats) - meta.winrate;
+    comparison.append(node("small",(delta >= 0 ? "+" : "") + fmt(delta) + " percentage points · " + fmt(stats.games_played) + " personal games"));
+  }
+  comparison.append(node("small",meta ? "Pick rate " + percent(meta.pickrate) + " · Ban rate " + percent(meta.banrate) + " · population context only; win rate is the main population input" : "Population stats are missing for this hero and selection."));
+  comparison.append(infoPopover("About this comparison",node("p","Career stats and meta may cover different periods and game variants. This difference does not assess your rank.")));
+  detail.append(comparison);
+  detail.append(infoPopover("About the measurements",node('p',"Output stats are per 10 minutes, weighted by playtime. Utility fields use the source names. Missing means unknown. No rank percentiles or replay assessment.")));
+}
+function meaningfulMetric(m){
+ const floor=m?.key==='deaths'?.5:m?.key?.startsWith('utility:')?.1:.5;
+ return Number.isFinite(m?.difference)&&Math.abs(m.difference)>=Math.max(floor,Math.abs(m.baseline)*.05)&&Math.abs(m.effect)>=.25;
+}
+function contributionContext(hero,rows){
+ const primary=rows.find(r=>r.key===(hero.role==='support'?'healing':'damage'));
+ const output=rows.filter(r=>r.key!=='deaths'&&r.weight>0),weight=output.reduce((n,r)=>n+r.weight,0);
+ const effect=weight?output.reduce((n,r)=>n+r.effect*r.weight,0)/weight:null;
+ const weakPrimary=primary&&primary.effect<0&&meaningfulMetric(primary);
+ const credit=Boolean(primary)&&!weakPrimary&&effect!==null&&effect>=-.12;
+ // Survival is meaningful when the hero's role-critical output is at peer level;
+ // requiring a second unrelated output metric wrongly rejected damage + survival.
+ const otherWeakness=output.some(r=>r!==primary&&r.effect<0&&meaningfulMetric(r));
+ return {credit,canPraiseSurvival:credit&&!otherWeakness,effect,primary,otherWeakness,outputs:output};
+}
+function comparisonRows(hero,a=performanceAssessment(hero)){
+ const orders={support:['healing','damage','deaths','assists','finals'],tank:['damage','mitigation','deaths','finals'],damage:['damage','finals','deaths','elims']};
+ const own=personalRates(hero),weights=performanceWeights(hero);
+ const utilities=[...new Set([...Object.keys(own),...Object.keys(a.group?.metrics||{})].filter(k=>k.startsWith('utility:')))];
+ return [...orders[hero.role],...utilities].map(key=>{
+  const measured=a.rows.find(r=>r.key===key),b=a.group?.metrics?.[key];
+  const value=Number.isFinite(own[key])?own[key]:null;
+  const baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(b.median)?b.median:null;
+  const n=measured?.n||b?.n||0,difference=value!==null&&baseline!==null?value-baseline:null;
+  return {key,label:metricName(key),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Boolean(weights[key]||(key==='finals'||key==='elims')&&weights.finishing||(key.startsWith('utility:')&&weights.utility)),effect:measured?.effect??null};
+ });
+}
+function comparisonTable(hero,a=performanceAssessment(hero)){
+ const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table');
+ const caption=node('caption','Per 10 minutes · same hero');table.append(caption);
+ const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
+ const body=node('tbody');
+ for(const m of comparisonRows(hero,a)){
+  const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
+  label.append(node('small',m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':'No usable references'));
+  const you=node('td',m.value===null?'Missing':fmt(m.value)),peer=node('td',m.baseline===null?'Unavailable':fmt(m.baseline)),gap=node('td','','metric-gap');
+  if(m.difference===null)gap.append(node('span','—'));else{
+   gap.append(node('strong',(m.difference>0?'+':'')+fmt(m.difference)));
+   gap.append(node('small',m.percent===null?'Zero reference median':Math.abs(m.percent)<.5?'Near median':fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
+   if(m.effect!==null&&meaningfulMetric(m))gap.className+=' '+(m.effect>0?'metric-favourable':'metric-lower');
+  }
+  tr.append(label,you,peer,gap);body.append(tr);
+ }
+ table.append(body);wrap.append(table);return wrap;
+}
+function nextRankGuidance(hero){
+ const details=node('details','','rankup-guidance');details.append(node('summary','What would change at the next rank?'));
+ const body=node('div','','rankup-body'),result=referenceResult(hero.key),group=result?.target,values=personalRates(hero);
+ if(!group){body.append(node('p','No usable next-rank comparison is available yet. The dashboard will not invent a target.'));details.append(body);return details;}
+ const ownIndex=rankOrder.indexOf(result.own?.division),targetIndex=rankOrder.indexOf(group.division);
+ if(ownIndex>=0&&targetIndex<=ownIndex){body.append(node('p','A higher-rank same-hero cohort is not available for this role rank.'));details.append(body);return details;}
+ const keys=hero.role==='support'?['healing','damage','deaths']:hero.role==='tank'?['damage','mitigation','deaths']:['damage','finals','deaths'];
+ const rows=keys.map(key=>{const b=group.metrics?.[key],value=values[key];return {key,b,value,ready:Number.isFinite(value)&&Number.isFinite(b?.median)&&b.n>=10};});
+ const required=hero.role==='support'?['healing','deaths']:['damage','deaths'];
+ if(required.some(key=>!rows.some(r=>r.key===key&&r.ready))){
+  const missing=required.filter(key=>!rows.some(r=>r.key===key&&r.ready)).map(metricName);
+  body.append(node('p','Not enough next-rank references yet for '+missing.join(' and ')+'. Each core comparison needs at least 10 same-hero players.'));
+  details.append(body);return details;
+ }
+ const targetName=group.division==='champion'?'Champion':ranks[group.division]||group.division||'the next rank';
+ body.append(node('p','Same hero · '+targetName+' · '+fmt(group.n||0)+' reference players. Compare your current per-10 output with their median:'));
+ for(const row of rows.filter(r=>r.ready)){
+  const lower=row.key==='deaths',gap=lower?row.value-row.b.median:row.b.median-row.value,label=metricName(row.key),direction=lower?'fewer':'more';
+  body.append(node('p',label+': '+(gap>.05?'about '+fmt(gap)+' '+direction+' / 10 min to match the median': 'at or above the median')+' ('+fmt(row.b.median)+'; '+row.b.n+' references).'));
+ }
+ const missing=rows.filter(r=>!r.ready).map(r=>metricName(r.key));
+ if(missing.length)body.append(node('small','No reliable next-rank reference yet for '+missing.join(', ')+'.'));
+ if(Number.isFinite(group.mixGap)&&group.mixGap>.25)body.append(node('small','Caution: your Quick Play share differs from this cohort by '+fmt(group.mixGap*100)+' percentage points, so the per-10 comparison may reflect a different mode mix.'));
+ body.append(node('small','These are next-rank peer medians, not promotion requirements. Output stats alone cannot prove fight impact.'));
+ details.append(body);return details;
+}
+function personalOutcomeStrength(hero){
+ const stats=combinedHero(hero.key),n=stats?.games_played||0,seconds=stats?.time_played||0,rate=winrate(stats);
+ const values=personalRates(hero),primary=hero.role==='support'?'healing':'damage';
+ if(!Number.isFinite(rate)||n<20||seconds<3600||!Number.isFinite(values.deaths)||!Number.isFinite(values[primary]))return null;
+ // Require a conservative positive outcome signal; wins remain outcomes, not a skill or rank benchmark.
+ const p=rate/100,z=(p-.5)/Math.sqrt(.25/n);
+ if(p<=.5||z<1.28)return null;
+ const modeRows=Object.entries(data).filter(([,entry])=>entry.stats?.heroes?.[hero.key]?.games_played>0);
+ const modeNames=[...new Set(modeRows.map(([mode])=>modes[mode]||mode))].join(' + ')||'available modes';
+ return {label:'Winning record',detail:fmt(rate)+'% win rate across '+fmt(n)+' '+modeNames+' games. No rank comparison yet.',metric:null,kind:'personal'};
+}
+function coachingReport(hero){
+ const a=performanceAssessment(hero),e=adviceEvidence(hero);
+ const signal=(label,detail,metric=null)=>({label,detail,metric});
+ if(e.level==='unassessed'){
+  const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
+  return {evidence:e,strength:personal||signal('No verified strength yet','There is not enough reliable comparison data.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',e.reason)};
+ }
+ const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
+ const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
+ const personal=personalOutcomeStrength(hero);
+ const detail=m=>{
+  let text='You '+fmt(m.value)+' '+metricName(m.key).toLowerCase()+' per 10 min · median '+fmt(m.baseline);
+  if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs median '+fmt(context.primary.baseline)+' per 10 min';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs median '+fmt(mitigation.baseline)+' per 10 min';}
+  return text+(e.level==='limited'?' · tentative':'');
+ };
+ const strongLabels={deaths:'Fewer deaths, output on track',healing:'Healing above median',damage:'Damage above median',finals:'Final blows above median',elims:'Eliminations above median',mitigation:'Mitigation above median',assists:'Assists above median','utility:damage_amplified_avg_per_10_min':'More damage amplified','utility:players_saved_avg_per_10_min':'More allies saved','utility:enemies_slept_avg_per_10_min':'More enemies slept','utility:negative_effects_cleansed_avg_per_10_min':'More effects cleansed'};
+ const weakLabels={deaths:'Reduce deaths',healing:'Heal more',damage:'Deal more damage',finals:'Secure more final blows',elims:'Secure more eliminations',mitigation:'Mitigate more damage',assists:'Get more assists','utility:damage_amplified_avg_per_10_min':'Amplify more damage','utility:players_saved_avg_per_10_min':'Save more allies','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Cleanse more effects'};
+ const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
+ const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
+ const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
+ const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No standout strength yet',survivalOnly?survivalBlock:'No role stat is clearly above its comparison median.');
+ const balancedFocus=a.state==='above'
+  ?signal('Keep this up','Your key stats are above the comparison medians overall.'+(e.level==='limited'?' Treat this as tentative.':''))
+  :a.state==='below'
+   ?signal('Work on the key gaps','Several role stats are below the comparison medians; no single gap dominates.'+(e.level==='limited'?' This result is tentative.':''))
+   :e.level==='limited'
+    ?signal(a.state==='unavailable'?'Peer comparison pending':'Need more comparison data',a.state==='unavailable'?a.reason:'The comparison is too uncertain to judge the overall balance.')
+    :signal('Stats near the median','No large gap stands out. Any measured strength still counts.');
+ const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):balancedFocus;
+ return {evidence:e,strength,focus};
+}
+function coachingSignals(hero){
+ const report=coachingReport(hero),pair=node('div','','coach-pair');
+ for(const type of ['strength','focus']){
+  const signal=report[type],emphasized=Boolean(signal.metric)||signal.kind==='personal',cell=node('div','','coach-signal '+type+(emphasized?'':' neutral')+(signal.kind?' '+signal.kind:''));
+  cell.append(node('span',type==='strength'?'Strength':'Focus','coach-label'),node('strong',signal.label),node('small',signal.detail));pair.append(cell);
+ }
+ return pair;
+}
+function pickExplanation(item){
+ const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
+ box.append(node('h4',item.hero.name),coachingSignals(item.hero));
+ const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · estimated comparison rank':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
+ box.append(node('p',cohort,'comparison-scope'),comparisonTable(item.hero,a));
+ box.append(nextRankGuidance(item.hero));
+ box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));
+ if(a.state==='unavailable')box.append(node('p',a.reason));
+ const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
+ box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
+ if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
+ box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
+ const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
+ for(const [label,value]of [['Same-hero performance',a.state==='unavailable'?null:w.peerAdjustment],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Less Aim preference',w.comfort],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Unavailable':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
+ calculation.append(node('p','Baseline 50 → index '+fmt(w.total)+'. Close choices can retain a 0.35-point stability margin. Hours improve sample confidence; they add no skill bonus.'));box.append(calculation);return box;
+}
+
+function infoPopover(label,content){
+  const info=node('details','','info-popover');
+  const trigger=node('summary','ⓘ '+label);
+  const body=node('div','','info-content');body.append(content);
+  info.append(trigger,body);
+
+  return info;
+}
+function renderHeaderLineup(){
+  byId('headerLineup').replaceChildren(...Object.entries({support:'Support',damage:'DPS',tank:'Tank'}).map(([role,label])=>{
+    const pick=recommendations(role)[0],tile=node('div','','lineup-hero');
+    if(pick)tile.append(portrait(pick.hero));
+    tile.append(node('span',pick?pick.hero.name:label));return tile;
+  }));
+}
+function render() {
+
+  const parts = displayTag().split("#");
+  byId("playerHeading").replaceChildren(document.createTextNode(parts[0]),node("span",parts[1] ? "#" + parts[1] : ""));
+  byId("playerContext").textContent = account.platform.toUpperCase() + " / " + regions[account.region] + " · Competitive recommendations · all experience counts";
+  byId("profileLink").href = "https://overwatch.blizzard.com/en-us/career/" + encodeURIComponent(account.player) + "/";
+  for (const mode of Object.keys(modes)) byId(mode + "Link").href = endpoint(mode);
+  renderAdvice();
+  // The hidden decorative lineup does not need rebuilding.
+  const general = combinedGeneral();
+  byId("overviewStats").replaceChildren(...[["Games",fmt(general?.games_played)],["Winrate",percent(winrate(general))],["Playtime",duration(general?.time_played)]].map(([label,value]) => {
+    const item=node("div");item.append(node("strong",value),node("small",label));return item;
+  }));
+  const timestamps = Object.values(data).map(entry=>entry.at).filter(Number.isFinite);
+  byId("freshness").textContent=updateEvidence+" Automatic check every 10 minutes while this page is visible. Fetching does not guarantee up-to-date Blizzard stats.";
+  byId("stamp").textContent = "Checked · " + (timestamps.length ? date(Math.max(...timestamps)) : "—");
+  renderProviders();
+  byId("dataDetails").replaceChildren(...Object.entries(modes).map(([mode,label])=>node("p",label + " · " + (data[mode] ? fmt(data[mode].stats.general.games_played) + " games · " + (data[mode].source||"Saved source") + " · " + date(data[mode].at) : "no profile data") + (errors[mode] ? " · " + errors[mode] : ""))));
+  renderRoster();
+}

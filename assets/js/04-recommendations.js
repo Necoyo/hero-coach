@@ -1,0 +1,336 @@
+// Hero Coach application section: 04-recommendations.js
+function node(tag,text = "",cls = "") {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  item.className = cls;
+  return item;
+}
+function portrait(hero) {
+  const img = node("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.decoding = "async";
+  if (hero?.portrait?.startsWith("https://")) img.src = hero.portrait;
+  img.onerror = () => img.remove();
+  return img;
+}
+function valid(stats) {
+  return stats && Number.isFinite(stats.general?.games_played) && stats.heroes && typeof stats.heroes === "object"
+    && !Array.isArray(stats.heroes) && Object.values(stats.heroes).every(value => value && typeof value === "object" && !Array.isArray(value));
+}
+function validMeta(rows) {
+  return Array.isArray(rows) && rows.length > 0 && rows.every(row => typeof row.hero === "string"
+    && Number.isFinite(row.winrate) && row.winrate >= 0 && row.winrate <= 100
+    && Number.isFinite(row.pickrate) && row.pickrate >= 0 && row.pickrate <= 100);
+}
+function played(stats) {
+  return stats && Number.isFinite(stats.games_played) && stats.games_played > 0
+    && Number.isFinite(stats.games_won) && stats.games_won >= 0 && stats.games_won <= stats.games_played;
+}
+function winrate(stats) {
+  if (!played(stats)) return null;
+  return Number.isFinite(stats.winrate) ? stats.winrate : stats.games_won / stats.games_played * 100;
+}
+function roleHistory(role){
+  const rows=catalog.filter(hero=>hero.role===role).map(hero=>({hero,seconds:Math.max(0,combinedHero(hero.key)?.time_played||0)})).filter(item=>item.seconds>0).sort((a,b)=>b.seconds-a.seconds);
+  return {rows,total:rows.reduce((sum,item)=>sum+item.seconds,0),favorite:rows[0]||null};
+}
+function hoursSignal(hero){
+  const history=roleHistory(hero.role),seconds=Math.max(0,combinedHero(hero.key)?.time_played||0),max=history.favorite?.seconds||0;
+  return {seconds,history,familiarity:max?Math.log1p(seconds/3600)/Math.log1p(max/3600):0,novelty:max?1-seconds/max:1};
+}
+function scoreParts(item){
+ const metaDetail=metaScoreDetail(item),meta=metaDetail.score,stats=item.stats,n=played(stats)?stats.games_played:0,own=n?winrate(stats):null;
+ const evidenceN=Math.min(n,Math.max(0,(stats?.time_played||0)/600),400),hours=hoursSignal(item.hero);
+ const base=50+(meta===null?0:Math.max(-2,Math.min(2,(meta-50)*.6)));
+ const rows=evidence(item.hero.key),time=rows.reduce((s,r)=>s+(r.stats.time_played||0),0);
+ let results=0;for(const row of rows){const units=Math.min(row.stats.games_played,(row.stats.time_played||0)/600,400);const share=time?(row.stats.time_played||0)/time:0;results+=share*(row.mode==='competitive'?1.5:.5)*Math.max(-1,Math.min(1,(winrate(row.stats)-50)/15))*units/(units+50);}
+ const comfort=(preference(item.hero.key)?.[0]||0)*.35,peerAdjustment=referenceAdjustment(item.hero),trend=recentMetricTrend(item.hero);
+ const uncertainty=.6/Math.sqrt(1+evidenceN/15),assessment=performanceAssessment(item.hero),recentAdjustment=trend.score/3;
+ return {base,meta,metaConfidence:metaDetail.confidence,results,comfort,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+comfort+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
+}
+function mainScore(item){return scoreParts(item)?.total ?? -Infinity;}
+function rankedCandidates(role){
+  return candidates(role).filter(item=>item.fit.eligible).sort((a,b)=>mainScore(b)-mainScore(a)||(b.stats?.games_played||0)-(a.stats?.games_played||0)||a.hero.name.localeCompare(b.hero.name));
+}
+function learningScore(item){
+  const parts=scoreParts(item);if(!parts)return -Infinity;
+  return parts.base+parts.results+parts.comfort+parts.hours.novelty*model.learningPoints;
+}
+function recommendationQueue(role){
+ const all=rankedCandidates(role).filter(i=>!ignoredHeroes.has(i.hero.key));
+ const playedOptions=all.filter(i=>played(i.stats));
+ const established=playedOptions.filter(i=>i.stats.games_played>=5&&i.stats.time_played>=1800);
+ if(established.length>=3)return established;
+ // The main list answers "what have my own results supported?". Meta-only
+ // discoveries belong in the separate fourth trial slot, never among mains.
+ return established.concat(playedOptions.filter(i=>!established.includes(i)));
+}
+function recommendations(role){
+ const queue=recommendationQueue(role),key='hero-coach-stable-v3:'+accountKey()+':'+role+':'+personal;
+ let previous=[];try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&Array.isArray(x.heroes)&&x.at<=Date.now()&&Date.now()-x.at<7*86400000)previous=x.heroes;}catch{}
+ const evidenceOrder={supported:2,limited:1,unassessed:0};
+ const picks=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||(mainScore(b)+(previous.includes(b.hero.key)?.35:0))-(mainScore(a)+(previous.includes(a.hero.key)?.35:0))||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
+ if(picks.length)try{localStorage.setItem(key,JSON.stringify({at:Date.now(),heroes:picks.map(i=>i.hero.key)}));}catch{}
+ return picks.map((item,index)=>({...item,provisional:adviceEvidence(item.hero).level!=='supported',label:(index+1)+'. '+(adviceEvidence(item.hero).level==='unassessed'?'Unassessed option':adviceEvidence(item.hero).level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')}));
+}
+let lastIgnored=null;
+function undoIgnored(){
+  if(!lastIgnored||lastIgnored.account!==accountKey())return;
+  const hero=lastIgnored.hero;lastIgnored=null;setIgnored(hero,false);
+}
+function setIgnored(hero,ignore){
+  lastIgnored=ignore?{hero,account:accountKey()}:null;
+  if(ignore)ignoredHeroes.add(hero);else ignoredHeroes.delete(hero);
+  persist();render();
+  const name=catalog.find(h=>h.key===hero)?.name||hero;
+  byId("undoDismissal").hidden=!ignore;
+  byId("dismissalNotice").textContent=ignore?name+" hidden from your suggestions.":name+" restored.";
+  byId("dismissalFeedback").hidden=false;
+  byId('adviceStatus').textContent=ignore?name+" ignored for this profile. The next heroes have moved up.":name+" is included in recommendations again.";
+}
+function resetSuggestions(){
+  const count=ignoredHeroes.size;ignoredHeroes.clear();lastIgnored=null;byId("dismissalFeedback").hidden=true;persist();render();
+  byId('adviceStatus').textContent=count+" ignored heroes are included again for "+displayTag()+". Performance checks still apply.";
+}
+function restoreIgnored(value){ignoredHeroes=new Set(Array.isArray(value)?value.filter(key=>typeof key==='string'&&/^[a-z0-9-]+$/.test(key)):[]);}
+
+let progressHistory = {};
+let updateEvidence = "No comparison with an earlier snapshot yet.";
+function progressCounters(){
+ const result={};for(const [mode,entry]of Object.entries(data))if(!errors[mode]){
+  const heroes={};for(const [key,s]of Object.entries(entry.stats.heroes))if(played(s))heroes[key]={n:s.games_played,w:s.games_won,t:s.time_played,metric:metricCounterSnapshot(mode,key)};
+  result[mode]={source:entry.source,season:mode==='competitive'?(entry.stats._season??profile?.competitive?.[account.platform]?.season??null):null,heroes};
+ }return result;
+}
+function captureProgress(){
+  const key=accountKey(),now=Date.now(),modesNow=progressCounters();
+  if(!Object.keys(modesNow).length)return;
+  const history=progressHistory[key]||[],last=history.at(-1);
+  if(last && JSON.stringify(last.modes)===JSON.stringify(modesNow)){updateEvidence="No new hero counters received · the source may be delayed.";return;}
+  let added=0,comparable=false;
+  if(last)for(const [mode,current] of Object.entries(modesNow)){const old=last.modes[mode];if(!old||old.source!==current.source||(old.season??null)!==(current.season??null))continue;
+    for(const [hero,s] of Object.entries(current.heroes)){const prior=old.heroes[hero];if(prior&&s.n>=prior.n&&s.w>=prior.w&&s.t>=prior.t&&s.w-prior.w<=s.n-prior.n){added+=s.n-prior.n;comparable=true;}}}
+  updateEvidence=!last?"Baseline saved · recent form will be tracked from now on.":added>0?"New hero counters received · "+added+" additional hero games (hero switches may count).":comparable?"Source data changed; no additional hero games confirmed.":"Source or measurement period changed · new comparison baseline.";
+  progressHistory[key]=[...history.filter(s=>s.at>=now-14*86400000),{at:now,modes:modesNow}].slice(-120);
+}
+function recentSignal(hero){
+  const history=progressHistory[accountKey()]||[],last=history.at(-1);if(!last||Date.now()-last.at>14*86400000)return {n:0,w:0};
+  let n=0,w=0;for(const [mode,latest] of Object.entries(last.modes)){const end=latest.heroes[hero];if(!end)continue;
+    let baseline=end;
+    for(let i=history.length-2;i>=0;i--){const entry=history[i];if(entry.at<Date.now()-14*86400000)break;const segment=entry.modes[mode],start=segment?.heroes[hero];
+      if(!start||segment.source!==latest.source||(segment.season??null)!==(latest.season??null)||start.n>baseline.n||start.w>baseline.w||start.t>baseline.t||baseline.w-start.w>baseline.n-start.n)break;baseline=start;}
+    const dn=end.n-baseline.n,dw=end.w-baseline.w;if(dn>0&&dw>=0&&dw<=dn){n+=dn;w+=dw;}}
+  return {n,w};
+}
+let savedAccounts = {};
+function persist() {
+  savedAccounts[accountKey()] = {data,profile,career,goalRanks,rankOverrides,ignoredHeroes:[...ignoredHeroes]};
+  try {
+    localStorage.setItem(storageKey,JSON.stringify({progressHistory,account,personal,profileProvider,playerPreferences,goalRanks,rankOverrides,metaCache,heroKits,accounts:savedAccounts}));
+    byId("historyStorage").textContent="History saved in this browser only · private browsing or clearing site data may erase it.";
+  } catch {
+    byId("storageNote").textContent = "Automatic saving is unavailable here.";
+    const historyDetails=byId("historyStorage").closest?.("details");if(historyDetails)historyDetails.open=true;
+    byId("historyStorage").textContent="History could not be saved. Recommendations still work, but recent tracking may restart after closing or reloading this page.";
+  }
+}
+function restore() {
+  try {
+    const current=localStorage.getItem(storageKey);
+    const saved = JSON.parse(current || localStorage.getItem('ow2-hero-coach-v3'));
+    if(saved && !current){delete saved.goalRanks;for(const a of Object.values(saved.accounts||{}))delete a.goalRanks;}
+    if(['auto','eu','overfast'].includes(saved?.profileProvider))profileProvider=saved.profileProvider;
+    if(saved?.playerPreferences)applyPreferences(saved.playerPreferences);
+    if(saved?.heroKits)restoreKits(saved.heroKits);
+    // Undo the withdrawn automatic preference from the interim build only.
+    if(saved?.preferenceMigrations?.necoy_no_ana_doctrine===true){for(const [key,entry] of Object.entries(saved.accounts||{})){if(/necoy-2548/i.test(key)&&Array.isArray(entry.ignoredHeroes))entry.ignoredHeroes=entry.ignoredHeroes.filter(k=>k!=='ana'&&k!=='doctrine');}}
+    if (!saved) return;
+    if(saved.progressHistory && typeof saved.progressHistory==="object")for(const [key,list] of Object.entries(saved.progressHistory)){if(Array.isArray(list))progressHistory[key]=list.filter(s=>Number.isFinite(s?.at)&&s.at<=Date.now()&&s.modes&&Object.values(s.modes).every(m=>typeof m?.source==="string"&&m.heroes&&Object.values(m.heroes).every(v=>Number.isFinite(v?.n)&&Number.isFinite(v?.w)&&Number.isFinite(v?.t)&&v.n>=0&&v.w>=0&&v.w<=v.n&&v.t>=0))).slice(-120);}
+    if (/^.+-\d+$/.test(saved.account?.player) && ["pc","console"].includes(saved.account.platform) && regions[saved.account.region]) account = saved.account;
+    personal = false; // Each new page starts in the general mode.
+
+    for (const role of ["support","damage","tank"]) {
+      if (saved.goalRanks?.[role] === "auto" || (ranks[saved.goalRanks?.[role]] && saved.goalRanks[role] !== "all")) goalRanks[role] = saved.goalRanks[role];
+      if (saved.rankOverrides?.[role] === "auto" || ranks[saved.rankOverrides?.[role]]) rankOverrides[role] = saved.rankOverrides[role];
+    }
+    for (const [key,entry] of Object.entries(saved.metaCache || {})) {
+      if (validMeta(entry?.rows) && Number.isFinite(entry.at) && entry.at <= Date.now() && (!metaCache[key] || entry.at > metaCache[key].at)) metaCache[key] = entry;
+    }
+    savedAccounts = saved.accounts || {};
+    const entry = savedAccounts[accountKey()];
+    restoreIgnored(entry?.ignoredHeroes);
+    for (const mode of Object.keys(modes)) if (valid(entry?.data?.[mode]?.stats)) data[mode] = {...entry.data[mode],source:entry.data[mode].source||"Saved locally"};
+    profile = entry?.profile || null;
+    for (const mode of Object.keys(modes)) if (validCareer(entry?.career?.[mode]?.stats)) career[mode] = entry.career[mode];
+  } catch {}
+}
+function notice(message,error = false) {
+  byId("privacyHelp").hidden = !(error && /None of the selected profile sources|private profile|profile not found/i.test(message));
+  byId("status").textContent = message;
+  byId("status").classList.toggle("error",error);
+}
+function syncControls() {
+  byId("preset0").setAttribute("aria-pressed",String(account.player.toLowerCase()==="necoy-2548"));byId("preset0").disabled=busy;
+  byId("preset1").setAttribute("aria-pressed",String(account.player.toLowerCase()==="johnnei-2958"));byId("preset1").disabled=busy;
+  byId("preset2").setAttribute("aria-pressed",String(account.player.toLowerCase()==="maeryll-2831"));byId("preset2").disabled=busy;
+  byId("preset3").setAttribute("aria-pressed",String(account.player.toLowerCase()==="myaaw-2156"));byId("preset3").disabled=busy;
+  byId("preset5").setAttribute("aria-pressed",String(account.player.toLowerCase()==="teilya-2311"));byId("preset5").disabled=busy;
+  byId("preset4").setAttribute("aria-pressed",String(account.player.toLowerCase()==="rheonry-2804"));byId("preset4").disabled=busy;
+  byId("personalToggle").setAttribute("aria-checked",String(personal));
+  byId("personalToggle").textContent = "Toggle Less Aim Mode";
+  byId("personalToggle").title = "Less aim: "+(personal?"on":"off")+" · preference, not a conclusion drawn from your accuracy";
+  for (const button of document.querySelectorAll("[data-role]")) button.setAttribute("aria-pressed",String(button.dataset.role === selectedRole));
+  byId("modeExplanation").textContent = personal ? "Your results + role win-rate data · preference for heroes that rely less on precision." : "The loaded player's results + role win-rate data.";
+}
+function rankControls(role) {
+  const block = node("div","","rank-flow");
+  const current = node("div");
+  current.className="current-rank";current.append(node("small","ROLE RANK"),node("strong",roleRankLabel(role)));
+  const currentRank = profile?.competitive?.[account.platform]?.[role];
+  if (currentRank?.rank_icon?.startsWith("https://")) {
+    const icon = portrait({portrait:currentRank.rank_icon});
+    icon.className = "rank-icon";
+    current.prepend(icon);
+  }
+  const target = node("label");
+  target.append(node("small","TARGET"));
+  const select = node("select");
+  select.setAttribute("aria-label","Target rank " + role);
+  for (const [key,label] of Object.entries({auto:goalRanks[role]==="auto"?"Auto · "+ranks[goalFor(role)]:"Automatic",...ranks})) if (key !== "all") {
+    const option = node("option",label);
+    option.value = key;
+    select.append(option);
+  }
+  select.value = goalRanks[role];
+  select.onchange = () => {goalRanks[role] = select.value;persist();render();loadAllMeta();};
+  target.append(select);
+  const settings=node("details","","goal-settings");
+  const menu=node('div','','rank-menu');menu.append(target,node('small',(()=>{const b=benchmarkRank(profile,account.platform,role);return 'Comparison: '+(b.division==='champion'?'Champion':ranks[b.division])+(b.tier?' '+b.tier:'')+' · '+b.label+'. Reference averages cover the division, not a precise tier. Actual role rank is unchanged.';})()),node('small',metaDisclosure(role)));
+  settings.append(node("summary","Rank & source"),menu);block.context=menu;
+  block.append(current,settings);
+  return block;
+}
+function renderAdvice() {
+  syncControls();
+  byId('resetSuggestions').disabled=ignoredHeroes.size===0;
+  byId('resetSuggestions').textContent="Restore all suggestions"+(ignoredHeroes.size?' ('+ignoredHeroes.size+')':'');
+  const entry = combinedGeneral();
+  const meta = metaEntry();
+  let metaText = metaLabel() + " · ";
+  if (meta) metaText += "Fetched " + date(meta.at) + (Date.now() - meta.at > 3600000 ? " · saved stats, possibly outdated" : "");
+  else metaText += "No meta stats loaded yet";
+  if (pendingMeta.has(metaKey(active,roleRank()))) metaText += " · refreshing…";
+  if (metaErrors[metaKey(active,roleRank())]) metaText += " · " + metaErrors[metaKey(active,roleRank())] + (meta ? " · previous stats remain visible" : "");
+  byId("metaStatus").replaceChildren(node("span",metaText));
+  const link = node("a","Source","source-link");
+  link.href = metaURL(active,roleRank());
+  link.target = "_blank";
+  link.rel = "noopener";
+  byId("metaStatus").append(link);
+  const loaded = Object.keys(modes).filter(mode=>data[mode]);
+  byId("adviceStatus").textContent = loaded.length === 2 ? "Experience from Competitive + Quick Play · meta from Competitive."
+    : loaded.length ? "Experience from " + modes[loaded[0]] + " · the other mode is missing."
+    : "Personal data is missing. Recommendations are provisional.";
+  const recommendationScroll = byId("recommendations").scrollLeft;
+  byId("recommendations").replaceChildren(...Object.entries({support:"Support",damage:"DPS",tank:"Tank"}).map(([role,label]) => {
+    const card = node("article","",role);
+    const heading = node("h3","","role-heading");
+    const mark = node("span",{support:"+",damage:"⚔",tank:"⬡"}[role],"role-mark");
+    mark.setAttribute("aria-hidden","true");
+    heading.append(mark,node("span",label));
+    card.append(heading);
+    const picks = recommendations(role);
+    const intro=node("div","","role-intro");
+    const rankBlock=rankControls(role);intro.append(rankBlock);
+    const context=rankBlock.context;
+    const history=roleHistory(role);
+    if(history.favorite)context.append(node('small',"Most experience: "+history.favorite.hero.name+' · '+duration(history.favorite.seconds)+' · '+percent(history.favorite.seconds/history.total*100)+" of your role playtime"));
+
+    if (profileError && profile) context.append(node("small","Rank from saved profile data."));
+    const roleEntry = metaEntry(role);
+    if (!profile?.competitive?.[account.platform]?.[role] && rankOverrides[role] === "auto") context.append(node("small","The comparison target uses your highest available competitive rank, or Platinum 5 when none is available. This does not assign you a role rank."));
+    if (!metaEntry(role)) context.append(node("small","No recent rank win-rate data (maximum age: 72 hours); refresh to calculate recommendations."));
+    else if(Date.now()-metaEntry(role).at>86400000) context.append(node("small","Saved rank win-rate data is over 24 hours old; refreshing is recommended."));
+    if (!usableMeta(metaCache[metaKey("competitive",goalFor(role))])) context.append(node("small","Target-rank win-rate data is missing; using your current rank as the baseline."));
+    if (metaErrors[metaKey("competitive",roleRank(role))]) context.append(node("small","Population stats refresh failed; saved stats remain visible."));
+    card.append(intro);
+    for (const [index,item] of picks.entries()) {
+      const {hero,stats,meta:heroMeta,target,fit} = item;
+      const row = node("div","","pick" + (index === 0 ? " is-first" : ""));
+      const confidence=adviceEvidence(hero);row.className+=" evidence-"+confidence.level;
+      row.setAttribute("role","group");
+      row.setAttribute("aria-label",hero.name);
+      const inspect = () => {
+        selectedRole = role;
+        selectedHero = hero.key;
+        render();
+        byId("heroes").scrollIntoView({behavior:"smooth",block:"start"});
+        byId("heroes").focus({preventScroll:true});
+      };
+      const dismiss=node('button','×','dismiss-pick');dismiss.type='button';
+      dismiss.setAttribute('aria-label',"Ignore "+hero.name);dismiss.title="Not for me · ignore";
+      dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('.'+role+' .pick-name')?.focus();};
+      row.append(dismiss);
+      if(index===0)row.append(node('span',confidence.label==='Personal signal only'?'PERSONAL SIGNAL':confidence.level==='unassessed'?'UNASSESSED OPTION':confidence.level==='limited'?'PROVISIONAL OPTION':'YOUR MAIN PICK','pick-kicker'));
+      row.append(portrait(hero));
+      const info = node("div");
+      const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
+      const own=coachingSignals(hero),badgeText=confidence.label==='Supported assessment'?'Compared':confidence.label==='Limited evidence'?'Limited data':confidence.label;
+      const badge=node('span',badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
+      const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
+      info.append(own,footer);
+      row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · bounded population context" : "");
+      row.append(info);
+      card.append(row);
+    }
+
+    const flex=flexChoice(role),flexPanel=node('aside','','flex-choice');
+    flexPanel.append(node('small',"04 / TRY FOR FUN",'flex-label'));
+    if(flex){
+      const top=node('div','','row'),inspect=node('button',flex.hero.name,'pick-name');inspect.type='button';inspect.onclick=()=>{selectedRole=role;selectedHero=flex.hero.key;render();byId('heroes').scrollIntoView({behavior:'smooth'});};
+      const dismiss=node('button','×','flex-dismiss');dismiss.type='button';dismiss.setAttribute('aria-label',"Ignore flex "+flex.hero.name);dismiss.onclick=()=>setIgnored(flex.hero.key,true);
+      const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
+      top.append(portrait(flex.hero),inspect,dismiss);flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
+      const metaContext=metaScoreDetail(flex);
+      const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:flex.reason==='challenge'?"Your other unlisted options are hidden or your stats show a concern. Try this as a challenge, not a main.":metaContext.score!==null?"Best remaining hero from the loaded rank context. Your personal fit is not confirmed.":"A less-played hero from the remaining options. Rank and personal-fit data are not available.";
+      flexPanel.append(coachingSignals(flex.hero),node('p',explanation));
+
+      const details=node('div');details.append(coachingSignals(flex.hero),comparisonTable(flex.hero),evidencePanel(flex.hero));
+      details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
+      if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
+      if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
+      details.append(node('p',flex.reason==='transfer'?"Trial index "+fmt(flex.flexIndex)+" combines the source hero's measured performance with shared mechanics, this hero's measured performance, and small meta, novelty and optional Less Aim adjustments. It is an experiment, not a guarantee.":flex.reason==='challenge'?"Trial index "+fmt(flex.flexIndex)+" picks the least concerning remaining option. Your available stats flag it as a challenge, so treat it as a for-fun experiment rather than a main.":"Trial index "+fmt(flex.flexIndex)+" uses available rank context, personal stats, playtime novelty and optional Less Aim fit. It is a wildcard experiment, not a verified personal fit."));
+      flexPanel.append(infoPopover("Why this trial pick?",details));
+    }else flexPanel.append(node('p',"Every other hero is hidden or already listed. Use Restore all suggestions to reveal another trial."));
+    card.append(flexPanel);
+    const practice=practiceCandidates(role);
+    if(practice.length){const warnings=node('details','','practice-warnings');warnings.append(node('summary',"Improve first · "+practice.map(x=>x.hero.name).join(', ')));for(const item of practice)warnings.append(node('p',item.hero.name+' · '+item.fit.reason));card.append(warnings);}
+    const ignored=catalog.filter(hero=>hero.role===role&&ignoredHeroes.has(hero.key));
+    if(ignored.length)card.append(node('small',"Ignored: "+ignored.map(hero=>hero.name).join(', ')+". Use Restore all suggestions above to bring them back."));
+    const ranked=rankedCandidates(role).filter(item=>!ignoredHeroes.has(item.hero.key));
+    const shown=new Set(picks.map(item=>item.hero.key));
+    const lower=ranked.filter(item=>!shown.has(item.hero.key)&&played(item.stats)).reverse().slice(0,3);
+    if(lower.length){
+      const disclosure=node('details');disclosure.append(node('summary',"Currently less suitable"));
+      for(const item of lower)disclosure.append(node('p',item.hero.name+' · index '+fmt(mainScore(item))+" · relatively lower based on loaded stats, not a permanent rejection"));
+      card.append(disclosure);
+    }
+
+    const advanced = node("details","","role-settings");
+    advanced.append(node("summary","View rank or source"));
+    const override = node("select");
+    override.setAttribute("aria-label","Comparison rank " + role);
+    for (const [key,label] of Object.entries({auto:"Automatic from profile",...ranks})) {
+      const option = node("option",label);option.value=key;override.append(option);
+    }
+    override.value = rankOverrides[role];
+    override.onchange = () => {rankOverrides[role]=override.value;persist();render();loadAllMeta();};
+    advanced.append(override,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));
+    const source = node("a","Open role win-rate data");source.href=metaURL("competitive",roleRank(role));source.target="_blank";source.rel="noopener";advanced.append(source);
+    card.append(advanced);
+    if (picks.length < 3) card.append(node("p",picks.length ? "Fewer than three heroes have personal play data. Meta-only ideas stay in the separate trial slot." : "No main candidate yet: play a hero on this role to build personal evidence. A separate trial may still be available.","role-empty"));
+    return card;
+  }));
+  byId("recommendations").scrollLeft = recommendationScroll;
+}
