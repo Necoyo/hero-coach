@@ -347,7 +347,7 @@ function personalRates(hero){
  const result={};for(const m of heroMetrics(hero)){const k=keys[m.key]||(usefulUtility(m.key)?'utility:'+m.key:null);if(k&&Number.isFinite(m.value)&&m.value>=0)result[k]=m.value;}
  return result;
 }
-function metricName(key){return referenceLabels[key]||(key.replace('utility:','').replace(/_avg_per_10_min$/,'').replaceAll('_',' '));}
+function metricName(key){const safeKey=typeof key==='string'?key:'';return referenceLabels[safeKey]||(safeKey?safeKey.replace('utility:','').replace(/_avg_per_10_min$/,'').replaceAll('_',' '):'Other stat');}
 function performanceAssessment(hero){
  const empty={state:'unavailable',score:0,confidence:0,effect:0,rows:[],strengths:[],weaknesses:[],scope:null,reason:'Same-hero comparisons have not arrived yet.',risk:false};
  const record=referenceCache[referenceKey(hero.key)],r=referenceResult(hero.key);
@@ -707,7 +707,7 @@ let profileProvider='auto';
 let providerDiagnostics=[];
 const providerNames={eu:'OWAPI.EU',overfast:'OverFast'};
 const euURL=()=> 'https://owapi.eu/stats/'+account.platform+'/'+encodeURIComponent(account.player)+'/complete';
-const snake=key=>key.replace(/([a-z0-9])([A-Z])/g,'$1_$2').replace(/([a-z])(\d)/g,'$1_$2').toLowerCase();
+const snake=key=>String(key??'').replace(/([a-z0-9])([A-Z])/g,'$1_$2').replace(/([a-z])(\d)/g,'$1_$2').toLowerCase();
 function sourceNumber(value){
   if(Number.isFinite(value))return value;
   if(typeof value!=='string')return null;
