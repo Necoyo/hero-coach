@@ -1491,7 +1491,14 @@ function coachingReport(hero){
  const weakLabels={deaths:'Reduce deaths',healing:'Raise healing output',damage:'Add damage safely',finals:'Finish more eliminations',mitigation:'Review mitigation use',assists:'Increase assist contribution','utility:damage_amplified_avg_per_10_min':'Boost more damage','utility:players_saved_avg_per_10_min':'Review ally saves','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Review cleanse use'};
  const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
  const strength=strong?signal(strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
- const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):signal('Maintain balanced impact','No clear deficit in the compared metrics.');
+ const balancedFocus=a.state==='above'
+  ?signal('Sustain the overall edge','Role-weighted metrics are above same-hero peers and lift this pick.'+(e.level==='limited'?' Treat this as tentative.':''))
+  :a.state==='below'
+   ?signal('Lift overall contribution','Several smaller gaps combine to lower the role-weighted score; no single metric stands out.'+(e.level==='limited'?' This result is tentative.':''))
+   :e.level==='limited'
+    ?signal('More evidence needed','The comparison is too uncertain to judge the overall balance.')
+    :signal('No major gap detected','The combined metrics are near peers. Standout strengths still count; no deficit alone adds a bonus.');
+ const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):balancedFocus;
  return {evidence:e,strength,focus};
 }
 function coachingSignals(hero){
