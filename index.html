@@ -413,7 +413,7 @@ function adviceEvidence(hero){
  const stale=modesWithHero.some(([mode,e])=>Boolean(errors[mode])||Boolean(careerErrors[mode])||(Number.isFinite(e.at)&&(Date.now()-e.at>48*3600000||e.at>Date.now())));
  if(a.state==='unavailable'){
   if(/personal stats|personal hero sample/i.test(a.reason))return make('unassessed',a.reason,'Refresh your profile when the source is available. More games cannot resolve missing or mismatched detailed stats.');
-  if(personalOutcomeStrength(hero)){const personal=make('unassessed','Positive personal results are available, but a same-hero comparison has not loaded.','Treat this as an outcome signal from your profile, not proof of skill or next-rank performance.');personal.label='Personal signal only';return personal;}
+  if(personalOutcomeStrength(hero)){const personal=make('unassessed','Your win rate is positive, but the same-hero comparison is not available.','Treat this as your personal record, not proof of skill or next-rank performance.');personal.label='Personal signal only';return personal;}
   const batch=referenceBatch[[account.player.toLowerCase(),account.platform].join('|')];
   const action=batch?.state==='loading'?'Reference collection is running. Leave this page open; status updates as results arrive.':batch?.state==='error'?'Reference collection stopped. Refresh later to retry the public source.':'Refresh later to check for compatible reference measurements.';
   return make('unassessed',a.reason,action+' More personal games alone will not supply missing comparison players.');
@@ -887,7 +887,19 @@ function flexChoice(role){
     const signal=best?.signal||0;
     choices.push({...item,...best,signal,reason,assessment,flexIndex:50+signal*2+part.peerAdjustment+part.comfort+(part.base-50)*.5+hours.novelty-part.uncertainty});
   }
-  return choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
+  const transfer=choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0];
+  if(transfer)return transfer;
+  // Always offer a fourth experiment when any unhidden hero remains. If the
+  // profile has no comparable data, fall back to rank context and novelty;
+  // if every option has a supported concern, label the least-poor one a challenge.
+  const remaining=candidates(role).filter(i=>!shown.has(i.hero.key)&&!ignoredHeroes.has(i.hero.key));
+  if(!remaining.length)return null;
+  const eligible=remaining.filter(i=>i.fit.eligible),pool=eligible.length?eligible:remaining;
+  return pool.map(item=>{
+    const part=scoreParts(item),hours=hoursSignal(item.hero),assessment=kitAssessment(item.hero.key),risk=!item.fit.eligible;
+    const aimFit=personal?Math.max(0,assessment.aim)*.5:0;
+    return {...item,reason:risk?'challenge':'discovery',assessment,flexIndex:part.total+hours.novelty*2+aimFit-(risk?10:0)};
+  }).sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
 }
 function validKit(value){return value && Array.isArray(value.abilities)&&value.abilities.length>0&&value.abilities.every(a=>typeof a.name==='string'&&typeof a.description==='string')&&Number.isFinite(value.at)&&value.at<=Date.now();}
 function restoreKits(value){for(const [key,kit] of Object.entries(value||{}))if(/^[a-z0-9-]+$/.test(key)&&validKit(kit)){if(!heroKits[key]||kit.at>heroKits[key].at)heroKits[key]=kit;}}
@@ -1358,16 +1370,17 @@ function renderAdvice() {
       const dismiss=node('button','×','flex-dismiss');dismiss.type='button';dismiss.setAttribute('aria-label',"Ignore flex "+flex.hero.name);dismiss.onclick=()=>setIgnored(flex.hero.key,true);
       const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
       top.append(portrait(flex.hero),inspect,dismiss);flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
-      const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:"Promising trial pick based on the loaded rank win-rate data; personal suitability is still unknown.";
+      const metaContext=metaScoreDetail(flex);
+      const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:flex.reason==='challenge'?"Your other unlisted options are hidden or your stats show a concern. Try this as a challenge, not a main.":metaContext.score!==null?"Best remaining hero from the loaded rank context. Your personal fit is not confirmed.":"A less-played hero from the remaining options. Rank and personal-fit data are not available.";
       flexPanel.append(coachingSignals(flex.hero),node('p',explanation));
 
       const details=node('div');details.append(coachingSignals(flex.hero),comparisonTable(flex.hero),evidencePanel(flex.hero));
       details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
       if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
-      details.append(node('p',"Trial index "+fmt(flex.flexIndex)+" combines source-hero performance and shared mechanics, the target hero’s measured performance, optional aim preference, a small population adjustment and a small novelty allowance. This is an exploration hypothesis. Heroes with sufficiently supported poor performance are excluded."));
+      details.append(node('p',flex.reason==='transfer'?"Trial index "+fmt(flex.flexIndex)+" combines the source hero's measured performance with shared mechanics, this hero's measured performance, and small meta, novelty and optional Less Aim adjustments. It is an experiment, not a guarantee.":flex.reason==='challenge'?"Trial index "+fmt(flex.flexIndex)+" picks the least concerning remaining option. Your available stats flag it as a challenge, so treat it as a for-fun experiment rather than a main.":"Trial index "+fmt(flex.flexIndex)+" uses available rank context, personal stats, playtime novelty and optional Less Aim fit. It is a wildcard experiment, not a verified personal fit."));
       flexPanel.append(infoPopover("Why this trial pick?",details));
-    }else flexPanel.append(node('p',"No suitable trial pick with the available data."));
+    }else flexPanel.append(node('p',"Every other hero is hidden or already listed. Use Restore all suggestions to reveal another trial."));
     card.append(flexPanel);
     const practice=practiceCandidates(role);
     if(practice.length){const warnings=node('details','','practice-warnings');warnings.append(node('summary',"Improve first · "+practice.map(x=>x.hero.name).join(', ')));for(const item of practice)warnings.append(node('p',item.hero.name+' · '+item.fit.reason));card.append(warnings);}
@@ -1496,7 +1509,7 @@ function contributionContext(hero,rows){
  // Survival is meaningful when the hero's role-critical output is at peer level;
  // requiring a second unrelated output metric wrongly rejected damage + survival.
  const otherWeakness=output.some(r=>r!==primary&&r.effect<0&&meaningfulMetric(r));
- return {credit,canPraiseSurvival:credit&&!otherWeakness,effect,primary};
+ return {credit,canPraiseSurvival:credit&&!otherWeakness,effect,primary,otherWeakness,outputs:output};
 }
 function comparisonRows(hero,a=performanceAssessment(hero)){
  const orders={support:['healing','damage','deaths','assists','finals'],tank:['damage','mitigation','deaths','finals'],damage:['damage','finals','deaths','elims']};
@@ -1563,37 +1576,36 @@ function personalOutcomeStrength(hero){
  if(p<=.5||z<1.28)return null;
  const modeRows=Object.entries(data).filter(([,entry])=>entry.stats?.heroes?.[hero.key]?.games_played>0);
  const modeNames=[...new Set(modeRows.map(([mode])=>modes[mode]||mode))].join(' + ')||'available modes';
- const roleMetric=hero.role==='support'?'healing':hero.role==='tank'&&Number.isFinite(values.mitigation)?'mitigation':hero.role==='damage'&&Number.isFinite(values.finals)?'finals':primary;
- const metricDetail=Number.isFinite(values[roleMetric])?' · '+fmt(values[roleMetric])+' '+metricName(roleMetric)+'/10':'';
- return {label:'Positive personal results',detail:fmt(rate)+'% over '+fmt(n)+' '+modeNames+' games'+metricDetail+' · outcomes, not a rank-peer comparison.',metric:null,kind:'personal'};
+ return {label:'Winning record',detail:fmt(rate)+'% win rate across '+fmt(n)+' '+modeNames+' games. No rank comparison yet.',metric:null,kind:'personal'};
 }
 function coachingReport(hero){
  const a=performanceAssessment(hero),e=adviceEvidence(hero);
  const signal=(label,detail,metric=null)=>({label,detail,metric});
  if(e.level==='unassessed'){
   const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
-  return {evidence:e,strength:personal||signal('Not established','No measured peer advantage or sufficiently strong personal result signal yet.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',e.reason)};
+  return {evidence:e,strength:personal||signal('No verified strength yet','There is not enough reliable comparison data.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',e.reason)};
  }
  const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
  const personal=personalOutcomeStrength(hero);
  const detail=m=>{
-  let text=fmt(m.value)+' vs '+fmt(m.baseline)+' '+metricName(m.key).toLowerCase()+' / 10 min';
-  if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary)text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs '+fmt(context.primary.baseline)+' / 10 min';
+  let text='You '+fmt(m.value)+' '+metricName(m.key).toLowerCase()+' per 10 min · median '+fmt(m.baseline);
+  if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs median '+fmt(context.primary.baseline)+' per 10 min';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs median '+fmt(mitigation.baseline)+' per 10 min';}
   return text+(e.level==='limited'?' · tentative':'');
  };
- const strongLabels={deaths:'Fewer deaths, contribution held',healing:'Healing output signal',damage:'Damage output signal',finals:'Finishing output signal',elims:'Elimination output signal',mitigation:'Mitigation output signal',assists:'Assist output signal'};
- const weakLabels={deaths:'Reduce deaths',healing:'Raise healing output',damage:'Add damage safely',finals:'Improve finishing output',elims:'Improve elimination output',mitigation:'Review mitigation use',assists:'Increase assist contribution','utility:damage_amplified_avg_per_10_min':'Boost more damage','utility:players_saved_avg_per_10_min':'Review ally saves','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Review cleanse use'};
+ const strongLabels={deaths:'Fewer deaths, output on track',healing:'Healing above median',damage:'Damage above median',finals:'Final blows above median',elims:'Eliminations above median',mitigation:'Mitigation above median',assists:'Assists above median','utility:damage_amplified_avg_per_10_min':'More damage amplified','utility:players_saved_avg_per_10_min':'More allies saved','utility:enemies_slept_avg_per_10_min':'More enemies slept','utility:negative_effects_cleansed_avg_per_10_min':'More effects cleansed'};
+ const weakLabels={deaths:'Reduce deaths',healing:'Heal more',damage:'Deal more damage',finals:'Secure more final blows',elims:'Secure more eliminations',mitigation:'Mitigate more damage',assists:'Get more assists','utility:damage_amplified_avg_per_10_min':'Amplify more damage','utility:players_saved_avg_per_10_min':'Save more allies','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Cleanse more effects'};
  const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
- const survivalLabel=hero.role==='support'?'Fewer deaths, healing held':hero.role==='tank'?'Fewer deaths, tank output held':'Fewer deaths, damage held';
- const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
+ const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
+ const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
+ const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No standout strength yet',survivalOnly?survivalBlock:'No role stat is clearly above its comparison median.');
  const balancedFocus=a.state==='above'
-  ?signal('Sustain the overall edge','Role-weighted metrics are above same-hero peers and lift this pick.'+(e.level==='limited'?' Treat this as tentative.':''))
+  ?signal('Keep this up','Your key stats are above the comparison medians overall.'+(e.level==='limited'?' Treat this as tentative.':''))
   :a.state==='below'
-   ?signal('Lift overall contribution','Several smaller gaps combine to lower the role-weighted score; no single metric stands out.'+(e.level==='limited'?' This result is tentative.':''))
+   ?signal('Work on the key gaps','Several role stats are below the comparison medians; no single gap dominates.'+(e.level==='limited'?' This result is tentative.':''))
    :e.level==='limited'
-    ?signal(a.state==='unavailable'?'Peer comparison pending':'More evidence needed',a.state==='unavailable'?a.reason:'The comparison is too uncertain to judge the overall balance.')
-    :signal('No major gap detected','The combined metrics are near peers. Standout strengths still count; no deficit alone adds a bonus.');
+    ?signal(a.state==='unavailable'?'Peer comparison pending':'Need more comparison data',a.state==='unavailable'?a.reason:'The comparison is too uncertain to judge the overall balance.')
+    :signal('Stats near the median','No large gap stands out. Any measured strength still counts.');
  const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):balancedFocus;
  return {evidence:e,strength,focus};
 }
