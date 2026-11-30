@@ -57,6 +57,18 @@ document.addEventListener('keydown',event=>{
 });
 if(typeof window!=='undefined')window.addEventListener('resize',()=>{if(activeExplanation){const r=activeExplanation.body.getBoundingClientRect();placeExplanation(r.left,r.top);}});
 
+for (const button of document.querySelectorAll("[data-pick-role]")) {
+  button.addEventListener("click", () => {
+    byId("recommendations").dataset.visibleRole = button.dataset.pickRole;
+    for (const choice of document.querySelectorAll("[data-pick-role]")) {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    }
+  });
+}
+document.querySelector('.game-nav a[href="#connectionPanel"]')?.addEventListener('click', () => {
+  byId('connectionPanel').open = true;
+});
+
 try{
  applyChristmas();
  restore();

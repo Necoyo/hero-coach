@@ -239,7 +239,8 @@ function renderAdvice() {
     const mark = node("span",{support:"+",damage:"⚔",tank:"⬡"}[role],"role-mark");
     mark.setAttribute("aria-hidden","true");
     heading.append(mark,node("span",label));
-    card.append(heading);
+    const roleHeader = node("div", "", "role-header");
+    roleHeader.append(heading);
     const picks = recommendations(role);
     const intro=node("div","","role-intro");
     const rankBlock=rankControls(role);intro.append(rankBlock);
@@ -254,7 +255,8 @@ function renderAdvice() {
     else if(Date.now()-metaEntry(role).at>86400000) context.append(node("small","Saved rank win-rate data is over 24 hours old; refreshing is recommended."));
     if (!usableMeta(metaCache[metaKey("competitive",goalFor(role))])) context.append(node("small","Target-rank win-rate data is missing; using your current rank as the baseline."));
     if (metaErrors[metaKey("competitive",roleRank(role))]) context.append(node("small","Population stats refresh failed; saved stats remain visible."));
-    card.append(intro);
+    roleHeader.append(intro);
+    card.append(roleHeader);
     for (const [index,item] of picks.entries()) {
       const {hero,stats,meta:heroMeta,target,fit} = item;
       const row = node("div","","pick" + (index === 0 ? " is-first" : ""));
@@ -272,15 +274,15 @@ function renderAdvice() {
       dismiss.setAttribute('aria-label',"Ignore "+hero.name);dismiss.title="Not for me · ignore";
       dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('.'+role+' .pick-name')?.focus();};
       row.append(dismiss);
-      if(index===0)row.append(node('span',confidence.label==='Personal signal only'?'PERSONAL SIGNAL':confidence.level==='unassessed'?'UNASSESSED OPTION':confidence.level==='limited'?'PROVISIONAL OPTION':'YOUR MAIN PICK','pick-kicker'));
+      if(index===0)row.append(node('span',confidence.label==='Personal signal only'?'CAREER RECORD':confidence.level==='unassessed'?'EARLY PICK':confidence.level==='limited'?'TENTATIVE MAIN':'TOP MAIN','pick-kicker'));
       row.append(portrait(hero));
       const info = node("div");
       const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
-      const own=coachingSignals(hero),badgeText=confidence.label==='Supported assessment'?'Compared':confidence.label==='Limited evidence'?'Limited data':confidence.label;
+      const own=coachingSignals(hero),badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
       info.append(own,footer);
-      row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · bounded population context" : "");
+      row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · Competitive stats at the comparison rank" : "");
       row.append(info);
       card.append(row);
     }
@@ -293,7 +295,7 @@ function renderAdvice() {
       const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
       top.append(portrait(flex.hero),inspect,dismiss);flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
       const metaContext=metaScoreDetail(flex);
-      const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:flex.reason==='challenge'?"Your other unlisted options are hidden or your stats show a concern. Try this as a challenge, not a main.":metaContext.score!==null?"Best remaining hero from the loaded rank context. Your personal fit is not confirmed.":"A less-played hero from the remaining options. Rank and personal-fit data are not available.";
+      const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:flex.reason==='challenge'?"Your other unlisted options are hidden or your stats show a concern. Try this as a challenge, not a main.":metaContext.score!==null?"A wildcard based on Competitive stats at the comparison rank.":"An exploratory pick. There’s too little data to judge your fit yet.";
       flexPanel.append(coachingSignals(flex.hero),node('p',explanation));
 
       const details=node('div');details.append(coachingSignals(flex.hero),comparisonTable(flex.hero),evidencePanel(flex.hero));
@@ -317,8 +319,7 @@ function renderAdvice() {
       card.append(disclosure);
     }
 
-    const advanced = node("details","","role-settings");
-    advanced.append(node("summary","View rank or source"));
+    const advanced = node("div","","rank-override");
     const override = node("select");
     override.setAttribute("aria-label","Comparison rank " + role);
     for (const [key,label] of Object.entries({auto:"Automatic from profile",...ranks})) {
@@ -326,9 +327,11 @@ function renderAdvice() {
     }
     override.value = rankOverrides[role];
     override.onchange = () => {rankOverrides[role]=override.value;persist();render();loadAllMeta();};
-    advanced.append(override,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));
+    const comparisonLabel = node("label", "Comparison rank");
+    comparisonLabel.append(override);
+    advanced.append(comparisonLabel,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));
     const source = node("a","Open role win-rate data");source.href=metaURL("competitive",roleRank(role));source.target="_blank";source.rel="noopener";advanced.append(source);
-    card.append(advanced);
+    context.append(advanced);
     if (picks.length < 3) card.append(node("p",picks.length ? "Fewer than three heroes have personal play data. Meta-only ideas stay in the separate trial slot." : "No main candidate yet: play a hero on this role to build personal evidence. A separate trial may still be available.","role-empty"));
     return card;
   }));

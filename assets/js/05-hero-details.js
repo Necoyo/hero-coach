@@ -17,7 +17,7 @@ function renderRoster() {
     button.setAttribute("aria-label",hero.name);
     button.setAttribute("aria-pressed",String(hero.key === selectedHero));
     const e=adviceEvidence(hero);button.className+=' evidence-'+e.level;button.title=e.label+': '+e.reason+' '+e.action;button.setAttribute('aria-description',button.title);
-    button.append(portrait(hero),node("span",hero.name),node('small',e.label==='Supported assessment'?'Supported':e.label==='Limited evidence'?'Limited':'Unassessed','roster-evidence'));
+    button.append(portrait(hero),node("span",hero.name),node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Awaiting data','roster-evidence'));
     button.onclick = () => { selectedHero = hero.key; renderRoster(); void loadReference(hero.key); };
     return button;
   }));
@@ -32,7 +32,7 @@ function renderRoster() {
   const assessment=kitAssessment(hero.key);heading.append(infoPopover("Playstyle and aim requirements",node('p',assessment.note+" Aim preference "+(assessment.aim>0?'+':'')+assessment.aim+" points, only while the mode is enabled. "+(assessment.reviewed?"Reviewed kit; changed ability text invalidates this assessment.":"Limited automatic assessment."))));
   detail.append(heading,evidencePanel(hero));
   const summary = node("div","","stat-strip");
-  for (const [label,value] of [["Winrate",percent(winrate(stats))],["Games",fmt(stats?.games_played)],["Playtime",duration(stats?.time_played)],["KDA",fmt(stats?.kda)]]) {
+  for (const [label,value] of [["Win rate",percent(winrate(stats))],["Games",fmt(stats?.games_played)],["Playtime",duration(stats?.time_played)],["KDA",fmt(stats?.kda)]]) {
     const cell = node("div");
     cell.append(node("strong",value),node("small",label));
     summary.append(cell);
@@ -163,20 +163,20 @@ function personalOutcomeStrength(hero){
  if(p<=.5||z<1.28)return null;
  const modeRows=Object.entries(data).filter(([,entry])=>entry.stats?.heroes?.[hero.key]?.games_played>0);
  const modeNames=[...new Set(modeRows.map(([mode])=>modes[mode]||mode))].join(' + ')||'available modes';
- return {label:'Winning record',detail:fmt(rate)+'% win rate across '+fmt(n)+' '+modeNames+' games. No rank comparison yet.',metric:null,kind:'personal'};
+ return {label:'Winning record',detail:fmt(rate)+'% wins in '+fmt(n)+' games ('+modeNames+').',metric:null,kind:'personal'};
 }
 function coachingReport(hero){
  const a=performanceAssessment(hero),e=adviceEvidence(hero);
  const signal=(label,detail,metric=null)=>({label,detail,metric});
  if(e.level==='unassessed'){
   const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
-  return {evidence:e,strength:personal||signal('No verified strength yet','There is not enough reliable comparison data.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',e.reason)};
+  return {evidence:e,strength:personal||signal('Too early to tell','There isn’t enough data to identify a strength on this hero.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Play a few more games':'Check the missing stats',e.reason)};
  }
  const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
  const personal=personalOutcomeStrength(hero);
  const detail=m=>{
-  let text='You '+fmt(m.value)+' '+metricName(m.key).toLowerCase()+' per 10 min · median '+fmt(m.baseline);
+  let text=fmt(m.value)+' '+metricName(m.key).toLowerCase()+' / 10 min · peer median '+fmt(m.baseline);
   if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs median '+fmt(context.primary.baseline)+' per 10 min';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs median '+fmt(mitigation.baseline)+' per 10 min';}
   return text+(e.level==='limited'?' · tentative':'');
  };
@@ -185,14 +185,14 @@ function coachingReport(hero){
  const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
  const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
  const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
- const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No standout strength yet',survivalOnly?survivalBlock:'No role stat is clearly above its comparison median.');
+ const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
  const balancedFocus=a.state==='above'
-  ?signal('Keep this up','Your key stats are above the comparison medians overall.'+(e.level==='limited'?' Treat this as tentative.':''))
+  ?signal('Keep this up','Across the stats we can compare, you’re ahead of typical performance on this hero.'+(e.level==='limited'?' Treat this as tentative.':''))
   :a.state==='below'
-   ?signal('Work on the key gaps','Several role stats are below the comparison medians; no single gap dominates.'+(e.level==='limited'?' This result is tentative.':''))
+   ?signal('Build consistency','Several stats trail the group. Open the comparison to see where you lose ground.'+(e.level==='limited'?' This result is tentative.':''))
    :e.level==='limited'
     ?signal(a.state==='unavailable'?'Peer comparison pending':'Need more comparison data',a.state==='unavailable'?a.reason:'The comparison is too uncertain to judge the overall balance.')
-    :signal('Stats near the median','No large gap stands out. Any measured strength still counts.');
+    :signal('Keep your current pace','Your measured stats show no clear gap to work on.');
  const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):balancedFocus;
  return {evidence:e,strength,focus};
 }
@@ -240,17 +240,17 @@ function render() {
 
   const parts = displayTag().split("#");
   byId("playerHeading").replaceChildren(document.createTextNode(parts[0]),node("span",parts[1] ? "#" + parts[1] : ""));
-  byId("playerContext").textContent = account.platform.toUpperCase() + " / " + regions[account.region] + " · Competitive recommendations · all experience counts";
+  byId("playerContext").textContent = account.platform.toUpperCase() + " / " + regions[account.region] + " · Competitive picks from your career stats";
   byId("profileLink").href = "https://overwatch.blizzard.com/en-us/career/" + encodeURIComponent(account.player) + "/";
   for (const mode of Object.keys(modes)) byId(mode + "Link").href = endpoint(mode);
   renderAdvice();
   // The hidden decorative lineup does not need rebuilding.
   const general = combinedGeneral();
-  byId("overviewStats").replaceChildren(...[["Games",fmt(general?.games_played)],["Winrate",percent(winrate(general))],["Playtime",duration(general?.time_played)]].map(([label,value]) => {
+  byId("overviewStats").replaceChildren(...[["Games",fmt(general?.games_played)],["Win rate",percent(winrate(general))],["Playtime",duration(general?.time_played)]].map(([label,value]) => {
     const item=node("div");item.append(node("strong",value),node("small",label));return item;
   }));
   const timestamps = Object.values(data).map(entry=>entry.at).filter(Number.isFinite);
-  byId("freshness").textContent=updateEvidence+" Automatic check every 10 minutes while this page is visible. Fetching does not guarantee up-to-date Blizzard stats.";
+  byId("freshness").textContent=updateEvidence+" Use Load / refresh after playing. Public profiles can take time to show new matches.";
   byId("stamp").textContent = "Checked · " + (timestamps.length ? date(Math.max(...timestamps)) : "—");
   renderProviders();
   byId("dataDetails").replaceChildren(...Object.entries(modes).map(([mode,label])=>node("p",label + " · " + (data[mode] ? fmt(data[mode].stats.general.games_played) + " games · " + (data[mode].source||"Saved source") + " · " + date(data[mode].at) : "no profile data") + (errors[mode] ? " · " + errors[mode] : ""))));
