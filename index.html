@@ -1675,7 +1675,14 @@ function metaURL(mode,division,platform = account.platform,region = account.regi
   return "https://overfast-api.tekrop.fr/heroes/stats?" + params;
 }
 async function request(url) {
-  const response = await fetch(url,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(20000)});
+  let response;
+  try {
+    response = await fetch(url,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(20000)});
+  } catch (error) {
+    const host = (() => { try { return new URL(url).host; } catch { return "the data source"; } })();
+    if (error?.name === "TimeoutError") throw new Error("Request to " + host + " timed out after 20 seconds.");
+    throw new Error("Could not reach " + host + ". The browser may be offline, blocking the request, or rejecting it through CORS.");
+  }
   let body;
   try { body = await response.json(); } catch { throw new Error("HTTP "+response.status+" · The source did not return JSON (possibly an outage or security page)."); }
   if (!response.ok) {
@@ -1688,8 +1695,8 @@ async function request(url) {
 }
 function errorText(error) {
   if (error.name === "TimeoutError") return "The request took longer than 20 seconds.";
-  if (error instanceof TypeError) return "The browser could not reach the source (network, CORS or blocking). Open the source link to investigate.";
-  return error.message;
+  if (error instanceof TypeError) return "Dashboard data error: " + (error.message || "an unexpected value could not be processed") + ". Reload the page; this is not a confirmed network failure.";
+  return error.message || "An unexpected dashboard error occurred.";
 }
 async function loadMeta(force = false,division = roleRank()) {
   const key = metaKey(active,division);
@@ -1756,6 +1763,7 @@ async function loadCatalog() {
 async function refresh() {
   if (busy) return;
   busy = true;
+  let refreshStage = "preparing the refresh";
   const token = generation;
   byId("loadProfile").disabled = byId("refresh").disabled = byId("file").disabled = byId("profileProvider").disabled = true;
   byId("loadProfile").textContent="Refreshing…";
@@ -1763,25 +1771,28 @@ async function refresh() {
   captureProgress();
   notice("Fetching profile and meta…");
   try {
+    refreshStage = "loading the profile sources";
     await Promise.all([loadPersonal(token),loadCatalog()]);
     if(token!==generation)return;
     if(!referenceCache[referenceKey(selectedHero)])selectedHero=null;
     if(Object.keys(errors).length<2)notice("Profile loaded · refreshing rank win-rate data and hero descriptions…");
     render();
     queueReferences();
+    refreshStage = "refreshing rank and meta data";
     await Promise.all([loadAllMeta(true), ...Object.keys(modes).filter(mode=>data[mode]?.source === "OverFast" && !errors[mode]).map(mode=>loadCareer(mode,token))]);
     captureProgress();
     queueReferences();
     // Catalog already fetched alongside the profile.
     void loadKits(token).catch(error=>{kitError=errorText(error);});
     if (token !== generation) return;
+    refreshStage = "saving the refreshed results";
     persist();
     const failures = Object.keys(errors).length;
     const sources=[...new Set(Object.entries(data).filter(([mode])=>!errors[mode]).map(([,entry])=>entry.source))];
     notice(failures ? (failures===2?"None of the selected profile sources could provide new stats. ":"Some stats are missing. ")+(Object.keys(data).length?"Previously loaded stats remain visible. ":'')+"Open Data and connection for each source's error." : "Profile refreshed via "+sources.join(' + ')+'.',Boolean(failures));
     render();
   } catch(error) {
-    if(token===generation)notice("Refresh could not finish. Your loaded stats remain available. Try Load / refresh again. " + errorText(error),true);
+    if(token===generation)notice("Refresh stopped while " + refreshStage + ". Your loaded stats remain available. " + errorText(error),true);
   } finally {
     busy = false;
     byId("loadProfile").disabled = byId("refresh").disabled = byId("file").disabled = byId("profileProvider").disabled = false;
