@@ -211,8 +211,55 @@ header:before{content:'';position:absolute;inset:50px -20px -2px;z-index:-1;bord
 @media(max-width:360px){.header-toggles button{width:100px;font-size:7.5px}.header-top .brand{font-size:14px}.header-top .brand b{width:16px}.jump-link{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.festive-trim i,.lobby-atmosphere:before,.lobby-atmosphere:after{animation:none!important;will-change:auto}.pick:hover,.hero-tile:hover,.profile-presets button:hover,.pick.is-first:hover>img{transform:none!important}.snowfall{display:none!important}}
 
+/* In-world surfaces and two-part coaching cards. */
+body:before{inset:-1.5%;background:linear-gradient(90deg,#06111c7d,#06111c10 70%),linear-gradient(0deg,#07121d9c,transparent 70%),var(--lobby-night) center top/cover no-repeat;animation:scene-breathe 48s ease-in-out infinite alternate;transform-origin:70% 40%}
+.christmas:before{background:linear-gradient(90deg,#06192575,#06192508 75%),linear-gradient(0deg,#07192380,transparent 72%),var(--lobby-winter) center top/cover no-repeat}
+body:after{background:radial-gradient(ellipse at 50% 35%,transparent 35%,#030b1833)}
+.scene-depth{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.scene-depth:before{content:'';position:absolute;left:-15%;right:-15%;bottom:-12%;height:55%;background:radial-gradient(ellipse at 20% 75%,#91c8ee30,transparent 52%),radial-gradient(ellipse at 80% 90%,#70b1e33b,transparent 50%);filter:blur(22px);animation:scene-mist 28s ease-in-out infinite alternate}
+.scene-depth:after{content:'';position:absolute;inset:-20%;background:conic-gradient(from 193deg at 82% 4%,transparent 0deg,#e9c08416 9deg,transparent 18deg,#a6dbf50a 24deg,transparent 31deg);animation:scene-light 18s ease-in-out infinite alternate}
+.christmas .scene-depth:before{background:radial-gradient(ellipse at 20% 75%,#b6e8f348,transparent 52%),radial-gradient(ellipse at 80% 90%,#c3eaf64d,transparent 50%)}
+.christmas .scene-depth:after{background:conic-gradient(from 193deg at 82% 4%,transparent 0deg,#ffe1a321 9deg,transparent 18deg,#c7fff417 24deg,transparent 31deg)}
+header:before{background:linear-gradient(110deg,#0b1a2bb5,#1226386b 64%,#1934451a);border-color:#a9cfe32b;box-shadow:0 12px 38px #03101a26}
+.christmas header:before{background:linear-gradient(110deg,#0d2836b5,#153b4464 64%,#214c4e18);border-color:#d0f1e533;box-shadow:0 12px 38px #03101a26}
+.lobby-heading,.header-status,.recommendations>.row,.advice-intro,.advice-controls,.role-heading{text-shadow:0 2px 9px #020916b0}
+.recommendations{margin-top:28px}.role-intro{background:#14283aaf;backdrop-filter:blur(6px)}.christmas .role-intro{background:#193744ad}
+.pick{background:linear-gradient(120deg,#1b3448c9,#101e30df);backdrop-filter:blur(5px);align-items:flex-start;gap:12px;padding:17px 35px 15px 12px;min-height:218px;box-shadow:0 12px 28px #03101a36,inset 0 1px #d4eaff14}
+.christmas .pick{background:linear-gradient(120deg,#214452bd,#112937df)}
+.pick>img{width:58px;height:72px;margin-top:3px;flex-shrink:0}.pick-name{font-size:25px}
+.pick.is-first{height:406px;min-height:406px;background:radial-gradient(ellipse at 90% 5%,color-mix(in srgb,var(--role) 22%,transparent),transparent 65%),linear-gradient(150deg,#19354aa0,#0b2032b8)}
+.christmas .pick.is-first{background:radial-gradient(ellipse at 90% 5%,#b9eeec26,transparent 60%),linear-gradient(150deg,#315f6f9e,#12323eb8)}
+.pick.is-first>img{width:244px;height:244px;top:11px;margin:0;max-width:80%;mask-image:linear-gradient(180deg,#000 45%,transparent 99%)}
+.pick.is-first:after{background:linear-gradient(180deg,transparent 25%,#0b1e3052 43%,#0b1e30e8 70%)}
+.christmas .pick.is-first:after{background:linear-gradient(180deg,transparent 25%,#102e3c52 43%,#0c2835e8 70%)}
+.pick.is-first>div{left:16px;right:16px;bottom:16px}.pick.is-first .pick-name{font-size:32px;margin-bottom:10px}
+.coach-pair{display:grid;gap:8px;margin:11px 0 13px;text-align:left}
+.coach-signal{--signal:#9ce2cb;position:relative;padding:8px 10px 9px 12px;border:1px solid color-mix(in srgb,var(--signal) 20%,transparent);border-left:3px solid var(--signal);border-radius:5px;background:linear-gradient(110deg,color-mix(in srgb,var(--signal) 8%,#0c2030),#10233590)}
+.coach-signal.focus{--signal:#ffd092}.coach-signal.neutral{--signal:#b1c6d8;border-left-color:#6e899d;background:#10233285}
+.coach-label{display:block;color:var(--signal);font-size:9px;line-height:1;letter-spacing:1.6px;font-weight:700;text-transform:uppercase;margin-bottom:4px}
+.coach-signal strong{display:block;font-size:13px;line-height:1.3;color:#f5f9ff;font-weight:650;overflow-wrap:anywhere}.coach-signal small{display:block;font-size:10px;line-height:1.4;color:#b8d0e0;margin-top:4px;font-variant-numeric:tabular-nums}
+.pick.is-first .coach-signal strong{font-size:14px}.pick:not(.is-first) .coach-pair{gap:6px;margin:9px 0 11px}.pick:not(.is-first) .coach-signal{padding:7px 8px 8px 10px}
+.pick-footer{gap:6px 12px}.pick-footer .info-popover>summary{font-size:10px}.pick-footer .advice-confidence{font-size:9px}
+.flex-choice{background:linear-gradient(135deg,#253a47b8,#102538cf);backdrop-filter:blur(5px);min-height:335px}.christmas .flex-choice{background:linear-gradient(135deg,#315052b5,#133540cf)}
+.flex-choice .coach-pair{margin:14px 0 10px}.flex-choice>p{font-size:11px}.flex-choice .row>.pick-name{font-size:25px}.flex-choice .row>img{width:44px;height:54px}
+.panel,body:not(.christmas) .panel{background:linear-gradient(120deg,#112d41c9,#0b2033d4);backdrop-filter:blur(9px);box-shadow:0 25px 65px #03111d50,inset 0 1px #a8d8ed1a}
+.christmas .panel{background:linear-gradient(120deg,#173c47c9,#102d3cd4)}
+.floating-explanation.info-content{width:540px}.window-content{padding:15px 18px}.window-content .coach-pair{grid-template-columns:1fr 1fr;align-items:stretch;margin-bottom:15px}.window-content .coach-signal strong{font-size:13px}.window-content .coach-signal small{font-size:10px}
+.comparison-scope{font-size:11px;font-weight:600;color:#c2dfed!important;margin:12px 0 4px!important}.comparison-note{display:block;font-size:10px;line-height:1.55;color:#a8c2d4}
+.comparison-table-wrap{width:100%;overflow:auto}.impact-table{table-layout:fixed;margin:9px 0 13px;font-variant-numeric:tabular-nums}.impact-table caption{text-align:left;color:#aac7d9;font-size:10px;padding:0 0 8px}.impact-table thead th{font-size:10px;font-weight:600;padding:8px 4px;background:#a9d3ef08;color:#bad4e4}.impact-table th:first-child{width:34%}.impact-table th:nth-child(2){width:18%}.impact-table th:nth-child(3){width:22%}.impact-table th:nth-child(4){width:26%}
+.impact-table tbody th{text-align:left;font-weight:600;font-size:12px;color:#dfeef7;border-bottom:1px solid #c7ddeb20;padding:10px 5px 10px 0;overflow-wrap:anywhere}.impact-table td{font-size:12px;padding:10px 4px;vertical-align:middle;color:#dbeaf4}.impact-table small{display:block;font-size:9px;font-weight:400;color:#92afc3;line-height:1.4;margin-top:3px}.impact-table td.metric-favourable strong{color:#a1e5cd}.impact-table td.metric-lower strong{color:#ffd092}.impact-table .metric-gap strong{font-weight:600}
+@keyframes scene-breathe{from{transform:scale(1.015) translate3d(-.15%,0,0)}to{transform:scale(1.045) translate3d(.25%,-.3%,0)}}
+@keyframes scene-mist{from{transform:translate3d(-3%,3%,0);opacity:.45}to{transform:translate3d(3%,-2%,0);opacity:.85}}
+@keyframes scene-light{from{opacity:.4;transform:rotate(-1deg)}to{opacity:1;transform:rotate(1deg)}}
+@media(min-width:1600px){main{max-width:1440px}.pick:not(.is-first)>img{width:70px;height:85px}.coach-signal strong{font-size:14px}.coach-signal small{font-size:11px}}
+@media(max-width:1100px) and (min-width:801px){.pick:not(.is-first)>img{width:42px;height:58px}.pick:not(.is-first){padding-right:13px;padding-top:34px}.pick-name{font-size:23px}.coach-signal strong{font-size:12px}}
+@media(max-width:800px){.pick.is-first{height:412px;min-height:412px}.pick:not(.is-first){min-height:218px}.scene-depth:after{display:none}}
+@media(max-width:480px){.pick.is-first{height:412px;min-height:412px}.pick.is-first>img{width:232px;height:232px}.pick.is-first .pick-name{font-size:30px}.pick:not(.is-first){padding:14px 29px 14px 10px;gap:10px}.pick:not(.is-first)>img{width:46px;height:62px}.pick-name{font-size:23px}.coach-signal{padding:8px 9px 9px 10px}.coach-signal strong,.pick.is-first .coach-signal strong{font-size:13px}.coach-signal small{font-size:10px}.window-content{padding:12px}.window-content .coach-pair{grid-template-columns:1fr;gap:6px}.impact-table th:first-child{width:32%}.impact-table th:nth-child(2){width:18%}.impact-table th:nth-child(3){width:23%}.impact-table th:nth-child(4){width:27%}.impact-table tbody th,.impact-table td{font-size:10px}.impact-table thead th{font-size:9px}.impact-table small{font-size:8px}.scene-depth:before{opacity:.4;filter:blur(15px)}}
+@media(prefers-reduced-motion:reduce){body:before,.scene-depth:before,.scene-depth:after{animation:none!important;transform:none!important}.scene-depth:before{opacity:.35}}
+
 </style>
 <body class="christmas">
+<div class="scene-depth" aria-hidden="true"></div>
 <div class="lobby-atmosphere" aria-hidden="true"><div class="sky-ribbon"></div><div class="sky-ribbon second"></div><div class="city-glow"></div><div class="side-rays"></div></div><div class="snowfall" aria-hidden="true"><i style="--x:0%;--delay:-0s;--duration:12s;--size:1px"></i><i style="--x:31%;--delay:-0.7s;--duration:14s;--size:2px"></i><i style="--x:62%;--delay:-1.4s;--duration:16s;--size:3px"></i><i style="--x:93%;--delay:-2.0999999999999996s;--duration:18s;--size:4px"></i><i style="--x:24%;--delay:-2.8s;--duration:20s;--size:1px"></i><i style="--x:55%;--delay:-3.5s;--duration:22s;--size:2px"></i><i style="--x:86%;--delay:-4.199999999999999s;--duration:24s;--size:3px"></i><i style="--x:17%;--delay:-4.8999999999999995s;--duration:12s;--size:4px"></i><i style="--x:48%;--delay:-5.6s;--duration:14s;--size:1px"></i><i style="--x:79%;--delay:-6.3s;--duration:16s;--size:2px"></i><i style="--x:10%;--delay:-7s;--duration:18s;--size:3px"></i><i style="--x:41%;--delay:-7.699999999999999s;--duration:20s;--size:4px"></i><i style="--x:72%;--delay:-8.399999999999999s;--duration:22s;--size:1px"></i><i style="--x:3%;--delay:-9.1s;--duration:24s;--size:2px"></i><i style="--x:34%;--delay:-9.799999999999999s;--duration:12s;--size:3px"></i><i style="--x:65%;--delay:-10.5s;--duration:14s;--size:4px"></i><i style="--x:96%;--delay:-11.2s;--duration:16s;--size:1px"></i><i style="--x:27%;--delay:-11.899999999999999s;--duration:18s;--size:2px"></i><i style="--x:58%;--delay:-12.6s;--duration:20s;--size:3px"></i><i style="--x:89%;--delay:-13.299999999999999s;--duration:22s;--size:4px"></i><i style="--x:20%;--delay:-14s;--duration:24s;--size:1px"></i><i style="--x:51%;--delay:-14.7s;--duration:12s;--size:2px"></i><i style="--x:82%;--delay:-15.399999999999999s;--duration:14s;--size:3px"></i><i style="--x:13%;--delay:-16.099999999999998s;--duration:16s;--size:4px"></i><i style="--x:44%;--delay:-16.799999999999997s;--duration:18s;--size:1px"></i><i style="--x:75%;--delay:-17.5s;--duration:20s;--size:2px"></i><i style="--x:6%;--delay:-18.2s;--duration:22s;--size:3px"></i><i style="--x:37%;--delay:-18.9s;--duration:24s;--size:4px"></i><i style="--x:68%;--delay:-19.599999999999998s;--duration:12s;--size:1px"></i><i style="--x:99%;--delay:-20.299999999999997s;--duration:14s;--size:2px"></i><i style="--x:30%;--delay:-21s;--duration:16s;--size:3px"></i><i style="--x:61%;--delay:-21.7s;--duration:18s;--size:4px"></i><i style="--x:92%;--delay:-22.4s;--duration:20s;--size:1px"></i><i style="--x:23%;--delay:-23.099999999999998s;--duration:22s;--size:2px"></i><i style="--x:54%;--delay:-23.799999999999997s;--duration:24s;--size:3px"></i><i style="--x:85%;--delay:-24.5s;--duration:12s;--size:4px"></i><i style="--x:16%;--delay:-25.2s;--duration:14s;--size:1px"></i><i style="--x:47%;--delay:-25.9s;--duration:16s;--size:2px"></i><i style="--x:78%;--delay:-26.599999999999998s;--duration:18s;--size:3px"></i><i style="--x:9%;--delay:-27.299999999999997s;--duration:20s;--size:4px"></i><i style="--x:40%;--delay:-28s;--duration:22s;--size:1px"></i><i style="--x:71%;--delay:-28.7s;--duration:24s;--size:2px"></i><i style="--x:2%;--delay:-29.4s;--duration:12s;--size:3px"></i><i style="--x:33%;--delay:-30.099999999999998s;--duration:14s;--size:4px"></i><i style="--x:64%;--delay:-30.799999999999997s;--duration:16s;--size:1px"></i><i style="--x:95%;--delay:-31.499999999999996s;--duration:18s;--size:2px"></i><i style="--x:26%;--delay:-32.199999999999996s;--duration:20s;--size:3px"></i><i style="--x:57%;--delay:-32.9s;--duration:22s;--size:4px"></i></div><main>
 <header>
 <div class="festive-trim" aria-hidden="true"><i style="--twinkle:-0.00s"></i><i style="--twinkle:-1.37s"></i><i style="--twinkle:-2.74s"></i><i style="--twinkle:-4.11s"></i><i style="--twinkle:-0.48s"></i><i style="--twinkle:-1.85s"></i><i style="--twinkle:-3.22s"></i><i style="--twinkle:-4.59s"></i><i style="--twinkle:-0.96s"></i><i style="--twinkle:-2.33s"></i><i style="--twinkle:-3.70s"></i><i style="--twinkle:-0.07s"></i><i style="--twinkle:-1.44s"></i><i style="--twinkle:-2.81s"></i><i style="--twinkle:-4.18s"></i><i style="--twinkle:-0.55s"></i><i style="--twinkle:-1.92s"></i><i style="--twinkle:-3.29s"></i><i style="--twinkle:-4.66s"></i><i style="--twinkle:-1.03s"></i><i style="--twinkle:-2.40s"></i><i style="--twinkle:-3.77s"></i><i style="--twinkle:-0.14s"></i><i style="--twinkle:-1.51s"></i></div>
@@ -235,7 +282,7 @@ header:before{content:'';position:absolute;inset:50px -20px -2px;z-index:-1;bord
 <div id="roster" class="roster" aria-label="Choose a hero"></div><p id="empty" class="muted"></p><div id="heroDetail" aria-live="polite"></div>
 </section>
 <details><summary>How do recommendations work?</summary>
-<p><strong>Three mains and one for fun.</strong> When at least three eligible heroes have five games and 30 minutes of play, tiny samples are reserved for exploration. Otherwise low-sample provisional options can fill the remaining places. Existing choices get a small tie margin; meaningful score changes still move them. The fourth pick shares mechanics with a selected main and is an experiment.</p><p><strong>Recent contribution.</strong> This browser saves per-account snapshots of explicit cumulative metric totals. Comparable source and season segments are used to calculate observed rates since an earlier snapshot, against that hero’s own earlier baseline. Counters that reset, disappear or change without playtime break the comparison. Nothing is reconstructed from rounded averages. A trend affects scoring after 30 observed minutes over at least two advancing intervals, against at least two hours of earlier history. One exceptional interval cannot change the trend score.</p><p><strong>What matters.</strong> Supports balance survival, healing and available damage, final blows or assists. DPS balance survival, damage and finishing. Tanks also include available mitigation. A large decline in one dimension cannot be erased by gains elsewhere. Explicit utility changes are shown in the detailed trend, but unknown or ambiguous utility is not assigned invented scoring weights. Recent contribution adds at most ±2 points, moderated by playtime and intervals. Quick Play outcomes add at most ±0.5, Competitive ±1.5 before time weighting and sample moderation. Hours add no skill bonus. Improvement against yourself does not prove higher rank readiness.</p><p><strong>Population context.</strong> Current and target rank context blend 70/30, with the overall score adjustment bounded at ±2. Win rate remains central; pick share is relative to the same role, and pick/ban adjustments are small and capped. Missing context is neutral. Same-hero personal performance is the primary signal, bounded at ±12 before sample confidence, metric coverage and comparison quality reduce its influence. Same-rank references are preferred; mixed-rank references receive less weight and are clearly labelled. Three compatible players per metric permit a limited comparison; larger samples strengthen confidence. Survival and the role’s primary output must both be available. Missing comparisons remain unavailable, not average performance. These are coaching heuristics, not predictions.</p><p><strong>Your browser history.</strong> History stays in this browser, separately for each BattleTag and platform. Friends visiting the same GitHub Pages URL build their own histories. History does not synchronise across devices, and moving from a local file to this website starts a new history. API caches may delay matches. Leave the dashboard open or revisit and refresh after playing; no tracking happens while the page is closed.</p><a href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API and source limitations</a></details><details id="connectionPanel"><summary>Data and connection</summary><label>Profile source <select id="profileProvider"><option value="auto">Automatic · OWAPI.EU → OverFast</option><option value="eu">OWAPI.EU only</option><option value="overfast">OverFast only</option></select></label><p>Automatic tries the second source when data is missing. Both read public Blizzard profiles. Meta and hero descriptions come from OverFast.</p><div id="providerDiagnostics" aria-live="polite"></div><div id="dataDetails"></div></details><details><summary>Open or save local JSON</summary><p id="storageNote">Your settings and successful updates are saved automatically in this browser.</p>
+<p><strong>Three mains and one for fun.</strong> When at least three eligible heroes have five games and 30 minutes of play, tiny samples are reserved for exploration. Otherwise low-sample provisional options can fill the remaining places. Existing choices get a small tie margin; meaningful score changes still move them. The fourth pick shares mechanics with a selected main and is an experiment.</p><p><strong>Recent contribution.</strong> This browser saves per-account snapshots of explicit cumulative metric totals. Comparable source and season segments are used to calculate observed rates since an earlier snapshot, against that hero’s own earlier baseline. Counters that reset, disappear or change without playtime break the comparison. Nothing is reconstructed from rounded averages. A trend affects scoring after 30 observed minutes over at least two advancing intervals, against at least two hours of earlier history. One exceptional interval cannot change the trend score.</p><p><strong>What matters.</strong> Supports balance survival, healing and available damage, final blows or assists. DPS balance survival, damage, eliminations and finishing. Tanks also include mitigation. Each available per-10 stat is compared with same-hero references using its median and spread. A severe gap in any role-critical stat lowers the score even when another stat is strong. Explicit utility changes are shown in the detailed trend, but unknown or ambiguous utility is not assigned invented scoring weights. Recent contribution adds at most ±2 points, moderated by playtime and intervals. Quick Play outcomes add at most ±0.5, Competitive ±1.5 before time weighting and sample moderation. Hours add no skill bonus. Improvement against yourself does not prove higher rank readiness.</p><p><strong>Population context.</strong> Current and target rank context blend 70/30, with the overall score adjustment bounded at ±2. Win rate remains central; pick share is relative to the same role, and pick/ban adjustments are small and capped. Missing context is neutral. Same-hero personal performance is the primary signal, bounded at ±12 before sample confidence, metric coverage and comparison quality reduce its influence. Same-rank references are preferred; mixed-rank references receive less weight and are clearly labelled. Three players are the absolute minimum for a limited metric comparison; 10+ supports a directional comparison and 30+ gives stronger confidence. Survival and the role’s primary output must both be available. Missing comparisons remain unavailable, not average performance. These are coaching heuristics, not predictions.</p><p><strong>Your browser history.</strong> History stays in this browser, separately for each BattleTag and platform. Friends visiting the same GitHub Pages URL build their own histories. History does not synchronise across devices, and moving from a local file to this website starts a new history. API caches may delay matches. Leave the dashboard open or revisit and refresh after playing; no tracking happens while the page is closed.</p><a href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API and source limitations</a></details><details id="connectionPanel"><summary>Data and connection</summary><label>Profile source <select id="profileProvider"><option value="auto">Automatic · OWAPI.EU → OverFast</option><option value="eu">OWAPI.EU only</option><option value="overfast">OverFast only</option></select></label><p>Automatic tries the second source when data is missing. Both read public Blizzard profiles. Meta and hero descriptions come from OverFast.</p><div id="providerDiagnostics" aria-live="polite"></div><div id="dataDetails"></div></details><details><summary>Open or save local JSON</summary><p id="storageNote">Your settings and successful updates are saved automatically in this browser.</p>
 <p>Save a successful update as a snapshot. You can also save the JSON for <a id="competitiveLink" target="_blank" rel="noopener">Competitive</a> or <a id="quickplayLink" target="_blank" rel="noopener">Quick Play</a> directly and open it here.</p>
 <div class="row"><button type="button" id="save">Save snapshot</button><label>Game mode for standalone API JSON <select id="importMode"><option value="competitive">Competitive</option><option value="quickplay">Quick Play</option></select></label><label>Open JSON <input type="file" id="file" accept=".json,application/json"></label></div>
 </details>
@@ -245,11 +292,33 @@ header:before{content:'';position:absolute;inset:50px -20px -2px;z-index:-1;bord
 // Reference data are account/platform/hero scoped; missing data never becomes a zero statistic.
 const referenceCache={},referenceBatch={},referencePending=new Set();
 const referenceLabels={damage:'Hero damage',healing:'Healing',deaths:'Deaths',finals:'Final blows',elims:'Eliminations',assists:'Assists',mitigation:'Mitigation'};
+const rankOrder=['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion'];
+function rankRoleKey(value){const key=String(value||'').trim().toLowerCase().replace(/[\s-]+/g,'_');return ({dps:'damage',offense:'damage',offence:'damage',open_queue:'open',openqueue:'open'})[key]||(['tank','damage','support','open'].includes(key)?key:null);}
+function normalizeRankRecord(value){
+ if(typeof value==='string')value={division:value};if(!value||typeof value!=='object')return null;
+ const raw=String(value.division??value.group??value.rank??value.rank_name??'').trim().toLowerCase();
+ const match=raw.match(/^(bronze|silver|gold|platinum|emerald|diamond|masters?|grandmasters?|champion|ultimate)(?:\s*[- ]?\s*([1-5]))?$/i);
+ if(!match)return null;const aliases={masters:'master',grandmasters:'grandmaster',ultimate:'champion'};
+ const division=aliases[match[1].toLowerCase()]||match[1].toLowerCase();if(!rankOrder.includes(division))return null;
+ const tier=Number.isInteger(value.tier)&&value.tier>=1&&value.tier<=5?value.tier:match[2]?Number(match[2]):null;
+ return {...value,division,tier};
+}
+function competitiveRankSet(profile,platform){
+ const comp=profile?.competitive||{},bucket=comp?.[platform]||{},roles={};
+ for(const source of [bucket,bucket?.roles,bucket?.ranks])if(source&&typeof source==='object')for(const [key,value]of Object.entries(source)){const role=rankRoleKey(key),rank=normalizeRankRecord(value);if(role&&rank)roles[role]=rank;}
+ for(const rating of Array.isArray(profile?.ratings)?profile.ratings:[]){const role=rankRoleKey(rating?.role),rank=normalizeRankRecord({division:rating?.group,tier:rating?.tier,rank_icon:rating?.rankIcon});if(role&&rank)roles[role]=rank;}
+ return {roles,season:Number.isInteger(bucket?.season)?bucket.season:Number.isInteger(comp?.season)?comp.season:Number.isInteger(profile?.season)?profile.season:null};
+}
+function mergeRankSummary(previous,incoming,platform){
+ const merged={...(previous||{}),...(incoming||{}),_fetchedAt:Date.now()},oldComp=previous?.competitive||{},newComp=incoming?.competitive||{},oldBucket=oldComp?.[platform]||{},newBucket=newComp?.[platform]||{},oldRanks=competitiveRankSet(previous,platform),newRanks=competitiveRankSet(incoming,platform),bucket={...oldBucket,...newBucket};
+ for(const role of ['tank','damage','support','open']){const rank=newRanks.roles[role]||oldRanks.roles[role];if(rank)bucket[role]=rank;}
+ if(!Number.isInteger(bucket.season))bucket.season=newRanks.season??oldRanks.season;
+ merged.competitive={...oldComp,...newComp,[platform]:bucket};return merged;
+}
 function benchmarkRank(summary,platform,role){
- const order=['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion'];
- const comp=Object.fromEntries(Object.entries(summary?.competitive?.[platform]||{}).map(([k,r])=>[k,r&&typeof r==='object'?{...r,division:r.division==='ultimate'?'champion':r.division}:r])),valid=r=>r&&order.includes(r.division);
- const known=comp[role];if(valid(known))return {division:known.division,tier:known.tier??null,source:'role',label:'Known role rank'};
- const available=Object.entries(comp).filter(([key,r])=>['tank','damage','support','open','open_queue'].includes(key)&&valid(r)).sort((a,b)=>order.indexOf(b[1].division)-order.indexOf(a[1].division)||(a[1].tier??5)-(b[1].tier??5));
+ const {roles}=competitiveRankSet(summary,platform),known=roles[role];
+ if(known)return {division:known.division,tier:known.tier??null,source:'role',label:'Known role rank'};
+ const available=Object.entries(roles).filter(([key])=>['tank','damage','support','open'].includes(key)).sort((a,b)=>rankOrder.indexOf(b[1].division)-rankOrder.indexOf(a[1].division)||(a[1].tier??5)-(b[1].tier??5));
  if(available.length){const [from,r]=available[0];return {division:r.division,tier:r.tier??null,source:'highest',label:'Estimated target from highest available '+from.replaceAll('_',' ')+' rank'};}
  return {division:'platinum',tier:5,source:'default',label:'Default comparison target; role rank unknown'};
 }
@@ -257,13 +326,16 @@ function referenceKey(hero){return [account.player.toLowerCase(),account.platfor
 function referenceResult(hero){const r=referenceCache[referenceKey(hero)];return r?.state==='ready'&&r.version===2&&r.at<=Date.now()&&Date.now()-r.at<48*3600000?r:null;}
 function usefulUtility(key){return /^(players_saved|damage_amplified|healing_amplified|enemies_slept|negative_effects_cleansed|successful_resurrections|resurrects|knockback_kills|damage_absorbed)_avg_per_10_min$/.test(key);}
 function performanceWeights(hero){
- const roles={tank:{deaths:.32,damage:.28,finals:.12,mitigation:.20,utility:.08},damage:{deaths:.32,damage:.30,finals:.30,utility:.08},support:{deaths:.30,healing:.30,damage:.12,finals:.08,assists:.10,utility:.10}};
- // Mechanics-specific criteria, never player-specific winners. No fabricated benchmark values.
- const overrides={mercy:{deaths:.32,healing:.30,assists:.16,utility:.22},lifeweaver:{deaths:.30,healing:.32,damage:.10,assists:.12,utility:.16}};
- return overrides[hero.key]||roles[hero.role];
+ // Every role is judged on the output and survival its job needs. Utility shares
+ // its allocation across the useful per-10 metrics the source exposes.
+ const roles={tank:{deaths:.30,damage:.24,mitigation:.20,finals:.10,elims:.08,utility:.08},damage:{deaths:.32,damage:.28,finals:.22,elims:.10,utility:.08},support:{deaths:.30,healing:.30,assists:.12,damage:.10,finals:.08,utility:.10}};
+ // Kit-specific exceptions keep metrics that are not normal contribution for
+ // that hero out of the score; the rest still adapts to their available data.
+ const exceptions={mercy:{deaths:.32,healing:.30,assists:.16,utility:.22},lifeweaver:{deaths:.30,healing:.32,damage:.10,assists:.12,utility:.16}};
+ return exceptions[hero.key]||roles[hero.role];
 }
 function personalRates(hero){
- const keys={hero_damage_done_avg_per_10_min:'damage',healing_done_avg_per_10_min:'healing',deaths_avg_per_10_min:'deaths',final_blows_avg_per_10_min:'finals',assists_avg_per_10_min:'assists',damage_mitigated_avg_per_10_min:'mitigation'};
+ const keys={hero_damage_done_avg_per_10_min:'damage',healing_done_avg_per_10_min:'healing',deaths_avg_per_10_min:'deaths',eliminations_avg_per_10_min:'elims',final_blows_avg_per_10_min:'finals',assists_avg_per_10_min:'assists',damage_mitigated_avg_per_10_min:'mitigation'};
  const result={};for(const m of heroMetrics(hero)){const k=keys[m.key]||(usefulUtility(m.key)?'utility:'+m.key:null);if(k&&Number.isFinite(m.value)&&m.value>=0)result[k]=m.value;}
  return result;
 }
@@ -274,8 +346,8 @@ function performanceAssessment(hero){
  if(!r){const batch=referenceBatch[[account.player.toLowerCase(),account.platform].join('|')];return {...empty,reason:record?.state==='unavailable'?record.message:record?.state==='ready'?'Saved comparisons need refreshing.':batch?.state==='error'?'Reference collection failed: '+batch.message:batch?.state==='loading'?'Collecting same-hero references: '+(batch.checked||0)+' / '+(batch.discovered||'…')+' profiles checked. Advice is provisional while this runs.':empty.reason};}
  const own=combinedHero(hero.key),n=own?.games_played||0,seconds=own?.time_played||0;
  if(!n||!seconds)return {...empty,reason:'No personal hero sample is available.'};
- const currentRank=profile?.competitive?.[account.platform]?.[hero.role]?.division||null;
- const season=profile?.competitive?.[account.platform]?.season;
+ const currentRank=competitiveRankSet(profile,account.platform).roles[hero.role]?.division||null;
+ const season=competitiveRankSet(profile,account.platform).season;
  if((currentRank&&(r.own.division==='ultimate'?'champion':r.own.division||null)!==(currentRank==='ultimate'?'champion':currentRank))||(Number.isInteger(season)&&r.own.season!==season))return {...empty,reason:'Role rank or season changed; refreshing the comparison.'};
  for(const [mode,entry]of Object.entries(data)){if(entry.stats?.heroes?.[hero.key]?.time_played>0&&entry.source==='OverFast'&&(!career[mode]||careerErrors[mode]||(Number.isFinite(entry.at)&&career[mode].at<entry.at)))return {...empty,reason:'Waiting for matching detailed personal stats.'};}
  const hasCoverage=g=>g&&Object.keys(g.metrics||{}).length>=2;
@@ -289,29 +361,33 @@ function performanceAssessment(hero){
  for(const [key,value]of Object.entries(values)){
   const weight=key.startsWith('utility:')?(weights.utility||0)/Math.max(1,utilityKeys.length):weights[key]||0,b=group.metrics[key];
   if(!weight||!b||b.n<3||!Number.isFinite(b.median))continue;
-  const scale=Math.max(b.q75-b.q25,Math.abs(b.median)*.25,key==='deaths'?.75:1),direction=key==='deaths'?-1:1;
+  const scale=Math.max(b.q75-b.q25,Math.abs(b.median)*.25,key==='deaths'?.5:key.startsWith('utility:')?.1:.5),direction=key==='deaths'?-1:1;
   const effect=Math.max(-1,Math.min(1,direction*(value-b.median)/scale));
   rows.push({key,label:metricName(key),value,baseline:b.median,n:b.n,effect,weight,confidence:b.n/(b.n+8),difference:value-b.median});
  }
  const primary=hero.role==='support'?'healing':'damage';
- if(!rows.some(r=>r.key==='deaths')||!rows.some(r=>r.key===primary))return {...empty,rows,scope:group.scope,reason:'Survival and '+primary+' need compatible comparisons before personal fit can be scored.'};
+ if(!rows.some(r=>r.key==='deaths')||!rows.some(r=>r.key===primary))return {...empty,rows,group,scope:group.scope,reason:'Survival and '+primary+' need compatible comparisons before personal fit can be scored.'};
  const coverage=rows.reduce((n,r)=>n+r.weight,0),sample=Math.min(n/(n+15),seconds/(seconds+5400));
  const groupConfidence=rows.reduce((n,r)=>n+r.weight*r.confidence,0)/coverage;
  const scopeFactor=group.scope==='same-rank'?1:group.scope==='target-rank'?.8:.65;
  const confidence=sample*groupConfidence*Math.min(1,coverage/.85)*scopeFactor;
- let effect=rows.reduce((n,r)=>n+r.effect*r.weight,0)/coverage;
- // Big output must not erase clear survival failure or a missing primary contribution.
- const survival=rows.find(r=>r.key==='deaths'),primaryRow=rows.find(r=>r.key===primary);
- if(survival.effect<-.5)effect=Math.min(effect,survival.effect*.5);
- if(primaryRow.effect<-.65)effect=Math.min(effect,primaryRow.effect*.35);
- const risk=n>=20&&seconds>=7200&&confidence>=.25&&effect<-.35;
+ const contribution=contributionContext(hero,rows);
+ let effect=rows.reduce((n,r)=>n+(r.key==='deaths'&&r.effect>0&&!contribution.credit?0:r.effect)*r.weight,0)/coverage;
+ // A major deficit in any core job metric cannot disappear inside a high average.
+ // One deficit lowers the score and becomes a coaching focus; repeated deficits
+ // in a substantial sample can move the hero to practice rather than main picks.
+ const coreRows=rows.filter(r=>!r.key.startsWith('utility:')&&r.weight>=.08),worst=coreRows.filter(r=>r.effect<-.75).sort((a,b)=>a.effect-b.effect)[0];
+ if(worst)effect=Math.min(effect,worst.effect*.55);
+ const severeCore=coreRows.filter(r=>r.effect<=-.75).length;
+ const risk=n>=20&&seconds>=7200&&confidence>=.30&&severeCore>=2&&effect<-.35;
  const state=confidence<.25?'limited':effect>.12?'above':effect<-.12?'below':'similar';
  const scope=group.scope;
  const scopeLabel=scope==='same-rank'?'Same role rank':scope==='target-rank'?((r.benchmark.division==='champion'?'Champion':ranks[r.benchmark.division])+' comparison target · '+r.benchmark.label):'Mixed ranks; not a rank benchmark';
- return {state,score:12*confidence*effect,confidence,effect,rows,coverage,scope,group,risk,
+ const minReferences=Math.min(...rows.map(r=>r.n)),sampleLabel=minReferences>=30?'strong reference sample':minReferences>=10?'directional reference sample':'small reference sample · treat as tentative';
+ return {state,score:12*confidence*effect,confidence,effect,rows,coverage,scope,group,risk,survivalCredit:contribution.credit,
  strengths:rows.filter(r=>r.effect>.12).sort((a,b)=>b.effect*b.weight-a.effect*a.weight),
  weaknesses:rows.filter(r=>r.effect<-.12).sort((a,b)=>a.effect*a.weight-b.effect*b.weight),
- reason:scopeLabel+' · '+Math.min(...rows.map(r=>r.n))+'+ references per scored metric · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial?' · collection still in progress':'')};
+  reason:scopeLabel+' · '+minReferences+' references per scored metric · '+sampleLabel+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial?' · collection still in progress':'')};
 }
 function adviceEvidence(hero){
  const a=performanceAssessment(hero),stats=combinedHero(hero.key),values=personalRates(hero);
@@ -333,7 +409,7 @@ function adviceEvidence(hero){
  const references=Math.min(...a.rows.map(r=>r.n));
  if(stale)return make('limited','Using saved personal stats; the latest data is missing or stale.','Refresh when the source is available. More games will not resolve an API delay.');
  if(modesWithHero.some(([,e])=>!Number.isFinite(e.at)))return make('limited','The age of your personal stats cannot be confirmed.','Refresh online to check the source. Imported or undated stats remain useful, but cannot confirm current form.');
- if(a.confidence<.25){const sample=Math.min(n/(n+15),seconds/(seconds+5400)),ownLimited=sample<=a.confidence/sample;return make('limited',references+'+ compatible references per metric; '+(ownLimited?'your personal sample is the main limitation.':'comparison coverage or sample size is the main limitation.'),ownLimited?'More time on this hero can strengthen the sample. Quick Play and Competitive count; no fixed game count guarantees a supported assessment.':'More compatible references or complete metrics are needed. Playing more yourself may not resolve this.');}
+ if(references<10||a.confidence<.25){const sample=Math.min(n/(n+15),seconds/(seconds+5400)),ownLimited=sample<=a.confidence/sample;return make('limited',references+' compatible references per metric; '+(references<10?'the comparison sample is too small for a supported assessment.':ownLimited?'your personal sample is the main limitation.':'comparison coverage or sample size is the main limitation.'),references<10?'The estimate stays provisional until more compatible public profiles are collected.':ownLimited?'More time on this hero can strengthen the sample. Quick Play and Competitive count; no fixed game count guarantees a supported assessment.':'More compatible references or complete metrics are needed. Playing more yourself may not resolve this.');}
  return make('supported','Core metrics available · '+references+'+ compatible references per metric.',a.scope==='same-rank'?'Compared with the same hero at your role rank. Supported means assessable, not necessarily a good pick.':a.scope==='target-rank'?'Compared against an estimated rank target. Your actual role rank is still unknown.':'Mixed-rank comparison with reduced weight. Supported means assessable, not proven rank readiness.');
 }
 function evidencePanel(hero){
@@ -378,8 +454,8 @@ function discoverRankHints(html,divisions){
 }
 function flatten(raw){const out={};for(const cat of raw||[])if(Array.isArray(cat.stats))out[cat.category]=Object.fromEntries(cat.stats.filter(x=>Number.isFinite(x.value)).map(x=>[x.key,x.value]));return out;}
 function extract(payload,tag,platform,hero,role,at=Date.now()){
- const comp=payload.summary?.competitive?.[platform],rank=comp?.[role];
- const reportedDivision=rank?.division==='ultimate'?'champion':rank?.division;const division=['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion'].includes(reportedDivision)?reportedDivision:null;
+ const comp=payload.summary?.competitive?.[platform]||{},ranks=competitiveRankSet(payload.summary,platform),rank=ranks.roles[role];
+ const division=rank?.division||null;
  const samples=['quickplay','competitive'].map(mode=>({mode,raw:flatten(payload.stats?.[platform]?.[mode]?.career_stats?.[hero])})).filter(s=>s.raw.game?.time_played>0);
  const time=samples.reduce((n,s)=>n+s.raw.game.time_played,0),n=samples.reduce((n,s)=>n+(s.raw.game.games_played||0),0);
  if(!(time>0)||!Number.isFinite(n)||n<0)return {reject:"No hero experience in Competitive or Quick Play"};
@@ -388,30 +464,27 @@ function extract(payload,tag,platform,hero,role,at=Date.now()){
   const values=samples.map(({raw})=>{let v=raw.average?.[field+'_avg_per_10_min']??raw.hero_specific?.[field+'_avg_per_10_min'];
    if(!Number.isFinite(v)){const total=raw.combat?.[field]??raw.assists?.[field]??raw.hero_specific?.[field];if(Number.isFinite(total))v=total*600/raw.game.time_played;}
    return Number.isFinite(v)&&v>=0?v*raw.game.time_played:null;});
-  if(values.every(Number.isFinite))metrics[key]=values.reduce((a,b)=>a+b,0)/time;
+  const observed=samples.reduce((acc,s,i)=>Number.isFinite(values[i])?{total:acc.total+values[i],time:acc.time+s.raw.game.time_played}:acc,{total:0,time:0});
+  if(observed.time>=time*.5)metrics[key]=observed.total/observed.time;
   samples.forEach((sample,i)=>{(modeMetrics[sample.mode]??={})[key]=values[i]===null?null:values[i]/sample.raw.game.time_played;});
  }
  for(const sample of samples){for(const [key,value]of Object.entries(sample.raw.hero_specific||{})){if(!key.endsWith('_avg_per_10_min')||!Number.isFinite(value)||value<0||!usefulUtility(key))continue;(modeMetrics[sample.mode]??={})['utility:'+key]=value;}}
- for(const key of new Set(Object.values(modeMetrics).flatMap(x=>Object.keys(x))))if(key.startsWith('utility:')&&samples.every(x=>Number.isFinite(modeMetrics[x.mode]?.[key])))metrics[key]=samples.reduce((a,x)=>a+modeMetrics[x.mode][key]*x.raw.game.time_played,0)/time;
- return {tag,hero,role,platform,division,tier:rank?.tier??null,season:Number.isInteger(comp?.season)?comp.season:null,n,time,metrics,modeMetrics,modeTimes,qpShare:(modeTimes.quickplay||0)/time,at,url:'https://overwatch.blizzard.com/en-us/career/'+encodeURIComponent(tag)+'/'};
+ for(const key of new Set(Object.values(modeMetrics).flatMap(x=>Object.keys(x))))if(key.startsWith('utility:')){const available=samples.filter(x=>Number.isFinite(modeMetrics[x.mode]?.[key])),used=available.reduce((n,x)=>n+x.raw.game.time_played,0);if(used>=time*.5)metrics[key]=available.reduce((n,x)=>n+modeMetrics[x.mode][key]*x.raw.game.time_played,0)/used;}
+ return {tag,hero,role,platform,division,tier:rank?.tier??null,season:ranks.season,n,time,metrics,modeMetrics,modeTimes,qpShare:(modeTimes.quickplay||0)/time,at,url:'https://overwatch.blizzard.com/en-us/career/'+encodeURIComponent(tag)+'/'};
 }
 function summarize(rows,own,division){
  const all=[...new Map(rows.filter(r=>!r.reject&&r.hero===own.hero&&r.platform===own.platform&&r.role===own.role&&r.tag.toLowerCase()!==own.tag.toLowerCase()&&(!r.displayName||r.displayName.toLowerCase()!==own.tag.replace(/-\d+$/,'').toLowerCase())&&r.n>=5&&r.time>=1800&&r.at<=Date.now()&&Date.now()-r.at<=MAX_AGE).map(r=>[r.tag.toLowerCase(),r])).values()];
  const latestSeason=Math.max(0,...all.map(r=>r.season||0));
  const accepted=all.filter(r=>r.season===(own.season??latestSeason)&&(division===null||r.division===division));
  const metrics={};
- for(const key of new Set(accepted.flatMap(r=>[...Object.keys(r.metrics||{}),...Object.values(r.modeMetrics||{}).flatMap(m=>Object.keys(m))]))){
-  const values=[];let matched=0;
-  for(const r of accepted){
-   let value=null;const weights={quickplay:own.qpShare,competitive:1-own.qpShare};
-   if(Object.entries(weights).every(([mode,w])=>w<.01||Number.isFinite(r.modeMetrics?.[mode]?.[key]))){value=Object.entries(weights).reduce((sum,[mode,w])=>sum+(w<.01?0:w*r.modeMetrics[mode][key]),0);matched++;}
-   else if(Math.abs(r.qpShare-own.qpShare)<=.2)value=r.metrics[key];
-   if(Number.isFinite(value))values.push(value);
-  }
-  if(values.length>=3)metrics[key]={n:values.length,mean:values.reduce((a,b)=>a+b,0)/values.length,median:median(values),q25:quantile(values,.25),q75:quantile(values,.75),modeMatched:matched};
+ // The dashboard recommends one hero pool across modes. Compare each profile's
+ // combined per-10 rate instead of filtering players by a similar QP/Comp split.
+ for(const key of new Set(accepted.flatMap(r=>Object.keys(r.metrics||{})))){
+  const values=accepted.map(r=>r.metrics?.[key]).filter(Number.isFinite);
+  if(values.length>=3)metrics[key]={n:values.length,mean:values.reduce((a,b)=>a+b,0)/values.length,median:median(values),q25:quantile(values,.25),q75:quantile(values,.75)};
  }
  const qpMedian=median(accepted.map(r=>r.qpShare));
- return {division,scope:division===null?'mixed-rank':'same-rank',n:accepted.length,metrics,qpMedian,mixGap:qpMedian===null?null:Math.abs(qpMedian-own.qpShare),players:accepted.map(r=>({tag:r.tag,name:r.displayName,url:r.url,n:r.n,hours:r.time/3600,qpShare:r.qpShare,division:r.division,tier:r.tier,at:r.at}))};
+ return {division,scope:division===null?'mixed-rank':'same-rank',n:accepted.length,metrics,qpMedian,players:accepted.map(r=>({tag:r.tag,name:r.displayName,url:r.url,n:r.n,hours:r.time/3600,qpShare:r.qpShare,division:r.division,tier:r.tier,at:r.at}))};
 }
 
 const seeds=["AboGhazi-2346","Aherion-21580","AlexPain-21138","Apaath-21713","ArgoDerg-1910","AskingHippos-1799","Atlantic-11216","Auriferous-11898","Axe-22261","Ballenslicke-2735","Balzweet-2529","Berg-12534","BootyBlunder-2413","BreadSticks-21938","Capresis-1913","CatMomTM-1707","Chirix-11271","Cloudy-22747","Cnewton69-2711","CoochMooch-1201","Crayonie-3476","Cucumber-11794","Cypress-21239","D1HATER-1917","Dabrofin-1742","Derek-13115","DestinyHawk-11178","Dimpy-11558","Dionysus-12334","DjAshTray-1471","Dolphino-21393","Ender-16542","Espeon-21146","FOCUSKKMERCY-2148","FistofYang-11733","Foirr-1356","Full-21296","GameMoment22-1723","Gothic-2280","Granemann-1236","HangPik-2634","Hoen-21973","Hypnoti-2783","Impo077-2603","Jhin-41137","Jimbob-11966","JinjiKitty-1114","Juggler-21820","JunKz-21197","JustManny-1502","KLEZZ-21843","Kami-12215","Kevin-113984","KfcBucket-21842","LEOG-11317","LOLǃ-1232","LexaStepOnMe-2467","LindyBoy-1355","Linguine-11141","MaZwen-2490","Magnus-24769","Mari-23195","Markoos-11444","Masa-31827","MaxCallesen-2947","Monky-11559","MrOctomelon-1118","Mumin-21273","N1sizumiTTV-1723","NH3-31846","Nanox-21305","Nel-22221","NoodleKitty-11324","Novelle-21664","ObamaCubed-1348","Overlord-21532","Oxydz-2269","ParkinsonAim-3113","Pierric-2216","Pocket-21650","QasimC4-2146","Raiqu-21161","RemD5653-2971","Residentslep-2687","ReticleBlind-1694","Ricebowl-11423","RichHomie-11409","Risaiah-11794","S8mm-1250","SHIROKIbtw-2291","SadboyKyiiju-2169","Sayner-21749","Scubasteven-1511","Scubillas26-1471","Simon-212915","SmaugTheFrog-1937","SoloWing-11646","Soren1446-11924","Speedie-21333","StrawHatTosh-1933","Syloph-2662","Sympathy-1317","Talieson-1393","Tarrelkam-2273","Tentalex-2839","TheDudeMan-11185","Thebiznesman-1341","Thelegend27-23417","ThemmeFaetal-1918","Tilin-11847","Vanish-21559","Vizmar-2331","Vleesch-2872","WILLYLORD3-2673","Wild-12770","Wonderlightz-2325","Wormgirl-11701","YASLEY-1208","Yaya-22319","asuna-15311","avi-12585","blink-22514","brandeen-1358","bruhsauce-1637","chaewon-11245","cheze-11184","cipEfOetsaT-2573","door-21919","drochila345-2508","eggs-11411","goyim-11661","göran-21623","josef-22206","kutXryu-1905","lavanknee-1120","mrlolas-1683","poidah-1984","pooken-11209","quAKr-11418","rest-11902","rock3003-21705","santaclau321-2754","sealion-21280","shellcia-2241","shinknown-3184","shugaze-2335","sightsync-2904","sprEEEzy-2240","springi-21890","strata-11224","tamapul-3536","trey-13385","trollty-2798","winton-21544","ŦKorkenŦ-2908","しんばくん-3343","뿌붕웅-3119"];
@@ -494,7 +567,8 @@ return {collect};
 function referenceSubject(){
  if(!Object.keys(data).length)return null;
  const rows={};for(const hero of catalog){const s=combinedHero(hero.key);if(!(s?.time_played>0))continue;const modeTimes=Object.fromEntries(Object.entries(data).map(([m,e])=>[m,e.stats?.heroes?.[hero.key]?.time_played||0])),comp=profile?.competitive?.[account.platform];
- rows[hero.key]={tag:account.player,hero:hero.key,role:hero.role,platform:account.platform,division:comp?.[hero.role]?.division||null,season:comp?.season??null,n:s.games_played,time:s.time_played,qpShare:(modeTimes.quickplay||0)/s.time_played,modeTimes,metrics:personalRates(hero),at:Date.now()};}
+ const rankSet=competitiveRankSet(profile,account.platform);
+ rows[hero.key]={tag:account.player,hero:hero.key,role:hero.role,platform:account.platform,division:rankSet.roles[hero.role]?.division||null,season:rankSet.season,n:s.games_played,time:s.time_played,qpShare:(modeTimes.quickplay||0)/s.time_played,modeTimes,metrics:personalRates(hero),at:Date.now()};}
  return {summary:profile||{},rows};
 }
 async function loadReference(){
@@ -517,9 +591,9 @@ function queueReferences(){void loadReference();}
 function renderReferences(hero){
  const panel=node('section','','reference-panel');panel.id='referencePanel';panel.append(node('h4','Same-hero performance comparison'));
  const a=performanceAssessment(hero);panel.append(node('p',a.reason));
- if(a.rows.length){const table=node('table','','reference-table'),head=node('tr');for(const label of ['Per 10 min','You','Reference median','Difference'])head.append(node('th',label));const thead=node('thead');thead.append(head);table.append(thead);const body=node('tbody');for(const m of a.rows){const row=node('tr');row.append(node('td',m.label),node('td',fmt(m.value)),node('td',fmt(m.baseline)),node('td',(m.difference>=0?'+':'')+fmt(m.difference)));row.title=m.n+' comparable players; '+(m.key==='deaths'?'lower':'higher')+' is directionally favourable, not proof of impact.';body.append(row);}table.append(body);panel.append(table);}
+ panel.append(comparisonTable(hero,a));
  
- const details=node('details');details.append(node('summary','Sources and assessment limits'));details.append(node('p','Each reference player counts once. Rates use your Quick Play / Competitive mixture where both modes are available; otherwise only a similar mixture qualifies. Unknown role ranks use the highest available competitive rank, then Platinum 5 as a default target. Reference players keep their actual role ranks. Averages cover a division, not an exact tier. Broader mixed-rank comparisons receive less weight. No official promotion targets.'));details.append(node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Population context is capped at ±2 points; personal metrics at ±12 before confidence adjustment. These are coaching heuristics, not a validated prediction model.'));
+ const details=node('details');details.append(node('summary','Sources and assessment limits'));details.append(node('p','Each public reference player counts once. The public hero meta endpoint supplies win, pick and ban rates, not role-rank healing, damage or deaths percentiles, so per-10 peer comparisons use collected public career profiles. Quick Play and Competitive are combined into one per-10 profile; mode mix does not filter out otherwise comparable players. Unknown role ranks use the highest available competitive rank, then Platinum 5 as a default target. Reference players keep their actual role ranks. Averages cover a division, not an exact tier. Broader mixed-rank comparisons receive less weight. No official promotion targets.'));details.append(node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Population context is capped at ±2 points; personal metrics at ±12 before confidence adjustment. Every metric uses its same-hero peer median and spread; a severe core-stat deficit cannot be fully hidden by stronger outputs. These are coaching heuristics, not a validated prediction model.'));
  const r=referenceResult(hero.key);if(r?.poolPlayers)details.append(node('p','Shared pool: '+r.poolPlayers+' unique public profiles. Your comparison uses only compatible same-hero measurements; the total pool is not your sample size.'+(r.cohortCap?' A maximum of '+r.cohortCap+' players per hero/rank/season is retained.':'')));if(r)details.append(node('p',(r.shared?'Shared GitHub reference cache. ':'Direct browser reference collection. ')+'Reference check: '+date(r.poolAt||r.at)+'. Known current role rank does not establish historical rank or Quick Play MMR. Reference players are a collected sample, not the whole player population.'));
  for(const p of a.group?.players||[]){const link=node('a',(p.name||p.tag.replace(/-(\d+)$/,'#$1'))+' · '+fmt(p.hours)+' h');link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';const line=node('p');line.append(link);details.append(line);}panel.append(details);return panel;
 }
@@ -567,7 +641,7 @@ function roleRank(role = selectedRole) {
 }
 function roleRankLabel(role) {
   if (rankOverrides[role] !== "auto") return ranks[rankOverrides[role]] + " · manual";
-  const value = profile?.competitive?.[account.platform]?.[role];
+  const value = competitiveRankSet(profile,account.platform).roles[role];
   if (!value) return "Rank unknown";
   return (value.division==='ultimate'||value.division==='champion'?'Champion':ranks[value.division] || value.division) + (Number.isFinite(value.tier) ? " " + value.tier : "");
 }
@@ -670,9 +744,9 @@ function adaptEU(payload){
   if(payload.name.toLowerCase()!==account.player.replace(/-\d+$/,'').toLowerCase())throw new Error("The returned profile name does not match the selected player.");
   const bundle={modes:{},career:{},profile:{username:payload.name,avatar:payload.icon,competitive:{[account.platform]:{}},_fetchedAt:Date.now(),_provider:'OWAPI.EU'}};
   for(const rating of Array.isArray(payload.ratings)?payload.ratings:[]){
-    if(!['support','damage','tank'].includes(rating.role)||typeof rating.group!=='string')continue;
-    const division=({masters:'master',grandmasters:'grandmaster'})[rating.group.toLowerCase()]||rating.group.toLowerCase();
-    bundle.profile.competitive[account.platform][rating.role]={division,tier:Number.isFinite(rating.tier)?rating.tier:null,rank_icon:rating.rankIcon};
+    const role=rankRoleKey(rating.role),rank=normalizeRankRecord({division:rating.group,tier:rating.tier,rank_icon:rating.rankIcon});
+    if(!['support','damage','tank','open'].includes(role)||!rank)continue;
+    bundle.profile.competitive[account.platform][role]=rank;
   }
   for(const [mode,field] of Object.entries({competitive:'competitiveStats',quickplay:'quickPlayStats'})){
     const source=payload[field];if(!source)continue;
@@ -689,7 +763,7 @@ function adaptEU(payload){
   return bundle;
 }
 async function loadPersonal(token){
-  providerDiagnostics=[];const missing=new Set(Object.keys(modes));let freshProfile=false;
+  providerDiagnostics=[];const missing=new Set(Object.keys(modes));let freshProfile=false,roleSummaryAttempted=false;
   for(const mode of missing)errors[mode]="Not refreshed yet.";
   const choices=profileProvider==='auto'?['eu','overfast']:[profileProvider];
   for(const source of choices){
@@ -714,8 +788,14 @@ async function loadPersonal(token){
         providerDiagnostics.push({name:'OverFast · '+modes[mode],url:endpoint(mode),ok:!errors[mode],message:errors[mode]||"Profile stats loaded."});
         if(!errors[mode]){missing.delete(mode);delete career[mode];}
       }
-      if(!freshProfile){await loadProfile(token);freshProfile=!profileError;providerDiagnostics.push({name:"OverFast · role ranks",url:'https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',ok:freshProfile,message:freshProfile?"Profile and role ranks loaded.":"Role ranks could not be refreshed."});}
+      if(!roleSummaryAttempted){const loaded=await loadProfile(token);roleSummaryAttempted=true;freshProfile=freshProfile||loaded;providerDiagnostics.push({name:"OverFast · role ranks",url:'https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',ok:loaded,message:loaded?"Profile and role ranks loaded.":"Role ranks could not be refreshed."});}
     }
+  }
+  // OWAPI.EU can provide career stats and role ratings separately. In automatic
+  // mode, merge OverFast's summary to fill any missing role-specific rank.
+  if(profileProvider==='auto'&&freshProfile&&!roleSummaryAttempted){
+    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',loaded=await loadProfile(token);
+    roleSummaryAttempted=true;providerDiagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks merged.":"Role ranks could not be refreshed; available profile ranks were kept."});
   }
   profileError=!freshProfile;
   if(profileProvider==='auto')for(const mode of Object.keys(modes)){
@@ -1217,8 +1297,7 @@ function renderAdvice() {
       row.append(portrait(hero));
       const info = node("div");
       const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
-      const focus=coachingFocus(hero),own=node('div','','coach-summary');
-      own.append(node('strong',focus.title,'coach-focus'),node('span',focus.detail,'coach-detail'));
+      const own=coachingSignals(hero);
       const badge=node('span',confidence.level==='supported'?'Compared':confidence.level==='limited'?'Limited data':'Unassessed','advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
       info.append(own,footer);
@@ -1235,9 +1314,9 @@ function renderAdvice() {
       const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
       top.append(portrait(flex.hero),inspect,dismiss);flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
       const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:"Promising trial pick based on the loaded rank win-rate data; personal suitability is still unknown.";
-      flexPanel.append(node('p',explanation));
+      flexPanel.append(coachingSignals(flex.hero),node('p',explanation));
 
-      const details=node('div');details.append(evidencePanel(flex.hero));
+      const details=node('div');details.append(coachingSignals(flex.hero),comparisonTable(flex.hero),evidencePanel(flex.hero));
       details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
       if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
@@ -1359,27 +1438,78 @@ function renderRoster() {
   detail.append(comparison);
   detail.append(infoPopover("About the measurements",node('p',"Output stats are per 10 minutes, weighted by playtime. Utility fields use the source names. Missing means unknown. No rank percentiles or replay assessment.")));
 }
-function coachingFocus(hero){
- const a=performanceAssessment(hero),e=adviceEvidence(hero);
- if(e.level==='unassessed')return {title:'Waiting for enough data',detail:/more game|more minute/.test(e.reason)?e.reason:/Missing your/.test(e.reason)?'Core hero stats are missing.':'Comparison pending · see why',metric:null};
- const meaningful=m=>Math.abs(m.difference)>=Math.max(m.key==='deaths'?.5:1,Math.abs(m.baseline)*.08)&&Math.abs(m.effect)>.2;
- const weak=a.weaknesses.find(meaningful),strong=a.strengths.find(meaningful);
- if(weak){const labels={deaths:'Die less',healing:'Heal more',damage:'Deal more damage',finals:'Finish more eliminations',mitigation:'Use mitigation better',assists:'Assist more eliminations'};
-  return {title:(e.level==='limited'?'Tentative focus: ':'Focus: ')+(labels[weak.key]||({'utility:damage_amplified_avg_per_10_min':'Boost more damage','utility:players_saved_avg_per_10_min':'Save more allies','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Improve cleanse timing'}[weak.key])||'Improve '+metricName(weak.key)),detail:metricName(weak.key)+' '+fmt(weak.value)+' vs '+fmt(weak.baseline)+' / 10 min',metric:weak};}
- if(strong){const labels={deaths:'Good survival',healing:'Strong healing',damage:'Strong damage',finals:'Strong finishing',mitigation:'Strong mitigation',assists:'Strong assist contribution'};
-  return {title:(e.level==='limited'?'Early signal: ':'Strength: ')+(labels[strong.key]||metricName(strong.key)),detail:metricName(strong.key)+' '+fmt(strong.value)+' vs '+fmt(strong.baseline)+' / 10 min',metric:strong};}
- return {title:'Keep your output consistent',detail:'No clear measured strength or weakness',metric:null};
+function meaningfulMetric(m){
+ const floor=m?.key==='deaths'?.5:m?.key?.startsWith('utility:')?.1:.5;
+ return Number.isFinite(m?.difference)&&Math.abs(m.difference)>=Math.max(floor,Math.abs(m.baseline)*.05)&&Math.abs(m.effect)>=.25;
 }
-
+function contributionContext(hero,rows){
+ const primary=rows.find(r=>r.key===(hero.role==='support'?'healing':'damage'));
+ const output=rows.filter(r=>r.key!=='deaths'&&r.weight>0),weight=output.reduce((n,r)=>n+r.weight,0);
+ const effect=weight?output.reduce((n,r)=>n+r.effect*r.weight,0)/weight:null;
+ const weakPrimary=primary&&primary.effect<0&&meaningfulMetric(primary);
+ const credit=Boolean(primary)&&!weakPrimary&&effect!==null&&effect>=-.12;
+ return {credit,canPraiseSurvival:credit&&output.length>=2&&!output.some(r=>r.effect<0&&meaningfulMetric(r)),effect};
+}
+function comparisonRows(hero,a=performanceAssessment(hero)){
+ const orders={support:['healing','damage','deaths','assists','finals'],tank:['damage','mitigation','deaths','finals'],damage:['damage','finals','deaths','elims']};
+ const own=personalRates(hero),weights=performanceWeights(hero);
+ const utilities=[...new Set([...Object.keys(own),...Object.keys(a.group?.metrics||{})].filter(k=>k.startsWith('utility:')))];
+ return [...orders[hero.role],...utilities].map(key=>{
+  const measured=a.rows.find(r=>r.key===key),b=a.group?.metrics?.[key];
+  const value=Number.isFinite(own[key])?own[key]:null;
+  const baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(b.median)?b.median:null;
+  const n=measured?.n||b?.n||0,difference=value!==null&&baseline!==null?value-baseline:null;
+  return {key,label:metricName(key),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Boolean(weights[key]||(key.startsWith('utility:')&&weights.utility)),effect:measured?.effect??null};
+ });
+}
+function comparisonTable(hero,a=performanceAssessment(hero)){
+ const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table');
+ const caption=node('caption','Per 10 minutes · same hero');table.append(caption);
+ const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
+ const body=node('tbody');
+ for(const m of comparisonRows(hero,a)){
+  const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
+  label.append(node('small',m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':'No usable references'));
+  const you=node('td',m.value===null?'Missing':fmt(m.value)),peer=node('td',m.baseline===null?'Unavailable':fmt(m.baseline)),gap=node('td','','metric-gap');
+  if(m.difference===null)gap.append(node('span','—'));else{
+   gap.append(node('strong',(m.difference>0?'+':'')+fmt(m.difference)));
+   gap.append(node('small',m.percent===null?'Zero reference median':Math.abs(m.percent)<.5?'Near median':fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
+   if(m.effect!==null&&meaningfulMetric(m))gap.className+=' '+(m.effect>0?'metric-favourable':'metric-lower');
+  }
+  tr.append(label,you,peer,gap);body.append(tr);
+ }
+ table.append(body);wrap.append(table);return wrap;
+}
+function coachingReport(hero){
+ const a=performanceAssessment(hero),e=adviceEvidence(hero);
+ const signal=(label,detail,metric=null)=>({label,detail,metric});
+ if(e.level==='unassessed')return {evidence:e,strength:signal('Not established','Enough comparable data is needed.'),focus:signal(/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',/more game|more minute/.test(e.reason)?e.reason:/Missing your/.test(e.reason)?e.reason:'Missing data · see Why this pick')};
+ const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
+ const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
+ const detail=m=>fmt(m.value)+' vs '+fmt(m.baseline)+' / 10 min'+(e.level==='limited'?' · tentative':'');
+ const strongLabels={deaths:'Fewer deaths, steady output',healing:'Healing output',damage:'Hero damage',finals:'Finishing blows',mitigation:'Mitigation output',assists:'Assist contribution'};
+ const weakLabels={deaths:'Reduce deaths',healing:'Raise healing output',damage:'Add damage safely',finals:'Finish more eliminations',mitigation:'Review mitigation use',assists:'Increase assist contribution','utility:damage_amplified_avg_per_10_min':'Boost more damage','utility:players_saved_avg_per_10_min':'Review ally saves','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Review cleanse use'};
+ const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
+ const strength=strong?signal(strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
+ const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):signal('Maintain balanced impact','No clear deficit in the compared metrics.');
+ return {evidence:e,strength,focus};
+}
+function coachingSignals(hero){
+ const report=coachingReport(hero),pair=node('div','','coach-pair');
+ for(const type of ['strength','focus']){
+  const signal=report[type],cell=node('div','','coach-signal '+type+(signal.metric?'':' neutral'));
+  cell.append(node('span',type==='strength'?'Strength':'Focus','coach-label'),node('strong',signal.label),node('small',signal.detail));pair.append(cell);
+ }
+ return pair;
+}
 function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
- const focus=coachingFocus(item.hero);box.append(node('strong',item.hero.name+' · '+focus.title),node('p',focus.detail));const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
- if(a.rows.length){
-  const explain=m=>m.label+': '+fmt(m.value)+' vs '+fmt(m.baseline)+' / 10 min ('+m.n+' reference players). '+(Math.abs(m.effect)<=.12?'Near the reference median.':m.effect>0?'Favourable measured difference.':'A relative weakness.');
-  for(const m of a.strengths.slice(0,2))box.append(node('p',explain(m)));
-  if(a.weaknesses.length)box.append(node('strong','What holds this pick back'),node('p',explain(a.weaknesses[0])));
-  if(!a.strengths.length)box.append(node('p','No clear measured advantage. '+explain(a.rows.find(m=>m.key==='deaths')||a.rows[0])));
- }else{box.append(node('p',a.reason));const values=personalRates(item.hero);for(const key of Object.keys(performanceWeights(item.hero)).filter(k=>Number.isFinite(values[k])).slice(0,3))box.append(node('p',metricName(key)+': '+fmt(values[key])+' / 10 min. No usable comparison; not classified as strong or weak.'));}
+ box.append(node('h4',item.hero.name),coachingSignals(item.hero));
+ const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · estimated comparison rank':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
+ box.append(node('p',cohort,'comparison-scope'),comparisonTable(item.hero,a));
+ box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));
+ if(a.state==='unavailable')box.append(node('p',a.reason));
+ const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
  box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Provisional choice based on limited outcome and population context. Personal strength is not established.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
@@ -1387,6 +1517,7 @@ function pickExplanation(item){
  for(const [label,value]of [['Same-hero performance',a.state==='unavailable'?null:w.peerAdjustment],['Population context',w.base-50],['Personal outcomes',w.results],['Less Aim preference',w.comfort],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Unavailable':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
  calculation.append(node('p','Baseline 50 → index '+fmt(w.total)+'. Close choices can retain a 0.35-point stability margin. Hours improve sample confidence; they add no skill bonus.'));box.append(calculation);return box;
 }
+
 function infoPopover(label,content){
   const info=node('details','','info-popover');
   const trigger=node('summary','ⓘ '+label);
@@ -1493,12 +1624,12 @@ async function loadMode(mode,token) {
   } catch (error) { if (token === generation) errors[mode] = errorText(error); }
 }
 async function loadProfile(token) {
-  profileError=true;
   const url = "https://overfast-api.tekrop.fr/players/" + encodeURIComponent(account.player) + "/summary";
   try {
     const result = await request(url);
-    if (token === generation && typeof result.username === "string") {profile = {...result,_fetchedAt:Date.now()};profileError=false;}
-  } catch { if (token === generation) profileError = true; }
+    if (token === generation && typeof result.username === "string") {profile=mergeRankSummary(profile,result,account.platform);profileError=false;return true;}
+  } catch { if (token === generation && !profile) profileError = true; }
+  return false;
 }
 async function loadCatalog() {
   try {
@@ -1735,7 +1866,7 @@ render=renderTransaction(render);renderAdvice=renderTransaction(renderAdvice);re
 // One movable explanation window. Re-rendering cards cannot move or hide this portal.
 let activeExplanation=null;
 function windowPosition(x,y,w,h,vw,vh){return {left:Math.max(12,Math.min(x,vw-w-12)),top:Math.max(12,Math.min(y,vh-h-12))};}
-function placeExplanation(x,y){if(!activeExplanation)return;const body=activeExplanation.body;body.style.width=Math.min(420,document.documentElement.clientWidth-24)+'px';const rect=body.getBoundingClientRect(),p=windowPosition(x,y,rect.width,rect.height,document.documentElement.clientWidth,window.innerHeight);body.style.left=p.left+'px';body.style.top=p.top+'px';}
+function placeExplanation(x,y){if(!activeExplanation)return;const body=activeExplanation.body;body.style.width=Math.min(540,document.documentElement.clientWidth-24)+'px';const rect=body.getBoundingClientRect(),p=windowPosition(x,y,rect.width,rect.height,document.documentElement.clientWidth,window.innerHeight);body.style.left=p.left+'px';body.style.top=p.top+'px';}
 function closeInfoPopover(info,returnFocus=false){
  if(activeExplanation&&(!info||activeExplanation.info===info)){const current=activeExplanation;activeExplanation=null;current.body.classList.remove('floating-explanation');current.body.style.left='';current.body.style.top='';current.info.append(current.body);current.info.open=false;if(returnFocus&&current.trigger.isConnected)current.trigger.focus();return;}
  if(info){info.open=false;if(returnFocus)info.querySelector('summary')?.focus();}

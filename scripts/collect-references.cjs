@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const HOUR=3600000,MAX_AGE=48*HOUR,COHORT_CAP=500;
+const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
 const normalizeId=id=>{try{return decodeURIComponent(String(id)).trim();}catch{return '';}};
 const isBlizzardId=id=>/^[a-f0-9]{16,64}\|[a-f0-9]{16,64}$/i.test(normalizeId(id));
@@ -30,14 +31,15 @@ function pack(rows,platform,meta={}){
 function coverage(rows){const groups={};for(const r of rows){const k=[r.hero,r.division||'unranked',r.season??'unknown'].join('|');const g=groups[k]??={hero:r.hero,role:r.role,division:r.division,season:r.season,players:0,core:0};g.players++;const primary=r.role==='support'?'healing':'damage';if(Number.isFinite(r.metrics?.deaths)&&Number.isFinite(r.metrics?.[primary]))g.core++;}return Object.values(groups);}
 function decode(s){return s.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
 function discoverAtlas(html){return [...html.matchAll(/<a\b[^>]*class="player-leaderboard__row"[^>]*>[\s\S]*?<\/a>/g)].flatMap(m=>{const row=m[0],name=decode(row.match(/class="player-leaderboard__name"[^>]*>([^<]+)/)?.[1]||''),tag=decode(row.match(/class="player-leaderboard__id"[^>]*>([^<]+)/)?.[1]||''),avatar=row.match(/<img[^>]*src="([^"]+)"[^>]*class="player-leaderboard__avatar"/)?.[1];return name?[{name,tag:validTag(tag)?tag:null,avatar}]:[];});}
-function extraction(html){const code=html.slice(html.indexOf('function usefulUtility('),html.indexOf('function performanceWeights('))+html.slice(html.indexOf('const fields={damage:'),html.indexOf('const median=a=>'))+html.slice(html.indexOf('function flatten(raw)'),html.indexOf('function summarize(rows,'));const ctx=vm.createContext({});vm.runInContext(code+';this.extract=extract;',ctx);return ctx.extract;}
+function extraction(html){const code=html.slice(html.indexOf('const rankOrder='),html.indexOf('function performanceWeights('))+html.slice(html.indexOf('const fields={damage:'),html.indexOf('const median=a=>'))+html.slice(html.indexOf('function flatten(raw)'),html.indexOf('function summarize(rows,'));const ctx=vm.createContext({});vm.runInContext(code+';this.extract=extract;',ctx);return ctx.extract;}
 function readJSON(path,fallback){try{return JSON.parse(fs.readFileSync(path,'utf8'));}catch{return fallback;}}
 async function main(){
  const html=fs.readFileSync('index.html','utf8'),extract=extraction(html),heroes=JSON.parse(html.match(/let catalog = (\[[^\n]+\]);/)[1]);
  const seeds=JSON.parse(html.match(/const seeds=(\[[^\n]+\]);/)[1]),friends=['Necoy-2548','Johnnei-2958','Maeryll-2831','Myaaw-2156','Rheonry-2804','Teilya-2311'];
  const state=readJSON('references/discovery.json',{version:1,run:0,players:{},names:{},cursor:0});state.run++;state.names??={};state.players??={};
- const now=Date.now(),deadline=now+32*60000,budget=Number(process.env.PROFILE_BUDGET||900),old={pc:unpack(readJSON('references/pc.json',null)),console:unpack(readJSON('references/console.json',null))};
+ const now=Date.now(),deadline=now+38*60000,budget=Number(process.env.PROFILE_BUDGET||1400),old={pc:unpack(readJSON('references/pc.json',null)),console:unpack(readJSON('references/console.json',null))};
  const rows={pc:[...old.pc],console:[...old.console]};let lastStart=0,gate=Promise.resolve(),stop=false,requests=0,errors=0,publicProfiles=0,added=0,checked=0;
+ const rankedIds={pc:new Set(),console:new Set()},measuredIds={pc:new Set(),console:new Set()};
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  async function request(url,attempt=0){gate=gate.then(async()=>{await sleep(Math.max(0,1100-(Date.now()-lastStart)));lastStart=Date.now();});await gate;if(stop)throw Error('Collection paused');requests++;
   const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'HeroCoach-public-reference-collector/2.0 (github.com/Necoyo/hero-coach)'}});
@@ -45,15 +47,25 @@ async function main(){
  }
  function addName(name,avatar,origin){if(!name||name.length>40)return;const n=state.names[name]??={at:0,total:0,avatars:[],origin};if(avatar&&!n.avatars.includes(avatar))n.avatars.push(avatar);n.avatars=n.avatars.slice(-10);}
  for(const tag of [...friends,...seeds]){const k=identity(tag);state.players[k]??={id:tag,name:tag.replace(/-\d+$/,''),origin:'seed',discoveredAt:now};addName(tag.replace(/-\d+$/,''),null,'seed');}
- for(const name of commonNames)addName(name,null,'name-search');
+ // OverFast searches exact, case-sensitive display names. Query common names
+ // in lower, title and upper case so one spelling does not define the sample.
+ const searchNames=new Set(commonNames.flatMap(name=>[name,name.toLowerCase(),name.toUpperCase()]));
+ for(const name of searchNames)addName(name,null,'name-search');
  const selected=heroes.filter((h,i)=>i%3===(state.run-1)%3);
  const urls=[...Array.from({length:8},(_,i)=>'https://ow-atlas.com/top-500?platform=pc&page='+i),...selected.map(h=>'https://ow-atlas.com/top-500?platform=pc&hero='+encodeURIComponent(h.key)+'&page='+((state.run-1)%3))];
  for(const url of urls){if(stop||Date.now()>deadline)break;try{const r=await request(url);for(const p of discoverAtlas(await r.text())){addName(p.name,p.avatar,'hero-leaderboard');if(p.tag)state.players[identity(p.tag)]??={id:p.tag,name:p.name,origin:'hero-leaderboard',discoveredAt:now};}}catch(e){errors++;console.log('Discovery page unavailable: '+e.message);}}
- let names=Object.entries(state.names).filter(([,n])=>now-n.at>24*HOUR).sort(([a,x],[b,y])=>x.at-y.at||hash(a+state.run).localeCompare(hash(b+state.run)));
- // Rotate through both generic names and observed leaderboard names; no winner-only profile filter.
- const generic=names.filter(([,n])=>n.origin==='name-search'),observed=names.filter(([,n])=>n.origin!=='name-search');names=[];while(names.length<72&&(generic.length||observed.length)){if(generic.length&&names.length%4===0)names.push(generic.shift());else if(observed.length)names.push(observed.shift());else names.push(generic.shift());}
- for(const [name,n]of names){if(stop||Date.now()>deadline)break;try{const r=await request('https://overfast-api.tekrop.fr/players?name='+encodeURIComponent(name)+'&limit=200&order_by=last_updated_at%3Adesc'),j=await r.json();if(!Array.isArray(j.results))continue;n.at=Date.now();n.total=j.total;
-  for(const p of j.results){const id=normalizeId(p.blizzard_id||p.player_id);if(!p.is_public||!isBlizzardId(id))continue;const k=identity(id),match=n.avatars.includes(p.avatar);if(!state.players[k]){state.players[k]={id,name:p.name,origin:match?'hero-leaderboard':n.origin,discoveredAt:now};added++;}const e=state.players[k];e.sourceUpdatedAt=p.last_updated_at?Number(p.last_updated_at)*1000:null;e.observed=Boolean(e.observed||match);}
+ let names=Object.entries(state.names).filter(([,n])=>now-n.at>12*HOUR).sort(([a,x],[b,y])=>x.at-y.at||hash(a+state.run).localeCompare(hash(b+state.run)));
+ // Balance open name searches with leaderboard-observed names so discovery is
+ // not dominated by the highest-ranked accounts.
+ const generic=names.filter(([,n])=>n.origin==='name-search'),observed=names.filter(([,n])=>n.origin!=='name-search');names=[];while(names.length<72&&(generic.length||observed.length)){if(generic.length&&(names.length%2===0||!observed.length))names.push(generic.shift());else if(observed.length)names.push(observed.shift());else names.push(generic.shift());}
+ for(const [name,n]of names){if(stop||Date.now()>deadline)break;try{
+  const searchPage=async offset=>{const url='https://overfast-api.tekrop.fr/players?name='+encodeURIComponent(name)+'&limit=200&offset='+offset+'&order_by=last_updated_at%3Adesc',response=await request(url),j=await response.json();if(!Array.isArray(j.results))return Number(j.total)||0;n.total=Number(j.total)||n.total||0;
+   for(const p of j.results){const id=normalizeId(p.blizzard_id||p.player_id);if(!p.is_public||!isBlizzardId(id))continue;const k=identity(id),match=n.avatars.includes(p.avatar);if(!state.players[k]){state.players[k]={id,name:p.name,origin:match?'hero-leaderboard':n.origin,discoveredAt:now};added++;}const e=state.players[k];e.sourceUpdatedAt=p.last_updated_at?Number(p.last_updated_at)*1000:null;e.observed=Boolean(e.observed||match);}
+   return n.total;};
+  const total=await searchPage(0);let cursor=Number.isInteger(n.cursor)?n.cursor:200;if(cursor<=0||cursor>=total)cursor=200;
+  const offsets=[...new Set([cursor,cursor+200])].filter(offset=>offset<total);
+  for(const offset of offsets){if(stop||Date.now()>deadline)break;await searchPage(offset);}
+  n.cursor=total>200?cursor+offsets.length*200:0;if(n.cursor>=total)n.cursor=200;n.at=Date.now();
  }catch(e){errors++;console.log('Name discovery unavailable: '+e.message);}}
  console.log('Discovery: '+Object.keys(state.players).length+' unique candidate IDs; '+added+' newly discovered.');
  const previousTimes=new Map();for(const r of [...old.pc,...old.console])previousTimes.set(identity(r.tag),Math.max(previousTimes.get(identity(r.tag))||0,r.at));
@@ -69,7 +81,13 @@ async function main(){
   // A successful private/empty response removes that profile's earlier measurements.
   for(const platform of ['pc','console'])rows[platform]=rows[platform].filter(r=>identity(r.tag)!==identity(id));
   if(payload.summary&&payload.stats){publicProfiles++;entry.name=payload.summary.username||entry.name;entry.sourceUpdatedAt=Number(payload.summary.last_updated_at)*1000||entry.sourceUpdatedAt||null;
-   for(const platform of ['pc','console'])for(const hero of heroes){const row=extract(payload,id,platform,hero.key,hero.role,at);if(!row.reject&&row.n>=5&&row.time>=1800){entry.usable=true;rows[platform].push({...row,playerId:identity(id),displayName:entry.name,discoverySource:entry.origin,sourceUpdatedAt:entry.sourceUpdatedAt});}}
+   for(const platform of ['pc','console']){
+    const rankSet=competitiveRankSet(payload.summary,platform);
+    if(Number.isInteger(rankSet.season)&&['tank','damage','support'].some(role=>validDivisions.has(rankSet.roles[role]?.division)))rankedIds[platform].add(identity(id));
+    let hasRows=false;
+    for(const hero of heroes){const row=extract(payload,id,platform,hero.key,hero.role,at);if(!row.reject&&row.n>=5&&row.time>=1800){entry.usable=true;hasRows=true;rows[platform].push({...row,playerId:identity(id),displayName:entry.name,discoverySource:entry.origin,sourceUpdatedAt:entry.sourceUpdatedAt});}}
+    if(hasRows)measuredIds[platform].add(identity(id));
+   }
   }
   if(!entry.usable)entry.retryAt=fetchedAt+7*24*HOUR;
  }catch(e){errors++;entry.checkedAt=Date.now();entry.retryAt=Date.now()+(e.status===404?7*24*HOUR:6*HOUR);console.log('Profile unavailable ('+e.message+'); previous fresh rows retained.');}
@@ -77,10 +95,11 @@ async function main(){
  }}
  await Promise.all([worker(),worker(),worker()]);
  fs.mkdirSync('references',{recursive:true});
- const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,requests,errors,rateLimited:stop,cohortCap:COHORT_CAP,platforms:{}};
+ const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,qualityThisRun:{roleRankedProfiles:Object.fromEntries(Object.entries(rankedIds).map(([k,v])=>[k,v.size])),profilesWithHeroMeasurements:Object.fromEntries(Object.entries(measuredIds).map(([k,v])=>[k,v.size]))},requests,errors,rateLimited:stop,cohortCap:COHORT_CAP,platforms:{}};
  for(const platform of ['pc','console']){const final=capRows(rows[platform]),groups=coverage(final),players=new Set(final.map(r=>identity(r.tag))).size;const output=pack(final,platform,{checked,discovered:report.candidates,errors,partial:stop||checked<eligible.length});fs.writeFileSync('references/'+platform+'.json',JSON.stringify(output));report.platforms[platform]={players,heroMeasurements:final.length,bytes:Buffer.byteLength(JSON.stringify(output)),groups};console.log(platform+': '+players+' unique public profiles, '+final.length+' hero measurements.');}
  fs.writeFileSync('references/discovery.json',JSON.stringify(state));fs.writeFileSync('references/coverage.json',JSON.stringify(report));
  console.log('Run complete: '+JSON.stringify({...report,platforms:Object.fromEntries(Object.entries(report.platforms).map(([k,v])=>[k,{...v,groups:undefined}]))}));
 }
 if(require.main===module)main().catch(e=>{console.error(e.stack);process.exitCode=1;});
 module.exports={unpack,pack,capRows,coverage,discoverAtlas,extraction,normalizeId,isBlizzardId,identity};
+
