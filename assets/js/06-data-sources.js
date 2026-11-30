@@ -95,15 +95,29 @@ async function refresh() {
   busy = true;
   let refreshStage = "preparing the refresh";
   const token = generation;
-  byId("loadProfile").disabled = byId("refresh").disabled = byId("file").disabled = byId("profileProvider").disabled = true;
-  byId("loadProfile").textContent="Refreshing…";
-  syncControls();
-  captureProgress();
-  notice("Fetching profile and meta…");
   try {
+    notice("Starting profile refresh…");
+    for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=true;}
+    const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Refreshing…";
+    syncControls();
+    captureProgress();
     refreshStage = "loading the profile sources";
-    await Promise.all([loadPersonal(token),loadCatalog()]);
+    // The catalog has a complete local fallback. Refresh it in the background so
+    // a slow or unavailable catalog endpoint cannot hold up the player's profile.
+    void loadCatalog().then(() => {
+      if (token === generation && !busy) render();
+    }).catch(error => console.warn("Could not update the hero list", error));
+    await loadPersonal(token, () => {
+      notice("Profile stats loaded. Checking role ranks and alternate sources…");
+      render();
+    });
     if(token!==generation)return;
+    if (Object.keys(errors).length === Object.keys(modes).length) {
+      render();
+      const cached = Object.keys(data).length ? " Previously loaded stats remain visible." : "";
+      notice("None of the selected profile sources could provide new stats." + cached + " Open Data and connection for each source's error.", true);
+      return;
+    }
     if(!referenceCache[referenceKey(selectedHero)])selectedHero=null;
     if(Object.keys(errors).length<2)notice("Profile loaded · refreshing rank win-rate data and hero descriptions…");
     render();
@@ -122,11 +136,11 @@ async function refresh() {
     notice(failures ? (failures===2?"None of the selected profile sources could provide new stats. ":"Some stats are missing. ")+(Object.keys(data).length?"Previously loaded stats remain visible. ":'')+"Open Data and connection for each source's error." : "Profile refreshed via "+sources.join(' + ')+'.',Boolean(failures));
     render();
   } catch(error) {
-    if(token===generation)notice("Refresh stopped while " + refreshStage + ". Your loaded stats remain available. " + errorText(error),true);
+    if(token===generation){notice("Refresh stopped while " + refreshStage + ". Your loaded stats remain available. " + errorText(error),true);try{render();}catch{}}
   } finally {
     busy = false;
-    byId("loadProfile").disabled = byId("refresh").disabled = byId("file").disabled = byId("profileProvider").disabled = false;
-    byId("loadProfile").textContent="Load / refresh";
-    syncControls();
+    for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=false;}
+    const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Load / refresh";
+    try{syncControls();}catch(error){notice("Dashboard controls could not be refreshed: "+errorText(error),true);}
   }
 }

@@ -1,5 +1,6 @@
 // Hero Coach application section: 03-advice-engine.js
 function structuredCloneSafe(value){return JSON.parse(JSON.stringify(value));}
+let heroKits = structuredCloneSafe(reviewedKits);
 let kitsLoading = false;
 let kitError = '';
 

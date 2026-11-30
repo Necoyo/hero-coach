@@ -57,12 +57,16 @@ document.addEventListener('keydown',event=>{
 });
 if(typeof window!=='undefined')window.addEventListener('resize',()=>{if(activeExplanation){const r=activeExplanation.body.getBoundingClientRect();placeExplanation(r.left,r.top);}});
 
-applyChristmas();
-restore();
-// Keep the last selected friend account when reopening this browser.
-byId("battletag").value = displayTag().split("#")[0]; byId("tagNumber").value = displayTag().split("#")[1];
-byId("platform").value = account.platform;
-byId("region").value = account.region;
-render();
-refresh();
+try{
+ applyChristmas();
+ restore();
+ // Keep the last selected friend account when reopening this browser.
+ byId("battletag").value = displayTag().split("#")[0]; byId("tagNumber").value = displayTag().split("#")[1];
+ byId("platform").value = account.platform;
+ byId("region").value = account.region;
+ render();
+}catch(error){notice("Dashboard setup failed: "+errorText(error),true);}
+// Keep refresh outside the render guard: a rendering problem must not leave the
+// page forever on its initial “connecting” message or prevent data recovery.
+void refresh();
 

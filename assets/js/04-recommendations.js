@@ -166,9 +166,9 @@ function restore() {
   } catch {}
 }
 function notice(message,error = false) {
-  byId("privacyHelp").hidden = !(error && /None of the selected profile sources|private profile|profile not found/i.test(message));
-  byId("status").textContent = message;
-  byId("status").classList.toggle("error",error);
+  const help=byId("privacyHelp"),status=byId("status");
+  if(help)help.hidden = !(error && /None of the selected profile sources|private profile|profile not found/i.test(message));
+  if(status){status.textContent = message;status.classList.toggle("error",error);}
 }
 function syncControls() {
   byId("preset0").setAttribute("aria-pressed",String(account.player.toLowerCase()==="necoy-2548"));byId("preset0").disabled=busy;
