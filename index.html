@@ -413,6 +413,7 @@ function adviceEvidence(hero){
  const stale=modesWithHero.some(([mode,e])=>Boolean(errors[mode])||Boolean(careerErrors[mode])||(Number.isFinite(e.at)&&(Date.now()-e.at>48*3600000||e.at>Date.now())));
  if(a.state==='unavailable'){
   if(/personal stats|personal hero sample/i.test(a.reason))return make('unassessed',a.reason,'Refresh your profile when the source is available. More games cannot resolve missing or mismatched detailed stats.');
+  if(personalOutcomeStrength(hero)){const personal=make('unassessed','Positive personal results are available, but a same-hero comparison has not loaded.','Treat this as an outcome signal from your profile, not proof of skill or next-rank performance.');personal.label='Personal signal only';return personal;}
   const batch=referenceBatch[[account.player.toLowerCase(),account.platform].join('|')];
   const action=batch?.state==='loading'?'Reference collection is running. Leave this page open; status updates as results arrive.':batch?.state==='error'?'Reference collection stopped. Refresh later to retry the public source.':'Refresh later to check for compatible reference measurements.';
   return make('unassessed',a.reason,action+' More personal games alone will not supply missing comparison players.');
@@ -1337,12 +1338,12 @@ function renderAdvice() {
       dismiss.setAttribute('aria-label',"Ignore "+hero.name);dismiss.title="Not for me · ignore";
       dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('.'+role+' .pick-name')?.focus();};
       row.append(dismiss);
-      if(index===0)row.append(node('span',confidence.level==='unassessed'?'UNASSESSED OPTION':confidence.level==='limited'?'PROVISIONAL OPTION':'YOUR MAIN PICK','pick-kicker'));
+      if(index===0)row.append(node('span',confidence.label==='Personal signal only'?'PERSONAL SIGNAL':confidence.level==='unassessed'?'UNASSESSED OPTION':confidence.level==='limited'?'PROVISIONAL OPTION':'YOUR MAIN PICK','pick-kicker'));
       row.append(portrait(hero));
       const info = node("div");
       const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
-      const own=coachingSignals(hero);
-      const badge=node('span',confidence.level==='supported'?'Compared':confidence.level==='limited'?'Limited data':'Unassessed','advice-confidence');badge.title=confidence.reason+' '+confidence.action;
+      const own=coachingSignals(hero),badgeText=confidence.label==='Supported assessment'?'Compared':confidence.label==='Limited evidence'?'Limited data':confidence.label;
+      const badge=node('span',badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
       info.append(own,footer);
       row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · bounded population context" : "");
@@ -1551,23 +1552,40 @@ function nextRankGuidance(hero){
  body.append(node('small','These are next-rank peer medians, not promotion requirements. Output stats alone cannot prove fight impact.'));
  details.append(body);return details;
 }
+function personalOutcomeStrength(hero){
+ const stats=combinedHero(hero.key),n=stats?.games_played||0,seconds=stats?.time_played||0,rate=winrate(stats);
+ const values=personalRates(hero),primary=hero.role==='support'?'healing':'damage';
+ if(!Number.isFinite(rate)||n<20||seconds<3600||!Number.isFinite(values.deaths)||!Number.isFinite(values[primary]))return null;
+ // Require a conservative positive outcome signal; wins remain outcomes, not a skill or rank benchmark.
+ const p=rate/100,z=(p-.5)/Math.sqrt(.25/n);
+ if(p<=.5||z<1.28)return null;
+ const modeRows=Object.entries(data).filter(([,entry])=>entry.stats?.heroes?.[hero.key]?.games_played>0);
+ const modeNames=[...new Set(modeRows.map(([mode])=>modes[mode]||mode))].join(' + ')||'available modes';
+ const roleMetric=hero.role==='support'?'healing':hero.role==='tank'&&Number.isFinite(values.mitigation)?'mitigation':hero.role==='damage'&&Number.isFinite(values.finals)?'finals':primary;
+ const metricDetail=Number.isFinite(values[roleMetric])?' · '+fmt(values[roleMetric])+' '+metricName(roleMetric)+'/10':'';
+ return {label:'Positive personal results',detail:fmt(rate)+'% over '+fmt(n)+' '+modeNames+' games'+metricDetail+' · outcomes, not a rank-peer comparison.',metric:null,kind:'personal'};
+}
 function coachingReport(hero){
  const a=performanceAssessment(hero),e=adviceEvidence(hero);
  const signal=(label,detail,metric=null)=>({label,detail,metric});
- if(e.level==='unassessed')return {evidence:e,strength:signal('Not established','Enough comparable data is needed.'),focus:signal(/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',/more game|more minute/.test(e.reason)?e.reason:/Missing your/.test(e.reason)?e.reason:'Missing data · see Why this pick')};
+ if(e.level==='unassessed'){
+  const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
+  return {evidence:e,strength:personal||signal('Not established','No measured peer advantage or sufficiently strong personal result signal yet.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Build an initial sample':'Complete the comparison',e.reason)};
+ }
  const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
+ const personal=personalOutcomeStrength(hero);
  const detail=m=>fmt(m.value)+' vs '+fmt(m.baseline)+' / 10 min'+(e.level==='limited'?' · tentative':'');
  const strongLabels={deaths:'Fewer deaths, contribution held',healing:'Healing output signal',damage:'Damage output signal',finals:'Finishing output signal',elims:'Elimination output signal',mitigation:'Mitigation output signal',assists:'Assist output signal'};
  const weakLabels={deaths:'Reduce deaths',healing:'Raise healing output',damage:'Add damage safely',finals:'Improve finishing output',elims:'Improve elimination output',mitigation:'Review mitigation use',assists:'Increase assist contribution','utility:damage_amplified_avg_per_10_min':'Boost more damage','utility:players_saved_avg_per_10_min':'Review ally saves','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Review cleanse use'};
  const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
- const strength=strong?signal(strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
+ const strength=strong?signal(strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear advantage yet',survivalOnly?'Low deaths alone do not establish impact.':'No meaningful measured advantage.');
  const balancedFocus=a.state==='above'
   ?signal('Sustain the overall edge','Role-weighted metrics are above same-hero peers and lift this pick.'+(e.level==='limited'?' Treat this as tentative.':''))
   :a.state==='below'
    ?signal('Lift overall contribution','Several smaller gaps combine to lower the role-weighted score; no single metric stands out.'+(e.level==='limited'?' This result is tentative.':''))
    :e.level==='limited'
-    ?signal('More evidence needed','The comparison is too uncertain to judge the overall balance.')
+    ?signal(a.state==='unavailable'?'Peer comparison pending':'More evidence needed',a.state==='unavailable'?a.reason:'The comparison is too uncertain to judge the overall balance.')
     :signal('No major gap detected','The combined metrics are near peers. Standout strengths still count; no deficit alone adds a bonus.');
  const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):balancedFocus;
  return {evidence:e,strength,focus};
@@ -1575,7 +1593,7 @@ function coachingReport(hero){
 function coachingSignals(hero){
  const report=coachingReport(hero),pair=node('div','','coach-pair');
  for(const type of ['strength','focus']){
-  const signal=report[type],cell=node('div','','coach-signal '+type+(signal.metric?'':' neutral'));
+  const signal=report[type],emphasized=Boolean(signal.metric)||signal.kind==='personal',cell=node('div','','coach-signal '+type+(emphasized?'':' neutral')+(signal.kind?' '+signal.kind:''));
   cell.append(node('span',type==='strength'?'Strength':'Focus','coach-label'),node('strong',signal.label),node('small',signal.detail));pair.append(cell);
  }
  return pair;
@@ -1589,7 +1607,7 @@ function pickExplanation(item){
  box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));
  if(a.state==='unavailable')box.append(node('p',a.reason));
  const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
- box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Provisional choice based on limited outcome and population context. Personal strength is not established.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
+ box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
