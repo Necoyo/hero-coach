@@ -140,27 +140,23 @@ const roleCriteria = {
   damage:{title:"DPS contribution",text:"Hero damage, finishing blows, eliminations, survival and offensive utility together form the DPS profile. High damage without finishing blows does not prove effective pressure. Aim stats depend on the weapon and measurement context.",fields:[['Hero damage','hero_damage_done'],['Final blows','final_blows'],['Eliminations','eliminations','eliminations'],['Deaths ↓','deaths','deaths']]},
   tank:{title:"Tank contribution",text:"Survival, pressure on heroes, finishing blows, available damage mitigation and utility together form the tank profile. Blocked damage and objective time alone do not prove good space control or protection. Assessing that timing requires replay footage.",fields:[['Hero damage','hero_damage_done'],['Final blows','final_blows'],['Deaths ↓','deaths','deaths'],['Mitigation','damage_mitigated'],['Objective contest time (sec)','objective_contest_time']]}
 };
-function mitigationMetric(key){
-  const samples=[];
-  for(const entry of Object.values(career)){
-    const hero=entry.stats?.[key],time=hero?.game?.time_played;if(!(time>0))continue;
-    let value=null;
-    for(const group of ['average','combat','assists','hero_specific'])for(const name of ['damage_mitigated','damage_mitigation','mitigation']){
-      const rate=hero[group]?.[name+'_avg_per_10_min'],total=hero[group]?.[name];
-      if(value===null&&Number.isFinite(rate))value=rate;
-      if(value===null&&Number.isFinite(total))value=total*600/time;
-    }
-    if(value!==null)samples.push({value,time});
-  }
-  const time=samples.reduce((n,s)=>n+s.time,0);return time?samples.reduce((n,s)=>n+s.value*s.time,0)/time:null;
+function personalMeasurements(key){
+ const samples=[];
+ for(const mode of Object.keys(modes)){
+  const entry=data[mode],detail=career[mode],summary=entry?.stats?.heroes?.[key];
+  const matching=!entry?.source||!detail?.source||entry.source===detail.source;
+  const raw=matching?detail?.stats?.[key]:null;
+  const seconds=raw?.game?.time_played||summary?.time_played;
+  if(seconds>0)samples.push({mode,raw,summary,seconds});
+ }
+ return HeroCoachReference.combineRates(samples).metrics;
 }
+function mitigationMetric(key){return personalMeasurements(key).mitigation??null;}
 function heroMetrics(hero) {
-  const result=[],criteria=roleCriteria[hero.role];
-  for(const [label,field,fallback] of criteria?.fields||[]){
-    const key=field+'_avg_per_10_min';let value=field==='damage_mitigated'?mitigationMetric(hero.key):careerMetric(hero.key,'average',key);
-    if(value===null)value=careerMetric(hero.key,'hero_specific',key);
-    if(value===null&&field==='objective_contest_time')value=careerMetric(hero.key,'average','obj_contest_time_avg_per_10_min');
-    if(value===null && fallback){const v=combinedHero(hero.key)?.average?.[fallback];if(Number.isFinite(v))value=v;}
+  const result=[],criteria=roleCriteria[hero.role],measured=personalMeasurements(hero.key);
+  for(const [label,field] of criteria?.fields||[]){
+    const key=field+'_avg_per_10_min',id=Object.keys(HeroCoachReference.fields).find(k=>HeroCoachReference.fields[k]===field);
+    const value=id?(measured[id]??null):careerMetric(hero.key,'average',key)??careerMetric(hero.key,'average','obj_contest_time_avg_per_10_min');
     if(field==='damage_mitigated'&&value===null)continue;
     result.push({label:label+' / 10 min',value,key,core:true});
   }
@@ -169,7 +165,9 @@ function heroMetrics(hero) {
   if(environmental!==null)result.push({label:'Environmental kills / 10 min',value:environmental,key:'environmental_kills_avg_per_10_min',core:true});
   const keys=new Set(Object.values(career).flatMap(e=>Object.keys(e.stats?.[hero.key]?.hero_specific||{})));
   for(const key of [...keys].sort())if(key.endsWith('_avg_per_10_min') && !/self_healing|best|most_in/.test(key)){
-    const value=careerMetric(hero.key,'hero_specific',key);if(value!==null&&!result.some(m=>m.key===key))result.push({label:metricName(key,hero)+' / 10 min',value,key,core:false});
+    const canonical=HeroCoachReference.canonicalRateKey(key);
+    const value=usefulUtility(key)?measured['utility:'+canonical]??null:careerMetric(hero.key,'hero_specific',key);
+    if(value!==null&&!result.some(m=>m.key===canonical))result.push({label:metricName(canonical,hero)+' / 10 min',value,key:canonical,core:false});
   }
   return result;
 }

@@ -2,6 +2,8 @@
 let derivedCache=null;
 function memoDerived(name,fn,key){return function(...args){if(!derivedCache)return fn(...args);const id=name+':'+key(...args);if(!derivedCache.has(id))derivedCache.set(id,fn(...args));return derivedCache.get(id);};}
 combinedHero=memoDerived('hero',combinedHero,k=>k);
+personalMeasurements=memoDerived('measurements',personalMeasurements,k=>k);
+heroMetrics=memoDerived('metrics',heroMetrics,h=>h.key);
 roleHistory=memoDerived('hours',roleHistory,k=>k);
 combatEvidence=memoDerived('combat',combatEvidence,k=>k);
 kitAssessment=memoDerived('kit',kitAssessment,k=>k);

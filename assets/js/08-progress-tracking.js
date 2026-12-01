@@ -11,7 +11,10 @@ function metricCounterSnapshot(mode,key){
  const take=(...v)=>v.find(x=>Number.isFinite(x)&&x>=0)??null;
  const values={healing:take(raw.assists?.healing_done),damage:take(raw.combat?.hero_damage_done),deaths:take(raw.combat?.deaths),finals:take(raw.combat?.final_blows),assists:take(raw.assists?.assists),mitigation:take(raw.combat?.damage_mitigated,raw.hero_specific?.damage_mitigated)};
  // Preserve explicit utility counters for inspection, never turn accuracy or rates into totals.
- for(const [k,v]of Object.entries(raw.hero_specific||{}))if(/(?:kills|assists|saved|saves|resurrected|amplified)$/.test(k)&&!/(average|avg|best|most|percentage|accuracy)/.test(k)&&Number.isFinite(v)&&v>=0)values['utility:'+k]=v;
+ for(const [k,v]of Object.entries(raw.hero_specific||{}))if(usefulUtility(k+'_avg_per_10_min')&&Number.isFinite(v)&&v>=0){
+  const canonical=HeroCoachReference.canonicalRateKey(k+'_avg_per_10_min').replace(/_avg_per_10_min$/,'');
+  if(k===canonical||values['utility:'+canonical]===undefined)values['utility:'+canonical]=v;
+ }
  return {source,season:mode==='competitive'?(entry.stats._season??profile?.competitive?.[account.platform]?.season??null):null,time:raw.game.time_played,values};
 }
 

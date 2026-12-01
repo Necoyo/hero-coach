@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/collect-references.cjs'
+      - 'assets/js/00-peer-profiles.js'
+      - 'tests/peer-profile-rates.test.cjs'
       - '.github/workflows/references.yml'
 permissions:
   contents: write
@@ -19,6 +21,8 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Verify hero stat definitions
+        run: node --test tests/peer-profile-rates.test.cjs
       - name: Collect public measurements
         env:
           PROFILE_BUDGET: '1400'
@@ -32,4 +36,3 @@ jobs:
           git commit -m 'Refresh public hero reference data'
           git pull --rebase origin main
           git push origin HEAD:main
-

@@ -19,6 +19,7 @@ function benchmarkRank(summary,platform,role){
  return {division:'platinum',tier:5,source:'default',label:'Default comparison target; role rank unknown'};
 }
 function referenceKey(hero){return [account.player.toLowerCase(),account.platform,hero].join('|');}
+function abilityReferenceMinimum(group){return Math.max(10,Math.ceil((group?.n||0)/2));}
 function referenceResult(hero){const r=referenceCache[referenceKey(hero)];return r?.state==='ready'&&r.version===2&&r.at<=Date.now()&&Date.now()-r.at<48*3600000?r:null;}
 function performanceWeights(hero){
  // Every role is judged on the output and survival its job needs. Utility shares
@@ -61,9 +62,13 @@ function performanceAssessment(hero){
  const group=hasCoverage(exact)&&exact.n>=5?exact:hasCoverage(r.broader)?r.broader:hasCoverage(exact)?exact:null;
  if(!group)return {...empty,reason:'Too few compatible same-hero measurements; at least three references per metric are needed.'+(r.partial?' Collection in progress: '+r.checked+' / '+r.discovered+' profiles checked.':'')};
  const values=personalRates(hero),weights=performanceWeights(hero),rows=[];
- const utilityKeys=Object.keys(values).filter(k=>k.startsWith('utility:')&&group.metrics[k]?.n>=3&&Number.isFinite(group.metrics[k]?.median));
+ // Ability counters can appear mid-season. Keep thin comparisons visible until
+ // both a minimum sample and half the matched group report the counter.
+ const minimum=abilityReferenceMinimum(group);
+ const utilityKeys=Object.keys(values).filter(k=>k.startsWith('utility:')&&group.metrics[k]?.n>=minimum&&Number.isFinite(group.metrics[k]?.median));
  const finishingKeys=['finals','elims'].filter(k=>Number.isFinite(values[k])&&group.metrics[k]?.n>=3&&Number.isFinite(group.metrics[k]?.median));
  for(const [key,value]of Object.entries(values)){
+  if(key.startsWith('utility:')&&!utilityKeys.includes(key))continue;
   const b=group.metrics[key],weight=key.startsWith('utility:')?(weights.utility||0)/Math.max(1,utilityKeys.length):(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
   if(!weight||!b||b.n<3||!Number.isFinite(b.median))continue;
   const scale=Math.max(b.q75-b.q25,Math.abs(b.median)*.25,key==='deaths'?.5:key.startsWith('utility:')?.1:.5),direction=key==='deaths'?-1:1;

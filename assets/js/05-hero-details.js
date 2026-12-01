@@ -81,7 +81,7 @@ function renderRoster() {
   comparison.append(node("small",meta ? "Pick rate " + percent(meta.pickrate) + " · Ban rate " + percent(meta.banrate) + " · population context only; win rate is the main population input" : "Population stats are missing for this hero and selection."));
   comparison.append(infoPopover("About this comparison",node("p","Career stats and meta may cover different periods and game variants. This difference does not assess your rank.")));
   detail.append(comparison);
-  detail.append(infoPopover("About the measurements",node('p',"Stats are per 10 minutes, weighted by time played. Missing values are unknown. Each comparison uses players on the same hero.")));
+  detail.append(infoPopover("About the measurements",node('p',"Each scored stat must cover at least half the hero’s reported playtime across modes. Ability stats count once at least 10 players and at least half the matched group report them. A missing measurement stays unknown.")));
 }
 function meaningfulMetric(m){
  const floor=m?.key==='deaths'?.5:m?.key?.startsWith('utility:')?.1:.5;
@@ -119,7 +119,10 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
  const body=node('tbody');
  for(const m of comparisonRows(hero,a)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
-  label.append(node('small',m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':'No usable references'));
+  const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:');
+  const thinAbility=ability&&m.n>0&&m.n<minimum;
+  const context=ability&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
+  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
   const you=node('td',m.value===null?'Missing':fmt(m.value)),peer=node('td',m.baseline===null?'Unavailable':fmt(m.baseline)),gap=node('td','','metric-gap');
   if(m.difference===null)gap.append(node('span','—'));else{
    gap.append(node('strong',(m.difference>0?'+':'')+fmt(m.difference)));
