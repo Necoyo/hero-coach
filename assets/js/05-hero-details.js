@@ -232,7 +232,7 @@ function pickExplanation(item){
    calculation.append(row);
   }
  }
- calculation.append(node('p','The index starts at 50. Stronger personal evidence reduces the influence of meta. Returning picks get a 0.35-point tie margin. At equal tenths, the stronger personal comparison comes first. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
+ calculation.append(node('p','The index starts at 50. Stronger personal evidence reduces the influence of meta. If two picks have the same displayed score and evidence level, the stronger personal comparison comes first. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
 }
 
 function infoPopover(label,content){

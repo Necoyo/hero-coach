@@ -69,13 +69,11 @@ function recommendationQueue(role){
  return established.concat(playedOptions.filter(i=>!established.includes(i)));
 }
 function recommendations(role){
- const queue=recommendationQueue(role),key='hero-coach-stable-v4:'+accountKey()+':'+role+':'+personal;
- let previous=[];try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&Array.isArray(x.heroes)&&x.at<=Date.now()&&Date.now()-x.at<7*86400000)previous=x.heroes;}catch{}
+ const queue=recommendationQueue(role);
  const evidenceOrder={supported:2,limited:1,unassessed:0};
  // At the displayed precision, prefer the stronger personal comparison on a tie.
- const stableScore=item=>Math.round(10*(mainScore(item)+(previous.includes(item.hero.key)?.35:0)));
- const picks=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||stableScore(b)-stableScore(a)||scoreParts(b).peerAdjustment-scoreParts(a).peerAdjustment||mainScore(b)-mainScore(a)||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
- if(picks.length)try{localStorage.setItem(key,JSON.stringify({at:Date.now(),heroes:picks.map(i=>i.hero.key)}));}catch{}
+ const displayedScore=item=>Math.round(10*mainScore(item));
+ const picks=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||displayedScore(b)-displayedScore(a)||scoreParts(b).peerAdjustment-scoreParts(a).peerAdjustment||mainScore(b)-mainScore(a)||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
  return picks.map((item,index)=>({...item,provisional:adviceEvidence(item.hero).level!=='supported',label:(index+1)+'. '+(adviceEvidence(item.hero).level==='unassessed'?'Unassessed option':adviceEvidence(item.hero).level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')}));
 }
 let lastIgnored=null;
