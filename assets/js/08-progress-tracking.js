@@ -49,10 +49,16 @@ function recentMetricTrend(hero){
  const minutes=observedSeconds/60;
  if(!coverage)return {...empty,metrics,minutes,intervals,reason:describe?describe+'. Required contribution totals are incomplete; no trend score.':empty.reason};
  const change=k=>{const m=by[k];return Math.max(-1,Math.min(1,(m.recent-m.previous)/Math.max(m.previous,1)/.3))*(k==='deaths'?-1:1);};
- const weights=performanceWeights(hero),available=Object.entries(weights).filter(([k])=>by[k]&&k!=='utility');
- const dimensions=available.map(([k])=>change(k));
- let effect=available.reduce((sum,[k,w])=>sum+w*change(k),0)/available.reduce((sum,[,w])=>sum+w,0);
- const weakest=Math.min(...dimensions);if(weakest<-.5)effect=Math.min(effect,weakest/2);
+ const weights=performanceWeights(hero);
+ const available=Object.entries(weights).filter(([k,w])=>w>0&&by[k]);
+ if(weights.finishing&&by.finals)available.push(['finals',weights.finishing]);
+ const utilities=Object.keys(by).filter(k=>k.startsWith('utility:')&&usefulUtility(k.slice(8)+'_avg_per_10_min'));
+ for(const key of utilities)available.push([key,weights.utility/utilities.length]);
+ const weight=available.reduce((sum,[,w])=>sum+w,0);
+ const effect=available.reduce((sum,[k,w])=>{
+  const delta=change(k);
+  return sum+w*Math.max(-1,delta-.5*Math.max(0,-delta-.4));
+ },0)/weight;
  const ready=minutes>=30&&intervals>=2;
  const strength=Math.min(1,intervals/3)*minutes/(minutes+60);
  const score=ready?6*effect*strength:0;

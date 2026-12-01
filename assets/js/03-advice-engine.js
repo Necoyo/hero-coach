@@ -169,7 +169,7 @@ function heroMetrics(hero) {
   if(environmental!==null)result.push({label:'Environmental kills / 10 min',value:environmental,key:'environmental_kills_avg_per_10_min',core:true});
   const keys=new Set(Object.values(career).flatMap(e=>Object.keys(e.stats?.[hero.key]?.hero_specific||{})));
   for(const key of [...keys].sort())if(key.endsWith('_avg_per_10_min') && !/self_healing|best|most_in/.test(key)){
-    const value=careerMetric(hero.key,'hero_specific',key);if(value!==null)result.push({label:key.replace(/_avg_per_10_min$/,'').replaceAll('_',' ')+' / 10 min',value,key,core:false});
+    const value=careerMetric(hero.key,'hero_specific',key);if(value!==null&&!result.some(m=>m.key===key))result.push({label:metricName(key,hero)+' / 10 min',value,key,core:false});
   }
   return result;
 }

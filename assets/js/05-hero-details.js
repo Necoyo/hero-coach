@@ -81,7 +81,7 @@ function renderRoster() {
   comparison.append(node("small",meta ? "Pick rate " + percent(meta.pickrate) + " · Ban rate " + percent(meta.banrate) + " · population context only; win rate is the main population input" : "Population stats are missing for this hero and selection."));
   comparison.append(infoPopover("About this comparison",node("p","Career stats and meta may cover different periods and game variants. This difference does not assess your rank.")));
   detail.append(comparison);
-  detail.append(infoPopover("About the measurements",node('p',"Output stats are per 10 minutes, weighted by playtime. Utility fields use the source names. Missing means unknown. No rank percentiles or replay assessment.")));
+  detail.append(infoPopover("About the measurements",node('p',"Stats are per 10 minutes, weighted by time played. Missing values are unknown. Each comparison uses players on the same hero.")));
 }
 function meaningfulMetric(m){
  const floor=m?.key==='deaths'?.5:m?.key?.startsWith('utility:')?.1:.5;
@@ -95,19 +95,21 @@ function contributionContext(hero,rows){
  const credit=Boolean(primary)&&!weakPrimary&&effect!==null&&effect>=-.12;
  // Survival is meaningful when the hero's role-critical output is at peer level;
  // requiring a second unrelated output metric wrongly rejected damage + survival.
- const otherWeakness=output.some(r=>r!==primary&&r.effect<0&&meaningfulMetric(r));
- return {credit,canPraiseSurvival:credit&&!otherWeakness,effect,primary,otherWeakness,outputs:output};
+ const otherWeakness=output.find(r=>r!==primary&&r.effect<0&&meaningfulMetric(r));
+ const clamp=value=>Math.max(0,Math.min(1,value));
+ const survivalFactor=primary&&effect!==null?clamp((effect+.12)/.40)*clamp((primary.effect+.45)/.45):0;
+ return {credit:survivalFactor>0,survivalFactor,canPraiseSurvival:credit&&!otherWeakness,effect,primary,otherWeakness,outputs:output};
 }
 function comparisonRows(hero,a=performanceAssessment(hero)){
  const orders={support:['healing','damage','deaths','assists','finals'],tank:['damage','mitigation','deaths','finals'],damage:['damage','finals','deaths','elims']};
- const own=personalRates(hero),weights=performanceWeights(hero);
+ const own=personalRates(hero);
  const utilities=[...new Set([...Object.keys(own),...Object.keys(a.group?.metrics||{})].filter(k=>k.startsWith('utility:')))];
  return [...orders[hero.role],...utilities].map(key=>{
   const measured=a.rows.find(r=>r.key===key),b=a.group?.metrics?.[key];
   const value=Number.isFinite(own[key])?own[key]:null;
   const baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(b.median)?b.median:null;
   const n=measured?.n||b?.n||0,difference=value!==null&&baseline!==null?value-baseline:null;
-  return {key,label:metricName(key),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Boolean(weights[key]||(key==='finals'||key==='elims')&&weights.finishing||(key.startsWith('utility:')&&weights.utility)),effect:measured?.effect??null};
+  return {key,label:metricName(key,hero),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null};
  });
 }
 function comparisonTable(hero,a=performanceAssessment(hero)){
@@ -176,13 +178,17 @@ function coachingReport(hero){
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
  const personal=personalOutcomeStrength(hero);
  const detail=m=>{
-  let text=fmt(m.value)+' '+metricName(m.key).toLowerCase()+' / 10 min · peer median '+fmt(m.baseline);
+  let text=m.label+' per 10 min · '+fmt(m.value)+' vs '+fmt(m.baseline)+' for peers';
   if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs median '+fmt(context.primary.baseline)+' per 10 min';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs median '+fmt(mitigation.baseline)+' per 10 min';}
   return text+(e.level==='limited'?' · tentative':'');
  };
  const strongLabels={deaths:'Fewer deaths, output on track',healing:'Healing above median',damage:'Damage above median',finals:'Final blows above median',elims:'Eliminations above median',mitigation:'Mitigation above median',assists:'Assists above median','utility:damage_amplified_avg_per_10_min':'More damage amplified','utility:players_saved_avg_per_10_min':'More allies saved','utility:enemies_slept_avg_per_10_min':'More enemies slept','utility:negative_effects_cleansed_avg_per_10_min':'More effects cleansed'};
  const weakLabels={deaths:'Reduce deaths',healing:'Heal more',damage:'Deal more damage',finals:'Secure more final blows',elims:'Secure more eliminations',mitigation:'Mitigate more damage',assists:'Get more assists','utility:damage_amplified_avg_per_10_min':'Amplify more damage','utility:players_saved_avg_per_10_min':'Save more allies','utility:enemies_slept_avg_per_10_min':'Land more sleeps','utility:negative_effects_cleansed_avg_per_10_min':'Cleanse more effects'};
  const survivalOnly=a.strengths.some(m=>m.key==='deaths'&&meaningfulMetric(m))&&!context.canPraiseSurvival;
+ if(hero.key==='zenyatta'){
+  strongLabels['utility:damage_amplified_avg_per_10_min']='More damage amplified by Discord';
+  weakLabels['utility:damage_amplified_avg_per_10_min']='Use Discord on the target your team is attacking';
+ }
  const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
  const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
  const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
@@ -218,7 +224,15 @@ function pickExplanation(item){
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
  for(const [label,value]of [['Same-hero performance',a.state==='unavailable'?null:w.peerAdjustment],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Less Aim preference',w.comfort],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Unavailable':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
- calculation.append(node('p','Baseline 50 → index '+fmt(w.total)+'. Close choices can retain a 0.35-point stability margin. Hours improve sample confidence; they add no skill bonus.'));box.append(calculation);return box;
+ if(a.rows.some(r=>Number.isFinite(r.points))){
+  calculation.append(node('strong','Points from each measured stat'));
+  for(const metric of a.rows){
+   const row=node('div','','score-line');
+   row.append(node('span',metric.label),node('strong',(metric.points>0?'+':'')+fmt(metric.points)));
+   calculation.append(row);
+  }
+ }
+ calculation.append(node('p','The index starts at 50. Stronger personal evidence reduces the influence of meta. Returning picks get a 0.35-point tie margin. At equal tenths, the stronger personal comparison comes first. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
 }
 
 function infoPopover(label,content){

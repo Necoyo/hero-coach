@@ -1,6 +1,7 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
-const HOUR=3600000,MAX_AGE=48*HOUR,COHORT_CAP=500;
+const fs=require('node:fs'),crypto=require('node:crypto');
+const {extract, competitiveRankSet, heroes, friends, peerMaxAge, peerGroup} = require('../assets/js/00-peer-profiles.js');
+const HOUR=3600000,COHORT_CAP=500;
 const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
 const normalizeId=id=>{try{return decodeURIComponent(String(id)).trim();}catch{return '';}};
@@ -16,27 +17,54 @@ function unpack(p){
  return p.rows.flatMap(x=>{const t=p.profiles[x[0]];return t?[{tag:t[0],playerId:t[0],displayName:t[1],url:t[2],discoverySource:t[3],sourceUpdatedAt:t[4],platform:p.platform,hero:x[1],role:x[2],division:x[3],tier:x[4],season:x[5],n:x[6],time:x[7],at:x[8],qpShare:x[9],metrics:rates(x[10]),modeMetrics:{quickplay:rates(x[11]),competitive:rates(x[12])},modeTimes:{quickplay:x[13],competitive:x[14]}}]:[];});
 }
 function capRows(rows,now=Date.now()){
- const latest=new Map();for(const r of rows){if(!r||!Number.isFinite(r.at)||r.at>now||now-r.at>MAX_AGE||r.n<5||r.time<1800)continue;const k=identity(r.playerId||r.tag)+'|'+r.platform+'|'+r.hero;if(!latest.has(k)||latest.get(k).at<r.at)latest.set(k,r);}
+ const latest=new Map();for(const r of rows){if(!r||!Number.isFinite(r.at)||r.at>now||now-r.at>peerMaxAge||r.n<5||r.time<1800)continue;const k=identity(r.playerId||r.tag)+'|'+r.platform+'|'+r.hero;if(!latest.has(k)||latest.get(k).at<r.at)latest.set(k,r);}
  // A named legacy row and a discovered opaque ID can identify the same player.
  // Drop the legacy name whenever canonical rows of that name exist; never count both.
  const canonicalNames=new Set([...latest.values()].filter(r=>isBlizzardId(r.tag)).map(r=>(r.displayName||'').toLowerCase()).filter(Boolean));
  const groups=new Map();for(const r of latest.values()){if(validTag(r.tag)&&canonicalNames.has(r.tag.replace(/-\d+$/,'').toLowerCase()))continue;const k=[r.platform,r.hero,r.division||'unranked',r.season??'unknown'].join('|');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
  return [...groups.values()].flatMap(a=>a.sort((x,y)=>hash(identity(x.tag)).localeCompare(hash(identity(y.tag)))).slice(0,COHORT_CAP));
 }
-function pack(rows,platform,meta={}){
- const fields=[...new Set(rows.flatMap(r=>[...Object.keys(r.metrics||{}),...Object.values(r.modeMetrics||{}).flatMap(m=>Object.keys(m))]))].sort();const profiles=[],ids=new Map();const rates=m=>fields.map(k=>Number.isFinite(m?.[k])?m[k]:null);
- const packed=rows.map(r=>{const id=identity(r.playerId||r.tag);if(!ids.has(id)){ids.set(id,profiles.length);profiles.push([r.tag,r.displayName||r.tag.replace(/-\d+$/,''),r.url,r.discoverySource||'legacy',r.sourceUpdatedAt||null]);}return [ids.get(id),r.hero,r.role,r.division,r.tier,r.season,r.n,r.time,r.at,r.qpShare,rates(r.metrics),rates(r.modeMetrics?.quickplay),rates(r.modeMetrics?.competitive),r.modeTimes?.quickplay||0,r.modeTimes?.competitive||0];});
- return {version:2,platform,at:Date.now(),source:'OverFast public profiles',...meta,cohortCap:COHORT_CAP,fields,profiles,rows:packed};
+// Publish counts and quartiles only. No account names, identifiers or individual
+// stat lines are written to the public benchmark. A visitor downloads one group.
+function groupSummary(rows,platform,partition,meta={}){
+ const byGroup=new Map(), latestSeason={}, uniquePlayers=new Set();
+ for(const r of rows){
+  const name=r.displayName||(validTag(r.tag)?r.tag:null);
+  if(!name||peerGroup(name)===partition||!Number.isInteger(r.season))continue;
+  if(r.platform!==platform)continue;
+  uniquePlayers.add(identity(r.tag));
+  latestSeason[r.hero]=Math.max(latestSeason[r.hero]||0,r.season);
+  for(const division of r.division?[r.division,'all']:['all']){
+   const key=[r.hero,division,r.season].join('|');
+   if(!byGroup.has(key))byGroup.set(key,{n:0,values:{}});
+   const group=byGroup.get(key);group.n++;
+   for(const [metric,v] of Object.entries(r.metrics)){
+    if(Number.isFinite(v))(group.values[metric]??=[]).push(v);
+   }
+  }
+ }
+ const groups={};
+ for(const [key,group] of byGroup){
+  if(group.n<3)continue;
+  const metrics={};
+  for(const [metric,values] of Object.entries(group.values)){
+   if(values.length<3)continue;
+   values.sort((a,b)=>a-b);
+   const quantile=q=>{const x=(values.length-1)*q,i=Math.floor(x);return +(values[i]+(values[Math.ceil(x)]-values[i])*(x-i)).toFixed(4)};
+   metrics[metric]={n:values.length,median:quantile(.5),q25:quantile(.25),q75:quantile(.75)};
+  }
+  if(Object.keys(metrics).length)groups[key]={n:group.n,metrics};
+ }
+ return {version:3,platform,partition,at:Date.now(),latestSeason,groups,poolPlayers:uniquePlayers.size,cohortCap:COHORT_CAP,...meta};
 }
 function coverage(rows){const groups={};for(const r of rows){const k=[r.hero,r.division||'unranked',r.season??'unknown'].join('|');const g=groups[k]??={hero:r.hero,role:r.role,division:r.division,season:r.season,players:0,core:0};g.players++;const primary=r.role==='support'?'healing':'damage';if(Number.isFinite(r.metrics?.deaths)&&Number.isFinite(r.metrics?.[primary]))g.core++;}return Object.values(groups);}
 function decode(s){return s.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
 function discoverAtlas(html){return [...html.matchAll(/<a\b[^>]*class="player-leaderboard__row"[^>]*>[\s\S]*?<\/a>/g)].flatMap(m=>{const row=m[0],name=decode(row.match(/class="player-leaderboard__name"[^>]*>([^<]+)/)?.[1]||''),tag=decode(row.match(/class="player-leaderboard__id"[^>]*>([^<]+)/)?.[1]||''),avatar=row.match(/<img[^>]*src="([^"]+)"[^>]*class="player-leaderboard__avatar"/)?.[1];return name?[{name,tag:validTag(tag)?tag:null,avatar}]:[];});}
-function extraction(html){const code=html.slice(html.indexOf('const rankOrder='),html.indexOf('function performanceWeights('))+html.slice(html.indexOf('const fields={damage:'),html.indexOf('const median=a=>'))+html.slice(html.indexOf('function flatten(raw)'),html.indexOf('function summarize(rows,'));const ctx=vm.createContext({});vm.runInContext(code+';this.extract=extract;',ctx);return ctx.extract;}
 function readJSON(path,fallback){try{return JSON.parse(fs.readFileSync(path,'utf8'));}catch{return fallback;}}
 async function main(){
- const html=fs.readFileSync('index.html','utf8'),extract=extraction(html),heroes=JSON.parse(html.match(/let catalog = (\[[^\n]+\]);/)[1]);
- const seeds=JSON.parse(html.match(/const seeds=(\[[^\n]+\]);/)[1]),friends=['Necoy-2548','Johnnei-2958','Maeryll-2831','Myaaw-2156','Rheonry-2804','Teilya-2311'];
- const state=readJSON('references/discovery.json',{version:1,run:0,players:{},names:{},cursor:0});state.run++;state.names??={};state.players??={};
+ const state=readJSON('references/discovery.json',{version:1,run:0,players:{},names:{},cursor:0});
+ const previousReport=readJSON('references/coverage.json',{});
+ state.run=(previousReport.run||state.run||0)+1;state.names??={};state.players??={};
  const now=Date.now(),deadline=now+38*60000,budget=Number(process.env.PROFILE_BUDGET||1400),old={pc:unpack(readJSON('references/pc.json',null)),console:unpack(readJSON('references/console.json',null))};
  const rows={pc:[...old.pc],console:[...old.console]};let lastStart=0,gate=Promise.resolve(),stop=false,requests=0,errors=0,publicProfiles=0,added=0,checked=0;
  const rankedIds={pc:new Set(),console:new Set()},measuredIds={pc:new Set(),console:new Set()};
@@ -46,7 +74,7 @@ async function main(){
   if(!response.ok){if((response.status===429||response.status===503)&&attempt===0){const retry=response.headers.get('retry-after'),seconds=Number(retry),delay=retry?(Number.isFinite(seconds)?seconds*1000:Date.parse(retry)-Date.now()):15000;if(Number.isFinite(delay)&&delay<=60000){gate=gate.then(()=>sleep(Math.max(15000,delay)));return request(url,1);}}if(response.status===429||response.status===403||response.status===503)stop=true;const e=Error('HTTP '+response.status);e.status=response.status;throw e;}return response;
  }
  function addName(name,avatar,origin){if(!name||name.length>40)return;const n=state.names[name]??={at:0,total:0,avatars:[],origin};if(avatar&&!n.avatars.includes(avatar))n.avatars.push(avatar);n.avatars=n.avatars.slice(-10);}
- for(const tag of [...friends,...seeds]){const k=identity(tag);state.players[k]??={id:tag,name:tag.replace(/-\d+$/,''),origin:'seed',discoveredAt:now};addName(tag.replace(/-\d+$/,''),null,'seed');}
+ for(const tag of friends){const k=identity(tag);state.players[k]??={id:tag,name:tag.replace(/-\d+$/,''),origin:'seed',discoveredAt:now};addName(tag.replace(/-\d+$/,''),null,'seed');}
  // OverFast searches exact, case-sensitive display names. Query common names
  // in lower, title and upper case so one spelling does not define the sample.
  const searchNames=new Set(commonNames.flatMap(name=>[name,name.toLowerCase(),name.toUpperCase()]));
@@ -73,22 +101,25 @@ async function main(){
  const eligible=Object.values(state.players).filter(e=>!e.retryAt||e.retryAt<=now).filter(e=>now-(e.checkedAt||previousTimes.get(identity(e.id))||0)>24*HOUR);
  // Fetch unseen profiles first; rotate old successful profiles before their rows expire.
  const priority=e=>{const at=e.checkedAt||previousTimes.get(identity(e.id))||0;if(at&&now-at>40*HOUR&&e.usable)return 5;if(!at&&e.observed)return 4;if(!at&&e.sourceUpdatedAt&&now-e.sourceUpdatedAt<90*24*HOUR)return 3;if(!at)return 2;return 1;};
- eligible.sort((a,b)=>priority(b)-priority(a)||(a.checkedAt||0)-(b.checkedAt||0)||hash(a.id+state.run).localeCompare(hash(b.id+state.run)));
+ eligible.sort((a,b)=>priority(b)-priority(a)||hash(a.id+state.run).localeCompare(hash(b.id+state.run)));
  const queue=eligible.slice(0,budget);let next=0;
  async function worker(){while(next<queue.length&&!stop&&Date.now()<deadline){const entry=queue[next++],id=entry.id;try{
   const response=await request('https://overfast-api.tekrop.fr/players/'+encodeURIComponent(normalizeId(id))),payload=await response.json();const fetchedAt=Date.now(),age=Number(response.headers.get('age')||0),at=fetchedAt-Math.max(0,Number.isFinite(age)?age*1000:0);
-  entry.checkedAt=fetchedAt;entry.usable=false;
-  // A successful private/empty response removes that profile's earlier measurements.
-  for(const platform of ['pc','console'])rows[platform]=rows[platform].filter(r=>identity(r.tag)!==identity(id));
+  entry.checkedAt=fetchedAt;
+  const replacement={pc:[],console:[]};
   if(payload.summary&&payload.stats){publicProfiles++;entry.name=payload.summary.username||entry.name;entry.sourceUpdatedAt=Number(payload.summary.last_updated_at)*1000||entry.sourceUpdatedAt||null;
    for(const platform of ['pc','console']){
     const rankSet=competitiveRankSet(payload.summary,platform);
     if(Number.isInteger(rankSet.season)&&['tank','damage','support'].some(role=>validDivisions.has(rankSet.roles[role]?.division)))rankedIds[platform].add(identity(id));
     let hasRows=false;
-    for(const hero of heroes){const row=extract(payload,id,platform,hero.key,hero.role,at);if(!row.reject&&row.n>=5&&row.time>=1800){entry.usable=true;hasRows=true;rows[platform].push({...row,playerId:identity(id),displayName:entry.name,discoverySource:entry.origin,sourceUpdatedAt:entry.sourceUpdatedAt});}}
+    for(const hero of heroes){const row=extract(payload,id,platform,hero.key,hero.role,at);if(!row.reject&&row.n>=5&&row.time>=1800){hasRows=true;replacement[platform].push({...row,playerId:identity(id),displayName:entry.name,discoverySource:entry.origin,sourceUpdatedAt:entry.sourceUpdatedAt});}}
     if(hasRows)measuredIds[platform].add(identity(id));
    }
   }
+  // Commit a complete response together. An extraction error leaves the previous
+  // measurements intact, while a successful private/empty response removes them.
+  for(const platform of ['pc','console'])rows[platform]=rows[platform].filter(r=>identity(r.tag)!==identity(id)).concat(replacement[platform]);
+  entry.usable=Boolean(replacement.pc.length||replacement.console.length);
   if(!entry.usable)entry.retryAt=fetchedAt+7*24*HOUR;
  }catch(e){errors++;entry.checkedAt=Date.now();entry.retryAt=Date.now()+(e.status===404?7*24*HOUR:6*HOUR);console.log('Profile unavailable ('+e.message+'); previous fresh rows retained.');}
  checked++;if(checked%50===0)console.log('Fetched '+checked+'/'+queue.length+'; public='+publicProfiles+'; errors='+errors);
@@ -96,10 +127,19 @@ async function main(){
  await Promise.all([worker(),worker(),worker()]);
  fs.mkdirSync('references',{recursive:true});
  const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,qualityThisRun:{roleRankedProfiles:Object.fromEntries(Object.entries(rankedIds).map(([k,v])=>[k,v.size])),profilesWithHeroMeasurements:Object.fromEntries(Object.entries(measuredIds).map(([k,v])=>[k,v.size]))},requests,errors,rateLimited:stop,cohortCap:COHORT_CAP,platforms:{}};
- for(const platform of ['pc','console']){const final=capRows(rows[platform]),groups=coverage(final),players=new Set(final.map(r=>identity(r.tag))).size;const output=pack(final,platform,{checked,discovered:report.candidates,errors,partial:stop||checked<eligible.length});fs.writeFileSync('references/'+platform+'.json',JSON.stringify(output));report.platforms[platform]={players,heroMeasurements:final.length,bytes:Buffer.byteLength(JSON.stringify(output)),groups};console.log(platform+': '+players+' unique public profiles, '+final.length+' hero measurements.');}
- fs.writeFileSync('references/discovery.json',JSON.stringify(state));fs.writeFileSync('references/coverage.json',JSON.stringify(report));
+ for(const platform of ['pc','console']){
+  const final=capRows(rows[platform]),groups=coverage(final),players=new Set(final.map(r=>identity(r.tag))).size;
+  let bytes=0;
+  if(measuredIds[platform].size)for(let partition=0;partition<16;partition++){
+   const output=groupSummary(final,platform,partition,{checked,discovered:report.candidates,errors,partial:stop||checked<eligible.length});
+   const dir='references/groups/'+partition;fs.mkdirSync(dir,{recursive:true});
+   const content=JSON.stringify(output);fs.writeFileSync(dir+'/'+platform+'.json',content);bytes+=Buffer.byteLength(content);
+  }
+  report.platforms[platform]={players,heroMeasurements:final.length,bytes,groups};
+  console.log(platform+': '+players+' public profiles, '+final.length+' hero measurements.');
+ }
+ fs.writeFileSync('references/coverage.json',JSON.stringify(report));
  console.log('Run complete: '+JSON.stringify({...report,platforms:Object.fromEntries(Object.entries(report.platforms).map(([k,v])=>[k,{...v,groups:undefined}]))}));
 }
 if(require.main===module)main().catch(e=>{console.error(e.stack);process.exitCode=1;});
-module.exports={unpack,pack,capRows,coverage,discoverAtlas,extraction,normalizeId,isBlizzardId,identity};
-
+module.exports={unpack,groupSummary,capRows,coverage,discoverAtlas,extract,normalizeId,isBlizzardId,identity};

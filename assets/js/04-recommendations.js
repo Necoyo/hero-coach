@@ -42,11 +42,13 @@ function hoursSignal(hero){
 function scoreParts(item){
  const metaDetail=metaScoreDetail(item),meta=metaDetail.score,stats=item.stats,n=played(stats)?stats.games_played:0,own=n?winrate(stats):null;
  const evidenceN=Math.min(n,Math.max(0,(stats?.time_played||0)/600),400),hours=hoursSignal(item.hero);
- const base=50+(meta===null?0:Math.max(-2,Math.min(2,(meta-50)*.6)));
+ const assessment=performanceAssessment(item.hero);
+ const populationEffect=meta===null?0:Math.max(-2,Math.min(2,(meta-50)*.6));
+ const base=50+populationEffect*(1-assessment.confidence);
  const rows=evidence(item.hero.key),time=rows.reduce((s,r)=>s+(r.stats.time_played||0),0);
  let results=0;for(const row of rows){const units=Math.min(row.stats.games_played,(row.stats.time_played||0)/600,400);const share=time?(row.stats.time_played||0)/time:0;results+=share*(row.mode==='competitive'?1.5:.5)*Math.max(-1,Math.min(1,(winrate(row.stats)-50)/15))*units/(units+50);}
  const comfort=(preference(item.hero.key)?.[0]||0)*.35,peerAdjustment=referenceAdjustment(item.hero),trend=recentMetricTrend(item.hero);
- const uncertainty=.6/Math.sqrt(1+evidenceN/15),assessment=performanceAssessment(item.hero),recentAdjustment=trend.score/3;
+ const uncertainty=.6/Math.sqrt(1+evidenceN/15),recentAdjustment=trend.score/3;
  return {base,meta,metaConfidence:metaDetail.confidence,results,comfort,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+comfort+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
 }
 function mainScore(item){return scoreParts(item)?.total ?? -Infinity;}
@@ -67,10 +69,12 @@ function recommendationQueue(role){
  return established.concat(playedOptions.filter(i=>!established.includes(i)));
 }
 function recommendations(role){
- const queue=recommendationQueue(role),key='hero-coach-stable-v3:'+accountKey()+':'+role+':'+personal;
+ const queue=recommendationQueue(role),key='hero-coach-stable-v4:'+accountKey()+':'+role+':'+personal;
  let previous=[];try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&Array.isArray(x.heroes)&&x.at<=Date.now()&&Date.now()-x.at<7*86400000)previous=x.heroes;}catch{}
  const evidenceOrder={supported:2,limited:1,unassessed:0};
- const picks=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||(mainScore(b)+(previous.includes(b.hero.key)?.35:0))-(mainScore(a)+(previous.includes(a.hero.key)?.35:0))||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
+ // At the displayed precision, prefer the stronger personal comparison on a tie.
+ const stableScore=item=>Math.round(10*(mainScore(item)+(previous.includes(item.hero.key)?.35:0)));
+ const picks=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||stableScore(b)-stableScore(a)||scoreParts(b).peerAdjustment-scoreParts(a).peerAdjustment||mainScore(b)-mainScore(a)||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
  if(picks.length)try{localStorage.setItem(key,JSON.stringify({at:Date.now(),heroes:picks.map(i=>i.hero.key)}));}catch{}
  return picks.map((item,index)=>({...item,provisional:adviceEvidence(item.hero).level!=='supported',label:(index+1)+'. '+(adviceEvidence(item.hero).level==='unassessed'?'Unassessed option':adviceEvidence(item.hero).level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')}));
 }
