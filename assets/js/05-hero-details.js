@@ -213,6 +213,8 @@ function coachingSignals(hero){
 function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
  box.append(node('h4',item.hero.name),coachingSignals(item.hero));
+ const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
+ if(close)box.append(node('p',close.name+' is also a reasonable main. The gap at third place is '+fmt(close.gap)+' index points. We flag gaps of half a point or less when both heroes have supported comparisons.','comparison-scope'));
  const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · estimated comparison rank':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
  box.append(node('p',cohort,'comparison-scope'),comparisonTable(item.hero,a));
  box.append(nextRankGuidance(item.hero));

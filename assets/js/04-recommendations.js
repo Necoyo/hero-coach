@@ -73,7 +73,12 @@ function recommendations(role){
  const evidenceOrder={supported:2,limited:1,unassessed:0};
  // At the displayed precision, prefer the stronger personal comparison on a tie.
  const displayedScore=item=>Math.round(10*mainScore(item));
- const picks=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||displayedScore(b)-displayedScore(a)||scoreParts(b).peerAdjustment-scoreParts(a).peerAdjustment||mainScore(b)-mainScore(a)||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
+ const ranked=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||displayedScore(b)-displayedScore(a)||scoreParts(b).peerAdjustment-scoreParts(a).peerAdjustment||mainScore(b)-mainScore(a)||a.hero.name.localeCompare(b.hero.name));
+ const picks=ranked.slice(0,3), runnerUp=ranked[3];
+ if(runnerUp&&adviceEvidence(runnerUp.hero).level==='supported'){
+  const gap=Math.abs(mainScore(picks[2])-mainScore(runnerUp));
+  if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
+ }
  return picks.map((item,index)=>({...item,provisional:adviceEvidence(item.hero).level!=='supported',label:(index+1)+'. '+(adviceEvidence(item.hero).level==='unassessed'?'Unassessed option':adviceEvidence(item.hero).level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')}));
 }
 let lastIgnored=null;
@@ -281,7 +286,7 @@ function renderAdvice() {
       const info = node("div");
       const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
       const own=coachingSignals(hero),badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
-      const badge=node('span',badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
+      const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
       info.append(own,footer);
       row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · Competitive stats at the comparison rank" : "");
