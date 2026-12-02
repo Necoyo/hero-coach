@@ -264,10 +264,20 @@ function renderAdvice() {
     if (metaErrors[metaKey("competitive",roleRank(role))]) context.append(node("small","Population stats refresh failed; saved stats remain visible."));
     roleHeader.append(intro);
     card.append(roleHeader);
+    const lineup=node('nav','','role-lineup');
+    lineup.setAttribute('aria-label',label+' main recommendations');
+    if(picks.length)card.append(lineup);
     for (const [index,item] of picks.entries()) {
       const {hero,stats,meta:heroMeta,target,fit} = item;
       const row = node("div","","pick" + (index === 0 ? " is-first" : ""));
       const confidence=adviceEvidence(hero);row.className+=" evidence-"+confidence.level;
+      row.id='pick-'+role+'-'+hero.key;
+      row.tabIndex=-1;
+      const link=node('a','','lineup-slot evidence-'+confidence.level);
+      link.href='#'+row.id;
+      link.setAttribute('aria-label','Pick '+(index+1)+': '+hero.name+'. '+confidence.label+'. Jump to advice.');
+      link.append(node('span',String(index+1),'lineup-position'),portrait(hero),node('span',hero.name,'lineup-name'));
+      lineup.append(link);
       row.setAttribute("role","group");
       row.setAttribute("aria-label",hero.name);
       const inspect = () => {
