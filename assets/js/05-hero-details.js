@@ -112,9 +112,12 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
   return {key,label:metricName(key,hero),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null};
  });
 }
+const rareRateFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 function comparisonTable(hero,a=performanceAssessment(hero)){
  const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table');
- const caption=node('caption','Per 10 minutes · same hero');table.append(caption);
+ const division=a.group?.division,rankLabel=division==='champion'?'Champion':ranks[division];
+ const cohort=a.scope==='mixed-rank'?'Mixed ranks':rankLabel?rankLabel+(a.scope==='target-rank'?' comparison target':' peers'):null;
+ const caption=node('caption',['Per 10 minutes',hero.name,cohort].filter(Boolean).join(' · '));table.append(caption);
  const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
  const body=node('tbody');
  for(const m of comparisonRows(hero,a)){
@@ -123,10 +126,12 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
   const thinAbility=ability&&m.n>0&&m.n<minimum;
   const context=ability&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
   label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
-  const you=node('td',m.value===null?'Missing':fmt(m.value)),peer=node('td',m.baseline===null?'Unavailable':fmt(m.baseline)),gap=node('td','','metric-gap');
+  const rare=ability&&[m.value,m.baseline].some(v=>v>0&&v<1);
+  const format=rare?rareRateFormat.format:fmt;
+  const you=node('td',m.value===null?'Missing':format(m.value)),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline)),gap=node('td','','metric-gap');
   if(m.difference===null)gap.append(node('span','—'));else{
-   gap.append(node('strong',(m.difference>0?'+':'')+fmt(m.difference)));
-   gap.append(node('small',m.percent===null?'Zero reference median':Math.abs(m.percent)<.5?'Near median':fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
+   gap.append(node('strong',(m.difference>0?'+':'')+format(m.difference)));
+   if(!thinAbility)gap.append(node('small',m.percent===null?'Zero reference median':Math.abs(m.percent)<.5?'Near median':fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
    if(m.effect!==null&&meaningfulMetric(m))gap.className+=' '+(m.effect>0?'metric-favourable':'metric-lower');
   }
   tr.append(label,you,peer,gap);body.append(tr);

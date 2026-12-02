@@ -21,6 +21,9 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        # A previous collector can publish new benchmarks while this run is queued.
+        with:
+          ref: main
       - name: Verify hero stat definitions
         run: node --test tests/peer-profile-rates.test.cjs
       - name: Collect public measurements
