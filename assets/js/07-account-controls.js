@@ -110,4 +110,3 @@ byId("file").onchange = async event => {
   } catch (error) { notice(error instanceof SyntaxError ? "This file contains invalid JSON." : error.message,true); }
   finally { busy = false; input.value = ""; byId("refresh").disabled = input.disabled = false; }
 };
-let christmas=true; // Christmas starts on; the switch can turn it off immediately.

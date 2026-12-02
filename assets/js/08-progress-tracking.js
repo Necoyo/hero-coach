@@ -1,6 +1,4 @@
 // Hero Coach application section: 08-progress-tracking.js
-function applyChristmas(){document.body?.classList.toggle('christmas',christmas);byId('christmasToggle').setAttribute('aria-checked',String(christmas));byId('christmasToggle').textContent="Toggle Christmas Mode";byId('christmasToggle').title="Christmas: "+(christmas?"on":"off");}
-byId('christmasToggle').onclick=()=>{christmas=!christmas;applyChristmas();};
 
 function metricCounterSnapshot(mode,key){
  const raw=career[mode]?.stats?.[key],entry=data[mode];

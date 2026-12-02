@@ -72,7 +72,7 @@ document.querySelector('.game-nav a[href="#connectionPanel"]')?.addEventListener
 });
 
 try{
- applyChristmas();
+ setStreetSeason(streetSeason);
  restore();
  // Keep the last selected friend account when reopening this browser.
  byId("battletag").value = displayTag().split("#")[0]; byId("tagNumber").value = displayTag().split("#")[1];
