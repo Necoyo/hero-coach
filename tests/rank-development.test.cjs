@@ -68,3 +68,47 @@ test('a rank change during reference loading schedules a fresh comparison immedi
   await run('loadReference()');
   assert.equal(run('calls'),2);
 });
+
+test('four independent strengths outrank two comparable strengths in the actual top three', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const heroes=['two','four','neutral','weak'].map(key=>({key,name:key,role:'support'}));
+    profile={competitive:{pc:{season:25,support:{division:'gold'}}}};
+    const metrics=Object.fromEntries(['healing','damage','assists','deaths','finals','elims'].map(k=>[k,{n:40,median:10,q25:6,q75:14}]));
+    const group={division:'gold',scope:'same-rank',metrics,n:40};
+    for(const h of heroes)referenceCache[referenceKey(h.key)]={version:2,state:'ready',at:Date.now(),own:{division:'gold',season:25},benchmark:{division:'gold'},current:group};
+    const stats={games_played:100,time_played:90000,games_won:50};combinedHero=()=>stats;
+    personalRates=h=>({healing:10,damage:10,deaths:10,assists:10,finals:10,elims:10,...({
+     four:{healing:14,damage:14,assists:14,deaths:6},two:{healing:16.125,deaths:3.875},weak:{healing:6,deaths:14}
+    }[h.key]||{})});
+    const items=heroes.map(hero=>({hero,stats}));
+    recommendationQueue=()=>[...items];adviceEvidence=()=>({level:'supported'});
+    scoreParts=i=>({total:50+performanceAssessment(i.hero).score,peerAdjustment:performanceAssessment(i.hero).score});
+    return {order:recommendations('support').map(i=>i.hero.key),counts:heroes.map(h=>performanceAssessment(h).areas.length)};
+  })()`);
+  assert.deepEqual([...result.counts],[2,4,0,0]);
+  assert.deepEqual([...result.order],['four','two','neutral']);
+});
+
+test('correlated counters share an area and low contribution prevents survival credit', () => {
+  const run=dashboard();
+  const areas=run(`strengthAreas(['finals','elims','utility:a','utility:b','deaths'].map(key=>({key,n:25,weight:.1,effect:.6,difference:3,baseline:9})),{survivalFactor:0,canPraiseSurvival:false})`);
+  assert.deepEqual([...areas],['Finishing','Hero utility']);
+});
+
+test('clear above-median damage and survival appear together on the card', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+   const row=(key,label,value,baseline,effect,weight)=>({key,label,value,baseline,effect,weight,n:35,difference:value-baseline});
+   const damage=row('damage','Hero damage',9405.9,7800,.7,.28),deaths=row('deaths','Deaths',5.6,7.5,.9,.32);
+   performanceAssessment=()=>({rows:[damage,deaths],strengths:[deaths,damage],weaknesses:[],state:'above'});
+   adviceEvidence=()=>({level:'supported'});personalOutcomeStrength=()=>null;
+   const hero={key:'symmetra',role:'damage'};
+   const clear=coachingReport(hero).strength;
+   damage.value=7850;damage.effect=.03;damage.difference=50;
+   return [clear,coachingReport(hero).strength];
+  })()`);
+  assert.equal(result[0].label,'Higher damage and fewer deaths');
+  assert.match(result[0].detail,/1,605.9 hero damage and 1.9 fewer deaths/);
+  assert.equal(result[1].label,'Fewer deaths, damage on track');
+});

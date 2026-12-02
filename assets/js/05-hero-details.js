@@ -198,7 +198,13 @@ function coachingReport(hero){
  const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
  const personal=personalOutcomeStrength(hero);
+ const deaths=a.rows.find(r=>r.key==='deaths');
+ const paired=context.canPraiseSurvival&&deaths?.effect>0&&meaningfulMetric(deaths)&&context.primary.effect>0&&meaningfulMetric(context.primary)&&(strong===deaths||strong===context.primary);
  const detail=m=>{
+  if(paired){
+   const output=context.primary;
+   return '+'+fmt(output.difference)+' '+metricName(output.key).toLowerCase()+' and '+fmt(-deaths.difference)+' fewer deaths per 10 min than peers'+(e.level==='limited'?' · tentative':'')+'.';
+  }
   let text=m.label+' per 10 min · '+fmt(m.value)+' vs '+fmt(m.baseline)+' for peers';
   if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs median '+fmt(context.primary.baseline)+' per 10 min';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs median '+fmt(mitigation.baseline)+' per 10 min';}
   return text+(e.level==='limited'?' · tentative':'');
@@ -212,7 +218,7 @@ function coachingReport(hero){
  }
  const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
  const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
- const strength=strong?signal(strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
+ const strength=strong?signal(paired?(hero.role==='support'?'Higher healing and fewer deaths':'Higher damage and fewer deaths'):strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
  const balancedFocus=a.state==='above'
   ?signal('Keep this up','Across the stats we can compare, you’re ahead of typical performance on this hero.'+(e.level==='limited'?' Treat this as tentative.':''))
   :a.state==='below'
@@ -243,6 +249,7 @@ function pickExplanation(item){
  if(a.state==='unavailable')box.append(node('p',a.reason));
  const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
  box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
+ if(a.areas?.length)box.append(node('p','Clear strengths: '+a.areas.join(', ')+'. Strengths across more areas carry extra weight. Finishing and hero utility each count once.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
