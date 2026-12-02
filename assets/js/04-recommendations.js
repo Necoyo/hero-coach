@@ -210,7 +210,7 @@ function rankControls(role) {
     select.append(option);
   }
   select.value = goalRanks[role];
-  select.onchange = () => {goalRanks[role] = select.value;persist();render();loadAllMeta();};
+  select.onchange = () => {goalRanks[role] = select.value;persist();render();loadAllMeta();queueReferences();};
   target.append(select);
   const settings=node("details","","goal-settings");
   const menu=node('div','','rank-menu');menu.append(target,node('small',(()=>{const b=benchmarkRank(profile,account.platform,role);return 'Comparison: '+(b.division==='champion'?'Champion':ranks[b.division])+(b.tier?' '+b.tier:'')+' · '+b.label+'. Reference averages cover the division, not a precise tier. Actual role rank is unchanged.';})()),node('small',metaDisclosure(role)));
@@ -333,7 +333,7 @@ function renderAdvice() {
       const option = node("option",label);option.value=key;override.append(option);
     }
     override.value = rankOverrides[role];
-    override.onchange = () => {rankOverrides[role]=override.value;persist();render();loadAllMeta();};
+    override.onchange = () => {rankOverrides[role]=override.value;persist();render();loadAllMeta();queueReferences();};
     const comparisonLabel = node("label", "Comparison rank");
     comparisonLabel.append(override);
     advanced.append(comparisonLabel,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));

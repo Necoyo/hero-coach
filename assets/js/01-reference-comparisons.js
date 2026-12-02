@@ -3,11 +3,14 @@
 const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUtility} = HeroCoachReference;
 
 // Reference data are account/platform/hero scoped; missing data never becomes a zero statistic.
-const referenceCache={},referenceBatch={},referencePending=new Set();
+const referenceCache={},referenceBatch={},referencePending=new Set(),referencePendingInputs=new Map();
 const referenceLabels={damage:'Hero damage',healing:'Healing',deaths:'Deaths',finals:'Final blows',elims:'Eliminations',assists:'Assists',mitigation:'Mitigation'};
 function mergeRankSummary(previous,incoming,platform){
- const merged={...(previous||{}),...(incoming||{}),_fetchedAt:Date.now()},oldComp=previous?.competitive||{},newComp=incoming?.competitive||{},oldBucket=oldComp?.[platform]||{},newBucket=newComp?.[platform]||{},oldRanks=competitiveRankSet(previous,platform),newRanks=competitiveRankSet(incoming,platform),bucket={...oldBucket,...newBucket};
- for(const role of ['tank','damage','support','open']){const rank=newRanks.roles[role]||oldRanks.roles[role];if(rank)bucket[role]=rank;}
+ const merged={...(previous||{}),...(incoming||{}),_fetchedAt:Date.now()},oldComp=previous?.competitive||{},newComp=incoming?.competitive||{},oldBucket=oldComp?.[platform]||{},newBucket=newComp?.[platform]||{},oldRanks=competitiveRankSet(previous,platform),newRanks=competitiveRankSet(incoming,platform),sameSeason=oldRanks.season===null||newRanks.season===null||oldRanks.season===newRanks.season,bucket={...(sameSeason?oldBucket:{}),...newBucket};
+ // Public profile providers can refresh at different times around a season change.
+ if(Number.isInteger(oldRanks.season)&&Number.isInteger(newRanks.season)&&oldRanks.season>newRanks.season)return previous;
+ delete bucket.roles;delete bucket.ranks;delete merged.ratings;
+ for(const role of ['tank','damage','support','open']){const rank=newRanks.roles[role]||(sameSeason&&oldRanks.roles[role]);if(rank)bucket[role]=rank;}
  if(!Number.isInteger(bucket.season))bucket.season=newRanks.season??oldRanks.season;
  merged.competitive={...oldComp,...newComp,[platform]:bucket};return merged;
 }
@@ -248,7 +251,7 @@ async function collect(tag,platform,heroes,progress,subject=null){
  remember(tag);
  const src=subject?{body:{summary:subject.summary},at:Date.now()}:await getProfile(tag,platform);
 
- const order=['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion'];
+ const goals=Object.fromEntries(['support','damage','tank'].map(role=>[role,developmentDivision(role,src.body.summary,platform)]));
  const ownRows=heroes.map(hero=>({hero,own:subject?(subject.rows[hero.key]||{reject:'No personal hero sample'}):extract(src.body,tag.replace(/#(\d+)$/,'-$1'),platform,hero.key,hero.role,src.at)}));
  function batch(p,partial=false){
   const result={state:'ready',partial,at:Date.now(),heroes:{}};
@@ -256,7 +259,7 @@ async function collect(tag,platform,heroes,progress,subject=null){
   for(const {hero,own}of ownRows){
    if(own.reject){result.heroes[hero.key]={state:'unavailable',message:own.reject};continue;}
    const benchmark=benchmarkRank(src.body.summary,platform,hero.role);
-   const target=order[Math.min(order.indexOf(benchmark.division)+1,order.length-1)];
+   const target=goals[hero.role];
    const candidates=byHero.get(hero.key)||[];
    const group=division=>{
     if(p.version!==3)return summarize(candidates,own,division);
@@ -284,9 +287,11 @@ function referenceSubject(){
 async function loadReference(){
  if(typeof location==='undefined')return;
  const tag=account.player,platform=account.platform,key=[tag.toLowerCase(),platform].join('|'),old=referenceBatch[key];
- if(referencePending.has(key)||(old?.at&&Date.now()-old.at<(old.state==='error'?5:15)*60000))return;
+ const signature=JSON.stringify([competitiveRankSet(profile,platform),['support','damage','tank'].map(role=>developmentDivision(role)),catalog.map(h=>h.key).filter(k=>Object.values(data).some(d=>d.stats?.heroes?.[k]?.time_played>0))]);
+ if(referencePending.has(key)){referencePendingInputs.set(key,signature);return;}
+ if(old?.signature===signature&&old.at&&Date.now()-old.at<(old.state==='error'?5:15)*60000)return;
  referencePending.add(key);
- const update=batch=>{referenceBatch[key]=batch;
+ const update=batch=>{referenceBatch[key]={...batch,signature};
   if(batch.state==='ready')for(const [hero,r]of Object.entries(batch.heroes||{}))referenceCache[key+'|'+hero]=r;
   if([account.player.toLowerCase(),account.platform].join('|')!==key)return;
   if(batch.state==='ready'||batch.state==='error')render();else if(selectedHero){const hero=catalog.find(h=>h.key===selectedHero),panel=byId('referencePanel');if(hero&&panel)panel.replaceWith(renderReferences(hero));}
@@ -294,7 +299,11 @@ async function loadReference(){
  update({state:'loading',checked:0,discovered:0,message:"Checking your role ranks"});
  try{update(await browserReferences.collect(tag,platform,catalog,update,referenceSubject()));}
  catch(e){update({state:'error',message:e.message,at:Date.now()});}
- finally{referencePending.delete(key);}
+ finally{
+  referencePending.delete(key);
+  const next=referencePendingInputs.get(key);referencePendingInputs.delete(key);
+  if(next&&next!==signature&&key===[account.player.toLowerCase(),account.platform].join('|'))queueReferences();
+ }
 }
 
 function queueReferences(){void loadReference();}

@@ -14,7 +14,14 @@ function roleRankLabel(role) {
 const usableMeta=entry=>entry && Date.now()-entry.at<=72*3600000 ? entry : null;
 const metaEntry = (role = selectedRole) => usableMeta(metaCache[metaKey("competitive",roleRank(role))]);
 const metaFor = (hero,role = selectedRole) => metaEntry(role)?.rows.find(row => row.hero === hero);
-const goalFor = role => {if(goalRanks[role]!=="auto")return goalRanks[role];const order=Object.keys(ranks).filter(k=>k!=='all'),rank=roleRank(role);return rank==='all'?'master':order[Math.min(order.indexOf(rank)+1,order.length-1)];};
+function developmentDivision(role,summary=profile,platform=account.platform){
+ if(goalRanks[role]!=="auto")return goalRanks[role];
+ const known=rankOverrides[role]!=="auto"?rankOverrides[role]:competitiveRankSet(summary,platform).roles[role]?.division;
+ const index=rankOrder.indexOf(known);
+ return index<0?'master':rankOrder[Math.min(index+1,rankOrder.length-1)];
+}
+// The meta endpoint combines Grandmaster and Champion, but peer profiles distinguish them.
+const goalFor = role => {const target=developmentDivision(role);return target==='champion'?'grandmaster':target;};
 const targetFor = hero => {
   const role = catalog.find(item => item.key === hero)?.role || selectedRole;
   return usableMeta(metaCache[metaKey("competitive",goalFor(role))])?.rows.find(row => row.hero === hero);
@@ -109,6 +116,7 @@ function adaptEU(payload){
   if(typeof payload?.name!=='string'||(!payload.quickPlayStats&&!payload.competitiveStats))throw new Error("OWAPI.EU did not return a recognised full profile.");
   if(payload.name.toLowerCase()!==account.player.replace(/-\d+$/,'').toLowerCase())throw new Error("The returned profile name does not match the selected player.");
   const bundle={modes:{},career:{},profile:{username:payload.name,avatar:payload.icon,competitive:{[account.platform]:{}},_fetchedAt:Date.now(),_provider:'OWAPI.EU'}};
+  if(Number.isInteger(payload.competitiveStats?.season))bundle.profile.competitive[account.platform].season=payload.competitiveStats.season;
   for(const rating of Array.isArray(payload.ratings)?payload.ratings:[]){
     const role=rankRoleKey(rating.role),rank=normalizeRankRecord({division:rating.group,tier:rating.tier,rank_icon:rating.rankIcon});
     if(!['support','damage','tank','open'].includes(role)||!rank)continue;

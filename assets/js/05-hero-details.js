@@ -39,12 +39,7 @@ function renderRoster() {
   }
   detail.append(summary);
   detail.append(renderReferences(hero));
-  const development=node('div');
-  const deaths=heroMetrics(hero).find(m=>m.key==='deaths_avg_per_10_min')?.value;
-  if(Number.isFinite(deaths))development.append(node('p',"Your current survival: "+fmt(deaths)+" deaths per 10 minutes ("+fmt(deaths/10)+" per minute). This is your career average, not a rank standard."));
-  development.append(node('p',"For "+ranks[goalFor(hero.role)]+", no reliable public standard for your hero is available for accuracy, deaths, damage or healing. A required improvement in percentages or deaths per minute therefore cannot be calculated here. More damage or healing alone does not prove better impact."));
-  development.append(node('p',"You can compare your hero win rate with the same hero in the loaded rank win-rate data. Career stats and meta may cover different periods and modes. During practice, review avoidable deaths while maintaining your role contribution; replay footage and relevant match data are needed to understand why."));
-  detail.append(infoPopover("Development towards "+ranks[goalFor(hero.role)],development));
+  detail.append(developmentPanel(hero));
   const report=contribution(hero), panel=node('div','','contribution');
   panel.append(node('h4',report.title),infoPopover("Assessment criteria",node('p',report.text)));
   const evidenceList=evidence(hero.key);
@@ -83,6 +78,24 @@ function renderRoster() {
   detail.append(comparison);
   detail.append(infoPopover("About the measurements",node('p',"Each scored stat must cover at least half the hero’s reported playtime across modes. Ability stats count once at least 10 players and at least half the matched group report them. A missing measurement stays unknown.")));
 }
+function developmentPanel(hero){
+ const division=developmentDivision(hero.role),rank=division==='champion'?'Champion':division==='grandmaster'?'Grandmaster':ranks[division];
+ const box=node('div'),reference=referenceResult(hero.key),group=reference?.target;
+ const ownRank=competitiveRankSet(profile,account.platform);
+ const seasonFits=!Number.isInteger(ownRank.season)||reference?.own?.season===ownRank.season;
+ const own=personalRates(hero);
+ const keys=hero.role==='support'?['healing','deaths','damage','assists','finals']:hero.role==='tank'?['mitigation','deaths','damage','finals']:['damage','deaths','finals','elims'];
+ const rows=keys.filter(key=>seasonFits&&group?.division===division&&group.metrics?.[key]?.n>=5&&Number.isFinite(group.metrics[key].median)&&Number.isFinite(own[key]));
+ if(rows.length){
+  const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table'),head=node('thead'),header=node('tr'),body=node('tbody');
+  table.append(node('caption',hero.name+' · per 10 minutes'));
+  for(const label of ['Metric','You',rank+' median','Players']){const th=node('th',label);th.setAttribute('scope','col');header.append(th);}
+  head.append(header);table.append(head);
+  for(const key of rows){const row=node('tr'),th=node('th',metricName(key,hero));th.setAttribute('scope','row');row.append(th,node('td',fmt(own[key])),node('td',fmt(group.metrics[key].median)),node('td',fmt(group.metrics[key].n)));body.append(row);}
+  table.append(body);wrap.append(table);box.append(wrap,node('p','Use these typical values as practice benchmarks. No single stat determines promotion.'));
+ }else box.append(node('p','No matching '+rank+' benchmark yet. Each row needs your own measurement and at least five players on the same hero in that division.'));
+ return infoPopover('Development towards '+rank,box);
+}
 function meaningfulMetric(m){
  const floor=m?.key==='deaths'?.5:m?.key?.startsWith('utility:')?.1:.5;
  return Number.isFinite(m?.difference)&&Math.abs(m.difference)>=Math.max(floor,Math.abs(m.baseline)*.05)&&Math.abs(m.effect)>=.25;
@@ -101,7 +114,7 @@ function contributionContext(hero,rows){
  return {credit:survivalFactor>0,survivalFactor,canPraiseSurvival:credit&&!otherWeakness,effect,primary,otherWeakness,outputs:output};
 }
 function comparisonRows(hero,a=performanceAssessment(hero)){
- const orders={support:['healing','damage','deaths','assists','finals'],tank:['damage','mitigation','deaths','finals'],damage:['damage','finals','deaths','elims']};
+ const orders={support:['healing','damage','deaths','assists','finals','elims'],tank:['damage','mitigation','deaths','finals','elims'],damage:['damage','finals','deaths','elims']};
  const own=personalRates(hero);
  const utilities=[...new Set([...Object.keys(own),...Object.keys(a.group?.metrics||{})].filter(k=>k.startsWith('utility:')))];
  return [...orders[hero.role],...utilities].map(key=>{
