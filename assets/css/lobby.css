@@ -146,40 +146,6 @@ header:before, .christmas header:before {
   .pick.is-first:hover>img { transform: none !important; }
 }
 
-/* The role lineup doubles as a compact index to the three main cards. */
-.role-lineup {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 5px;
-  margin: 0 0 10px;
-}
-.role-lineup .lineup-slot {
-  position: relative; isolation: isolate; display: flex; align-items: flex-end;
-  min-height: 67px; padding: 5px 7px; overflow: hidden;
-  color: #fff; text-decoration: none; line-height: 1.15;
-  border: 1px solid color-mix(in srgb,var(--role) 36%,var(--lobby-surface));
-  border-radius: 4px;
-  background: linear-gradient(115deg,var(--lobby-ink),color-mix(in srgb,var(--role) 28%,var(--lobby-surface)));
-}
-.lineup-slot img {
-  position: absolute; z-index: -2; right: 0; top: -4px; height: 85px; width: 78%;
-  object-fit: contain; object-position: right top;
-}
-.lineup-slot::after {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(0deg,#081422 1%,#081422ed 17%,#08142238 57%,transparent 80%);
-}
-.lineup-position {
-  position: absolute; top: 4px; left: 5px; padding: 2px 5px;
-  line-height: 1.1; font-size: 12px; font-weight: 750;
-  background: var(--lobby-ink); color: var(--role); border-radius: 2px;
-}
-.lineup-name {font-size: 13px; font-weight: 700; overflow-wrap: anywhere;}
-.lineup-slot.evidence-unassessed img {filter: grayscale(1);}
-.lineup-slot.evidence-limited img {filter: saturate(.55);}
-.role-lineup .lineup-slot:is(:hover,:focus-visible) {border-color: var(--role); box-shadow: inset 0 -3px var(--role);}
-.role-lineup .lineup-slot:focus-visible, .pick:focus-visible {outline: 2px solid var(--lobby-accent); outline-offset: 2px;}
-.pick:target {scroll-margin-top: 12px; box-shadow: 0 0 0 2px var(--role);}
 @media (max-width:480px) {
   .header-top.row.spread {display:flex; align-items:center; flex-wrap: nowrap; gap: 6px; min-height: 43px;}
   .header-top .menu-brand {flex: 0 1 auto; min-width: 0;}
@@ -198,84 +164,13 @@ header:before, .christmas header:before {
   #accountForm .tag-input {min-width:0;}
   .header-status {margin-top:8px;}
   .role-header {margin-bottom:5px;}
-  .role-lineup {gap:4px;}
+
 }
 @media (max-width:359px) {
   .header-top.row.spread {flex-wrap:wrap;}
   .profile-presets {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 
-/* Lobby marquee: the current account's three featured heroes share the stage. */
-body {
-  --stage-scene:var(--lobby-night);
-  --stage-base:#10162c;
-  --stage-rail:#ef984c;
-  --stage-flare:#6688ff;
-}
-body.christmas {
-  --stage-scene:var(--lobby-winter);
-  --stage-base:#092631;
-  --stage-rail:#f1d29a;
-  --stage-flare:#72d9c8;
-}
-header:before, .christmas header:before {
-  inset:48px 0 0; border-radius:0 0 8px 8px;
-  background:linear-gradient(115deg,color-mix(in srgb,var(--stage-base) 96%,transparent),color-mix(in srgb,var(--stage-base) 84%,transparent));
-}
-.lobby-heading {
-  position:relative; isolation:isolate; display:grid;
-  grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
-  gap:12px 24px; align-items:center;
-  padding:22px clamp(16px,2.1vw,32px) 20px; margin:0;
-  border-bottom:1px solid color-mix(in srgb,var(--stage-rail) 48%,transparent);
-  background:linear-gradient(102deg,#081223ed 0%,#101a32b3 45%,transparent 100%),
-    var(--stage-scene) center 46% / cover;
-}
-.christmas .lobby-heading {
-  background:linear-gradient(102deg,#071d24ed 0%,#10303ca8 46%,transparent 100%),var(--stage-scene) center 52% / cover;
-}
-.lobby-heading:before {
-  content:''; pointer-events:none; position:absolute; inset:0; z-index:-1;
-  background:linear-gradient(116deg,transparent 41%,#ffffff0d 41.1%,transparent 41.4%),
-    radial-gradient(ellipse at 60% 0%,color-mix(in srgb,var(--stage-flare) 27%,transparent),transparent 58%);
-}
-.lobby-heading>div:first-child,.lobby-heading .header-body {position:relative;z-index:1;grid-column:1;}
-.lobby-heading .lobby-title {font-size:clamp(54px,6.6vw,102px); line-height:.86; letter-spacing:-.025em;}
-.lobby-heading .edition {margin:9px 0 0; font-size:9px;}
-.lobby-heading .header-body {display:block; min-width:0;}
-.lobby-heading .player-title-row {align-items:center;gap:6px 12px;}
-.lobby-heading .profile-presets {flex-wrap:wrap;}
-.lobby-heading #playerContext {margin:4px 0 0;}
-.lobby-heading .overview-stats:not(:empty) {display:flex;justify-content:flex-start;gap:19px;margin:10px 0 0;}
-.lobby-heading .overview-stats>div {display:flex;align-items:baseline;gap:5px;border:0;padding:0;}
-.lobby-heading .overview-stats strong {font-size:19px;}
-header .account-settings, header .header-status, header .freshness-disclosure {margin-left:clamp(12px,2.1vw,32px); margin-right:clamp(12px,2.1vw,32px);}
-#headerLineup:not([hidden]) {
-  position:absolute;inset:0 0 0 auto;width:47%;display:flex;align-items:stretch;
-  overflow:hidden; padding-left:2%; gap:2px;
-}
-.cast-portrait {
-  position:relative;isolation:isolate;flex:1;min-width:0; overflow:hidden;
-  color:#fff; text-decoration:none; transform:skewX(-11deg); transform-origin:bottom;
-  border-left:1px solid color-mix(in srgb,var(--cast) 68%,transparent);
-  background:linear-gradient(0deg,#071222 0%,transparent 75%),radial-gradient(ellipse at 65% 35%,var(--cast),transparent 83%),var(--stage-base);
-}
-.cast-support {--cast:#539e92;} .cast-damage {--cast:#b96149;} .cast-tank {--cast:#597fbf;}
-.christmas .cast-portrait {background:linear-gradient(155deg,#d9ffff40,transparent 32%),linear-gradient(0deg,#0b2532 2%,transparent 58%),radial-gradient(ellipse at 65% 25%,var(--cast),transparent 84%),#21545a;}
-.cast-portrait:after {
-  content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(0deg,#08131ff7, #091323ad 14%,transparent 46%),linear-gradient(126deg,transparent 74%,#f7ffff12 74% 77%,transparent 77.3%);
-}
-.cast-portrait img {
-  position:absolute;inset:0 auto 0 50%; width:116%; max-width:none; height:100%;
-  object-fit:cover; object-position:50% 19%; transform:translateX(-50%) skewX(11deg);
-  transition:transform .3s ease;
-}
-.cast-caption {position:absolute;z-index:1;left:8%;bottom:9px;right:4%;transform:skewX(11deg); text-shadow:0 2px 6px #000;}
-.cast-caption small {display:block;color:#e0e9fa;font:700 9px/1.2 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:1px;}
-.cast-caption strong {display:block;color:white;font:italic 800 clamp(19px,2.4vw,36px)/1.12 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase;overflow-wrap:anywhere;}
-.cast-portrait:is(:hover,:focus-visible) img {transform:translateX(-50%) skewX(11deg) scale(1.05);}
-.cast-portrait:focus-visible {outline:3px solid white;outline-offset:-4px;z-index:2;}
 /* A large illuminated role crest and high-contrast name make the main card a poster. */
 #recommendations .pick.is-first {
   --poster:#6a8ee0;
@@ -297,47 +192,94 @@ header .account-settings, header .header-status, header .freshness-disclosure {m
 #recommendations .pick.is-first .pick-name {font-size:clamp(32px,3vw,49px);font-style:italic;letter-spacing:-.025em;}
 #recommendations .pick-kicker {background:var(--role);color:#10202a;border:0;border-radius:1px;letter-spacing:1.3px;font-weight:800;}
 .recommendations>div:first-child h2 {font-size:clamp(30px,3vw,46px);line-height:1;font-style:italic;}
-@media (max-width:800px) {
-  .lobby-heading {grid-template-columns:1fr;gap:12px;padding:14px;}
-  #headerLineup:not([hidden]) {height:95px;width:47%;}
-  .lobby-heading>div:first-child {width:54%;min-height:77px;align-content:center;}
-  .lobby-heading .lobby-title {font-size:clamp(32px,6.8vw,52px);}
-  .lobby-heading .header-body {grid-column:1/-1;}
-  .lobby-heading .overview-stats:not(:empty) {display:none;}
-  .cast-caption {bottom:4px;left:5px;}
-  .cast-caption small {font-size:8px;letter-spacing:.25px;}
-  .cast-caption strong {font-size:clamp(11px,2.3vw,17px);}
-  .cast-portrait img {height:95%;width:145%;}
-}
-@media (max-width:480px) {
-  header .account-settings,header .header-status,header .freshness-disclosure {margin-inline:8px;}
-  .lobby-heading {padding:10px 8px;gap:7px;}
-  .lobby-heading .edition {font-size:7px;letter-spacing:1px;}
-  #headerLineup:not([hidden]) {width:46%;height:83px;}
-  .cast-caption small {display:none;}
-  #recommendations .pick.is-first .pick-name {font-size:33px;}
-}
-@media (prefers-reduced-motion:reduce) {.cast-portrait img {transition:none;}}
 
-.recommendations>.row:first-child {gap:14px;}
-.recommendations>.row:first-child:after {
-  content:'';flex:1;order:1;height:1px;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--stage-rail) 68%,transparent),transparent);
+body {
+  --stage-base:#101829; --stage-rail:#ffab59; --scene-tint:#343d70;
+  --panorama:url('../images/gibraltar-desktop.jpg'); --lobby-ink:var(--stage-base);
 }
-.recommendations>.row:first-child .jump-link {order:2;}
-.christmas #headerLineup:not([hidden]):after {
-  content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,#d9ffff55,transparent 4px),linear-gradient(120deg,transparent 73%,#d1fff911 73.3%,transparent 74%);
+body.christmas {
+  --stage-base:#102429; --stage-rail:#ffd18a; --scene-tint:#123b38;
+  --panorama:url('../images/kings-row-desktop.jpg'); --lobby-ink:var(--stage-base);
 }
-@media (min-width:801px) {
-  .cast-portrait:last-child .cast-caption {right:10%;}
+body:not(.christmas):before,body.christmas:before {
+  inset:0; transform:none; animation:none;
+  background:radial-gradient(ellipse at 87% 14%,color-mix(in srgb,var(--scene-tint) 75%,var(--stage-base)),transparent 62%),linear-gradient(142deg,var(--stage-base),#090f1c);
 }
-@media (max-width:480px) {
-  .lobby-heading>div:first-child {width:39%;min-height:84px;}
-  .lobby-heading .lobby-title {white-space:normal;font-size:clamp(29px,8.5vw,39px);line-height:.83;}
-  .lobby-heading .lobby-title span {display:block;}
-  .lobby-heading .edition {margin-top:5px;font-size:7px;line-height:1.15;}
-  #headerLineup:not([hidden]) {width:59%;height:93px;}
-  .cast-caption {left:4px;right:2px;bottom:5px;}
-  .cast-caption strong {font-size:clamp(10px,2.7vw,13px);line-height:1.12;overflow-wrap:normal;}
+body:after,body:not(.christmas):after,.christmas:after {display:none;}
+header {padding-bottom:10px;}
+header:before,.christmas header:before {
+  inset:48px 0 0;background:var(--stage-base);border:1px solid #bed3ea24;border-radius:4px 4px 8px 8px;
+}
+header .lobby-heading {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:flex-start;
+  justify-content:center; gap:15px; min-height:clamp(210px,19.5vw,306px); margin:0;
+  padding:22px clamp(16px,2.7vw,41px); overflow:hidden;
+  border-bottom:2px solid color-mix(in srgb,var(--stage-rail) 66%,transparent);
+  background:linear-gradient(90deg,#08101bc7,transparent 58%),var(--panorama) center 52% / cover no-repeat;
+}
+.lobby-heading .scene-title,.lobby-heading .header-body {position:relative;z-index:1;flex:0 1 auto;min-width:0;}
+.lobby-heading .lobby-title {font-size:clamp(54px,6.6vw,99px);line-height:.91;letter-spacing:-.02em;}
+.lobby-heading .edition {color:var(--stage-rail);margin:7px 0 0;letter-spacing:1.9px;}
+.lobby-heading .header-body {display:block;text-shadow:0 2px 6px #030817;}
+.lobby-heading .player-title-row h1 {font-size:clamp(24px,2.4vw,36px);line-height:1;}
+.lobby-heading #playerContext {margin:3px 0 0;color:#d4deed;}
+.lobby-heading .overview-stats:not(:empty) {display:flex;justify-content:flex-start;gap:15px;margin-top:8px;}
+.lobby-heading .overview-stats>div {display:flex;align-items:baseline;gap:4px;border:0;padding:0;}
+.lobby-heading .overview-stats strong {font-size:18px;}
+.profile-bar {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 15px;padding:12px 14px 0;}
+.profile-bar .account-settings {margin:0;}
+.profile-bar .profile-presets {flex-wrap:wrap;gap:4px;}
+header .header-status,header .freshness-disclosure {margin-inline:14px;}
+header .header-status {margin-top:7px;}
+.scene-motion {position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.scene-motion .snowfall {position:absolute;inset:0;mask-image:none;}
+.scene-motion .snowfall i {animation-name:panorama-snow;}
+@keyframes panorama-snow {
+  0% {transform:translate(0,-8px);opacity:0;} 14%,80% {opacity:.85;}
+  100% {transform:translate(-50px,340px);opacity:0;}
+}
+.dropship {
+  position:absolute;left:45%;top:33%;width:30px;height:12px;background:#1a2033;
+  clip-path:polygon(0 42%,21% 47%,10% 12%,24% 14%,49% 45%,72% 45%,92% 61%,100% 72%,65% 70%,38% 94%,24% 91%,35% 64%,5% 61%);
+  animation:gantry-flyby 32s linear infinite;
+}
+.christmas .dropship {display:none;}
+@keyframes gantry-flyby {
+  0%,38% {opacity:0;transform:translate(0,0) scale(.5);}
+  44% {opacity:1;} 80% {opacity:1;}
+  86%,100% {opacity:0;transform:translate(22vw,-26px) scale(.85);}
+}
+#recommendations .pick:not(.is-first) {
+  display:flex;align-items:center;gap:11px;min-height:0;padding:10px 31px 10px 10px;
+}
+#recommendations .pick:not(.is-first)>img {width:52px;height:62px;object-fit:cover;margin:0;}
+#recommendations .pick:not(.is-first)>div {min-width:0;flex:1;}
+#recommendations .pick:not(.is-first) .pick-name {font-size:23px;margin:0;line-height:1.05;}
+.runner-strength {display:block;font-size:13px;font-weight:600;line-height:1.35;color:#e3edf6;margin:4px 0;}
+#recommendations .pick:not(.is-first) .pick-footer {margin:4px 0 0;padding:4px 0 0;flex-wrap:wrap;gap:3px 8px;}
+#recommendations .flex-choice {margin-top:18px;}
+@media (max-width:800px) {
+  .profile-bar {align-items:stretch;}
+  .profile-bar .profile-presets,.profile-bar .account-settings {width:100%;}
+  header .lobby-heading {min-height:205px;}
+}
+@media (max-width:600px) {
+  body {--panorama:url('../images/gibraltar-mobile.jpg');}
+  body.christmas {--panorama:url('../images/kings-row-mobile.jpg');}
+  header .lobby-heading {
+    min-height:175px; padding:16px 12px;gap:13px;
+    background:linear-gradient(90deg,#08101be0,#08101b69 51%,transparent 86%),var(--panorama) center 50% / cover no-repeat;
+  }
+  .lobby-heading .lobby-title {font-size:clamp(38px,9vw,54px);}
+  .lobby-heading .edition {font-size:8px;letter-spacing:1px;}
+  .lobby-heading .overview-stats:not(:empty) {display:none;}
+  .profile-bar {padding:8px 8px 0;}
+  header .header-status,header .freshness-disclosure {margin-inline:8px;}
+  #recommendations .pick.is-first {grid-template-rows:92px auto;}
+  #recommendations .pick.is-first>img {height:140px;}
+  #recommendations .pick.is-first .pick-name {font-size:30px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .scene-motion .snowfall {display:none;}
+  .dropship {animation:none;opacity:.8;}
 }

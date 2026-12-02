@@ -264,20 +264,12 @@ function renderAdvice() {
     if (metaErrors[metaKey("competitive",roleRank(role))]) context.append(node("small","Population stats refresh failed; saved stats remain visible."));
     roleHeader.append(intro);
     card.append(roleHeader);
-    const lineup=node('nav','','role-lineup');
-    lineup.setAttribute('aria-label',label+' main recommendations');
-    if(picks.length)card.append(lineup);
     for (const [index,item] of picks.entries()) {
       const {hero,stats,meta:heroMeta,target,fit} = item;
       const row = node("div","","pick" + (index === 0 ? " is-first" : ""));
       const confidence=adviceEvidence(hero);row.className+=" evidence-"+confidence.level;
       row.id='pick-'+role+'-'+hero.key;
       row.tabIndex=-1;
-      const link=node('a','','lineup-slot evidence-'+confidence.level);
-      link.href='#'+row.id;
-      link.setAttribute('aria-label','Pick '+(index+1)+': '+hero.name+'. '+confidence.label+'. Jump to advice.');
-      link.append(node('span',String(index+1),'lineup-position'),portrait(hero),node('span',hero.name,'lineup-name'));
-      lineup.append(link);
       row.setAttribute("role","group");
       row.setAttribute("aria-label",hero.name);
       const inspect = () => {
@@ -295,7 +287,8 @@ function renderAdvice() {
       row.append(portrait(hero));
       const info = node("div");
       const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
-      const own=coachingSignals(hero),badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
+      const own=index===0?coachingSignals(hero):node('span',coachingReport(hero).strength.label,'runner-strength');
+      const badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
       info.append(own,footer);
@@ -353,5 +346,5 @@ function renderAdvice() {
     return card;
   }));
   byId("recommendations").scrollLeft = recommendationScroll;
-  renderHeaderLineup();
+
 }

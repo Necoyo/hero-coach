@@ -273,24 +273,6 @@ function infoPopover(label,content){
 
   return info;
 }
-function renderHeaderLineup(){
- const stage=byId('headerLineup');
- const featured=Object.entries({support:'Support',damage:'DPS',tank:'Tank'}).map(([role,label])=>({role,label,pick:recommendations(role)[0]})).filter(slot=>slot.pick);
- const signature=JSON.stringify(featured.map(({role,pick})=>[role,pick.hero.key,pick.hero.name,pick.hero.portrait,pick.provisional]));
- if(stage.dataset.lineup===signature)return;
- stage.dataset.lineup=signature;
- stage.hidden=!featured.length;
- stage.replaceChildren(...featured.map(({role,label,pick})=>{
-  const hero=pick.hero,link=node('a','','cast-portrait cast-'+role);
-  link.href='#pick-'+role+'-'+hero.key;
-  link.setAttribute('aria-label',(pick.provisional?'Provisional ':'')+label+' pick: '+hero.name+'. View advice.');
-  link.onclick=()=>document.querySelector('[data-pick-role="'+role+'"]')?.click();
-  const img=portrait(hero);img.loading='eager';
-  const caption=node('span','','cast-caption');
-  caption.append(node('small',(pick.provisional?'Provisional · ':'')+label),node('strong',hero.name));
-  link.append(img,caption);return link;
- }));
-}
 function render() {
 
   const parts = displayTag().split("#");
