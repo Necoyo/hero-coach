@@ -185,7 +185,7 @@ function syncControls() {
   byId("preset5").setAttribute("aria-pressed",String(account.player.toLowerCase()==="teilya-2311"));byId("preset5").disabled=busy;
   byId("preset4").setAttribute("aria-pressed",String(account.player.toLowerCase()==="rheonry-2804"));byId("preset4").disabled=busy;
   byId("personalToggle").setAttribute("aria-checked",String(personal));
-  byId("personalToggle").textContent = "Toggle Less Aim Mode";
+  byId("personalToggle").textContent = "Less Aim";
   byId("personalToggle").title = "Less aim: "+(personal?"on":"off")+" · preference, not a conclusion drawn from your accuracy";
   for (const button of document.querySelectorAll("[data-role]")) button.setAttribute("aria-pressed",String(button.dataset.role === selectedRole));
   byId("modeExplanation").textContent = personal ? "Your results + role win-rate data · preference for heroes that rely less on precision." : "The loaded player's results + role win-rate data.";
@@ -283,10 +283,16 @@ function renderAdvice() {
       dismiss.setAttribute('aria-label',"Ignore "+hero.name);dismiss.title="Not for me · ignore";
       dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('.'+role+' .pick-name')?.focus();};
       row.append(dismiss);
-      if(index===0)row.append(node('span',confidence.label==='Personal signal only'?'CAREER RECORD':confidence.level==='unassessed'?'EARLY PICK':confidence.level==='limited'?'TENTATIVE MAIN':'TOP MAIN','pick-kicker'));
-      row.append(portrait(hero));
-      const info = node("div");
-      const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);info.append(inspectButton);
+      const info=node("div","","pick-info");
+      const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');
+      inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);
+      if(index===0){
+        const heading=node('div','','main-pick-heading'),name=node('div','','main-pick-title');
+        name.append(node('small',confidence.label==='Personal signal only'?'Career record':confidence.level==='unassessed'?'Early pick':confidence.level==='limited'?'Tentative main':'Top main','main-pick-label'),inspectButton);
+        heading.append(portrait(hero),name);row.append(heading);
+      }else{
+        row.append(portrait(hero));info.append(inspectButton);
+      }
       const own=index===0?coachingSignals(hero):node('span',coachingReport(hero).strength.label,'runner-strength');
       const badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;

@@ -61,38 +61,6 @@ header:before, .christmas header:before {
 .rank-override p, .rank-override a { font-size: 12px; }
 .advice-role-switch { display: none; }
 
-/* An art band in normal flow leaves room for longer advice in any language. */
-.pick.is-first, .christmas .pick.is-first {
-  display: grid;
-  grid-template-rows: 132px auto;
-  height: auto;
-  min-height: 0;
-  margin-top: 0;
-  border-radius: 6px;
-  border-color: color-mix(in srgb,var(--role) 43%,var(--lobby-ink));
-  border-top: 2px solid var(--role);
-  background: linear-gradient(118deg,transparent 46%,#d1e5ff16 46% 46.35%,transparent 46.5% 62%,#d7eaff0b 62% 71%,transparent 71%),
-    radial-gradient(ellipse at 73% 10%,color-mix(in srgb,var(--role) 39%,var(--lobby-surface)), transparent 62%),
-    linear-gradient(120deg,var(--lobby-surface),var(--lobby-ink));
-}
-.christmas .pick.is-first {
-  border-top-color: #cef2ec;
-  background: linear-gradient(133deg,transparent 29%,#b5ffdf0c 30% 35%,transparent 36% 41%,#e0fffd24 41.3%,transparent 41.8%),
-    radial-gradient(ellipse at 72% 5%,color-mix(in srgb,var(--role) 28%,#598082),transparent 62%),
-    linear-gradient(115deg,#183d49,var(--lobby-ink));
-}
-.pick.is-first:before { top: 29px; left: 13px; font-size: 90px; color: #e6f4ff11; }
-.pick.is-first>img { top: 1px; right: 3%; height: 190px; width: 190px; max-width: 62%; object-position: center top; }
-.pick.is-first:after, .christmas .pick.is-first:after {
-  background: linear-gradient(to bottom,transparent 60px,color-mix(in srgb,var(--lobby-ink) 20%,transparent) 96px,var(--lobby-ink) 169px);
-}
-.pick.is-first>div {
-  position: relative; grid-row: 2; inset: auto; align-self: stretch;
-  padding: 0 15px 14px;
-}
-.pick.is-first .pick-name { font-size: clamp(29px, 2.45vw, 37px); margin: 0; line-height: 1.08; }
-.pick .pick-name:hover, .flex-choice .pick-name:hover { color: var(--lobby-accent); }
-.pick-kicker { padding: 5px 7px; top: 12px; left: 12px; }
 .pick:not(.is-first), .christmas .pick:not(.is-first) {
   min-height: 0;
   background: linear-gradient(105deg,color-mix(in srgb,var(--role) 9%,var(--lobby-surface)),color-mix(in srgb,var(--lobby-ink) 95%,transparent) 67%);
@@ -170,28 +138,6 @@ header:before, .christmas header:before {
   .header-top.row.spread {flex-wrap:wrap;}
   .profile-presets {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
-
-/* A large illuminated role crest and high-contrast name make the main card a poster. */
-#recommendations .pick.is-first {
-  --poster:#6a8ee0;
-  border-radius:3px 14px 5px 5px;
-  background:linear-gradient(122deg,transparent 43%,#e0f6ff21 43.2%,transparent 43.9% 62%,#ddffff12 62.2% 68%,transparent 68.2%) top / 100% 164px no-repeat,
-    radial-gradient(ellipse 96% 150px at 85% 22px,color-mix(in srgb,var(--role) 65%,var(--poster)),transparent),
-    linear-gradient(132deg,color-mix(in srgb,var(--role) 18%,var(--stage-base)),var(--stage-base) 62%);
-  border-top:3px solid var(--role);
-}
-.christmas #recommendations .pick.is-first {--poster:#b7f5e1;}
-#recommendations .pick.is-first:before {
-  content:var(--crest);font:800 108px/1 'Barlow Condensed',Arial,sans-serif;
-  color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--role) 50%,transparent);
-  top:24px;left:20px;opacity:.76;letter-spacing:0;
-}
-.support {--crest:'+';} .damage {--crest:'⚔';} .tank {--crest:'⬡';}
-#recommendations .pick.is-first>img {width:63%;max-width:none;height:190px;top:-3px;right:1%;object-fit:contain;mask-image:linear-gradient(#000 62%,transparent 100%);}
-#recommendations .pick.is-first:after {background:linear-gradient(180deg,transparent 82px,var(--stage-base) 162px,transparent 210px);}
-#recommendations .pick.is-first .pick-name {font-size:clamp(32px,3vw,49px);font-style:italic;letter-spacing:-.025em;}
-#recommendations .pick-kicker {background:var(--role);color:#10202a;border:0;border-radius:1px;letter-spacing:1.3px;font-weight:800;}
-.recommendations>div:first-child h2 {font-size:clamp(30px,3vw,46px);line-height:1;font-style:italic;}
 
 body {
   --stage-base:#101829; --stage-rail:#ffab59; --scene-tint:#343d70;
@@ -293,7 +239,7 @@ body:not(.christmas):before,body.christmas:before,body:after {display:none;}
   position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
   isolation:isolate;background:#132139;
 }
-.street-camera {position:absolute;inset:-9px;transform:translate3d(var(--look-x,0px),var(--look-y,0px),0);transition:transform .65s ease-out;}
+.street-camera {position:absolute;inset:0;}
 .street-base,.street-season {position:absolute;inset:0;background-size:cover;background-position:var(--street-camera-position);background-repeat:no-repeat;}
 .street-base {background-image:var(--street-art);}
 .street-season {background-image:var(--street-dressing);}
@@ -301,12 +247,7 @@ body:not(.christmas):before,body.christmas:before,body:after {display:none;}
 .street-light {
   background:linear-gradient(90deg,#06101f50,transparent 58%),linear-gradient(0deg,#07122254,transparent 48%),radial-gradient(ellipse at 86% 60%,var(--street-light),transparent 25%);
 }
-.street-air {
-  inset:32% -6% -12%;opacity:.6;
-  background:radial-gradient(ellipse 52% 12% at 48% 58%,var(--street-fog),transparent),radial-gradient(ellipse 43% 17% at 80% 75%,var(--street-fog),transparent);
-  animation:street-haze 27s ease-in-out infinite alternate;
-}
-@keyframes street-haze {from{transform:translateX(-2%);}to{transform:translateX(4%);opacity:.9;}}
+.street-air {display:none;}
 .street-world .snowfall {position:absolute;inset:0;z-index:1;mask-image:none;}
 .street-world .snowfall i {animation-name:street-snow;}
 @keyframes street-snow {0%{transform:translate3d(0,-12px,0);opacity:0;}12%,85%{opacity:.82;}100%{transform:translate3d(-9vw,105vh,0);opacity:0;}}
@@ -388,3 +329,97 @@ header .profile-console :is(.profile-bar,.header-status,.freshness-disclosure) {
 }
 #recommendations article>details {background:var(--street-glass);border-radius:4px;}
 @media (max-width:700px){.profile-console .freshness-disclosure {margin-inline:8px;}}
+
+/* Wallpaper and holiday are independent choices. Keep the scene behind one
+   reading surface so titles, help text and stats never sit on bright detail. */
+body[data-wallpaper=original] {
+  --street-art:var(--lobby-night); --street-dressing:none;
+  --street-camera-position:center top;
+}
+body[data-wallpaper=original][data-season=christmas] {--street-art:var(--lobby-winter);}
+body[data-wallpaper=original] .street-light {
+  background:linear-gradient(90deg,#08122199,#08122120 74%),linear-gradient(0deg,#07122294,transparent 73%);
+}
+body[data-wallpaper=street] .street-camera {filter:saturate(.65) brightness(.77);}
+body[data-wallpaper=street] .street-light {
+  background:linear-gradient(90deg,#061021dc 0%,#091424a8 42%,#0a14284d 100%),linear-gradient(0deg,#060e1eb5,transparent 80%);
+}
+body[data-wallpaper=street] :is(.snowfall,.festive-trim) {display:none;}
+body[data-wallpaper=original] .snowfall i:not(:nth-child(4n)) {display:none;}
+body:has(#streetView[open]) .street-camera {filter:none;}
+body:has(#streetView[open]) .street-light {opacity:0;}
+
+.header-top .header-toggles {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;}
+.header-top .header-toggles button[role=switch] {padding:5px 10px;min-width:0;width:auto;height:32px;min-height:32px;font-size:12px;white-space:nowrap;line-height:1.2;}
+.wallpaper-choice {
+  display:inline-flex;align-items:center;padding:2px;gap:1px;
+  background:#0b1524;border:1px solid #718498;border-radius:5px;
+}
+.header-toggles .wallpaper-choice button {
+  display:grid;place-items:center; width:27px;min-width:0;max-width:none;
+  min-height:26px;height:26px;padding:0;border:0;border-radius:3px;
+  font:700 12px/1 Inter,Arial,sans-serif;background:transparent;color:#c4d2e0;box-shadow:none;
+}
+.header-toggles .wallpaper-choice button:before,.header-toggles .wallpaper-choice button:after {display:none;content:none;}
+.header-toggles .wallpaper-choice button[aria-pressed=true] {background:#dce7f1;color:#122133;}
+.header-toggles .wallpaper-choice button:focus-visible {outline:2px solid #ffbc70;outline-offset:2px;}
+header .header-top {background:#0b1628d9;border:0;border-bottom:1px solid #bacadd4f;border-radius:0;padding:7px 4px 10px;}
+header .lobby-heading {
+  min-height:clamp(148px,13.2vw,204px);display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;
+  gap:20px 34px;padding:20px 14px;
+}
+.lobby-heading:before {inset:0 auto 0 -12px;width:min(760px,85%);}
+.lobby-heading .lobby-title {font-size:clamp(48px,5vw,77px);}
+.lobby-heading .header-body {flex:none;padding-left:22px;border-left:1px solid #d5e0ed57;}
+header .profile-console {background:#101d2cf0;box-shadow:none;border:1px solid #b5c5d433;}
+.recommendations {
+  padding:clamp(14px,1.8vw,25px);border:1px solid #adbed536;border-radius:8px;
+  background:#101a2aef;box-shadow:0 12px 40px #02091633;margin-top:22px;
+}
+.christmas .recommendations {background:#101f2bf0;}
+.recommendations:before {display:none;}
+.recommendations h2,.role-heading,#metaStatus,.advice-intro {text-shadow:none;}
+.recommendations>.row:first-child h2 {font-size:clamp(28px,2.4vw,36px);letter-spacing:.3px;}
+.recommendations .advice-controls {margin-block:2px 8px;min-height:20px;}
+.role-header,.christmas .role-header {background:transparent;border:0;border-bottom:2px solid var(--role);padding:5px 2px 8px;margin-bottom:8px;}
+#recommendations {gap:clamp(10px,1.4vw,20px);}
+#recommendations .pick,#recommendations .flex-choice {border:1px solid #8496ac40;box-shadow:none;backdrop-filter:none;}
+#recommendations .pick:not(.is-first),#recommendations .flex-choice {background:#172536;}
+#recommendations .pick.is-first {
+  display:block;position:relative;min-height:0;height:auto;padding:0;overflow:hidden;
+  background:#18283a;border:1px solid #8295a852;border-radius:6px;
+}
+#recommendations .pick.is-first:before,#recommendations .pick.is-first:after {display:none;content:none;}
+#recommendations .pick.is-first>div {position:static;inset:auto;grid-row:auto;padding:0;}
+#recommendations .pick.is-first>.main-pick-heading {
+  display:flex;align-items:center;gap:14px;padding:12px 37px 12px 13px;
+  background:linear-gradient(108deg,color-mix(in srgb,var(--role) 17%,#1a283a),#19283a 80%);border-bottom:1px solid #b3c5db30;
+}
+.main-pick-heading img {width:clamp(58px,5.4vw,78px);height:clamp(63px,5.7vw,82px);object-fit:cover;border-radius:4px;background:#23384a;border-bottom:2px solid var(--role);}
+.main-pick-title {min-width:0;display:grid;gap:3px;}
+.main-pick-label {font:700 10px/1.3 Inter,Arial,sans-serif;color:var(--role);letter-spacing:.12em;text-transform:uppercase;}
+#recommendations .pick.is-first .pick-name {margin:0;font:italic 800 clamp(26px,2.55vw,39px)/1.07 'Barlow Condensed',Arial,sans-serif;text-shadow:none;text-align:left;overflow-wrap:anywhere;}
+#recommendations .pick.is-first>.pick-info {padding:10px 14px;}
+.pick-info .coach-pair {margin:0 0 8px;gap:7px;}
+.pick-info .coach-signal,.pick-info .coach-signal.focus {margin:0;padding:3px 0 3px 10px;}
+.pick-info .coach-signal small {color:#cbd6e3;}
+.pick-info .pick-footer {margin:0;}
+#recommendations article>details {background:#13202e;}
+#recommendations .flex-choice {border-style:dashed;margin-top:13px;}
+footer .street-button {position:static;margin-right:10px;padding:5px 9px;min-height:28px;}
+@media (max-width:800px) {
+  header .lobby-heading {min-height:135px;padding-inline:5px;gap:13px 22px;}
+  #recommendations .pick.is-first>.main-pick-heading {gap:13px;}
+}
+@media (max-width:600px) {
+  header .header-top.row.spread {flex-wrap:wrap;gap:5px;padding:5px 3px;}
+  .header-top .header-toggles {width:auto;margin:0 0 0 auto;gap:4px;}
+  .header-top .header-toggles button[role=switch] {max-width:none;height:34px;padding:4px 6px;font-size:11px;gap:4px;}
+  .header-top .wallpaper-choice button {width:24px;min-height:26px;padding:0;}
+  header .lobby-heading {display:block;min-height:0;padding:18px 4px 14px;}
+  .lobby-heading .lobby-title {font-size:44px;}
+  .lobby-heading .header-body {padding:0;border:0;margin-top:9px;}
+  .recommendations {padding:12px 10px;margin-top:16px;}
+  .recommendations h2 {line-height:1.05;}
+  .role-header .rank-flow {gap:3px;}
+}
