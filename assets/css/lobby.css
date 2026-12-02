@@ -194,7 +194,7 @@ header:before, .christmas header:before {
   #accountForm > label:first-child {grid-column: 1/-1;}
   #accountForm > label:not(:first-child) {display:grid; gap:3px;}
   #accountForm select {width:100%; min-width:0; height:36px;}
-  #accountForm #loadProfile {min-height:36px; width:100%; padding:6px; white-space:normal;}
+  .account-settings #accountForm #loadProfile {min-width:0; min-height:36px; width:100%; padding:6px; white-space:normal;}
   #accountForm .tag-input {min-width:0;}
   .header-status {margin-top:8px;}
   .role-header {margin-bottom:5px;}
