@@ -353,4 +353,5 @@ function renderAdvice() {
     return card;
   }));
   byId("recommendations").scrollLeft = recommendationScroll;
+  renderHeaderLineup();
 }

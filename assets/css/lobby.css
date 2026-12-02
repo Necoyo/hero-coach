@@ -204,3 +204,140 @@ header:before, .christmas header:before {
   .header-top.row.spread {flex-wrap:wrap;}
   .profile-presets {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
+
+/* Lobby marquee: the current account's three featured heroes share the stage. */
+body {
+  --stage-scene:var(--lobby-night);
+  --stage-base:#10162c;
+  --stage-rail:#ef984c;
+  --stage-flare:#6688ff;
+}
+body.christmas {
+  --stage-scene:var(--lobby-winter);
+  --stage-base:#092631;
+  --stage-rail:#f1d29a;
+  --stage-flare:#72d9c8;
+}
+header:before, .christmas header:before {
+  inset:48px 0 0; border-radius:0 0 8px 8px;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--stage-base) 96%,transparent),color-mix(in srgb,var(--stage-base) 84%,transparent));
+}
+.lobby-heading {
+  position:relative; isolation:isolate; display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  gap:12px 24px; align-items:center;
+  padding:22px clamp(16px,2.1vw,32px) 20px; margin:0;
+  border-bottom:1px solid color-mix(in srgb,var(--stage-rail) 48%,transparent);
+  background:linear-gradient(102deg,#081223ed 0%,#101a32b3 45%,transparent 100%),
+    var(--stage-scene) center 46% / cover;
+}
+.christmas .lobby-heading {
+  background:linear-gradient(102deg,#071d24ed 0%,#10303ca8 46%,transparent 100%),var(--stage-scene) center 52% / cover;
+}
+.lobby-heading:before {
+  content:''; pointer-events:none; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(116deg,transparent 41%,#ffffff0d 41.1%,transparent 41.4%),
+    radial-gradient(ellipse at 60% 0%,color-mix(in srgb,var(--stage-flare) 27%,transparent),transparent 58%);
+}
+.lobby-heading>div:first-child,.lobby-heading .header-body {position:relative;z-index:1;grid-column:1;}
+.lobby-heading .lobby-title {font-size:clamp(54px,6.6vw,102px); line-height:.86; letter-spacing:-.025em;}
+.lobby-heading .edition {margin:9px 0 0; font-size:9px;}
+.lobby-heading .header-body {display:block; min-width:0;}
+.lobby-heading .player-title-row {align-items:center;gap:6px 12px;}
+.lobby-heading .profile-presets {flex-wrap:wrap;}
+.lobby-heading #playerContext {margin:4px 0 0;}
+.lobby-heading .overview-stats:not(:empty) {display:flex;justify-content:flex-start;gap:19px;margin:10px 0 0;}
+.lobby-heading .overview-stats>div {display:flex;align-items:baseline;gap:5px;border:0;padding:0;}
+.lobby-heading .overview-stats strong {font-size:19px;}
+header .account-settings, header .header-status, header .freshness-disclosure {margin-left:clamp(12px,2.1vw,32px); margin-right:clamp(12px,2.1vw,32px);}
+#headerLineup:not([hidden]) {
+  position:absolute;inset:0 0 0 auto;width:47%;display:flex;align-items:stretch;
+  overflow:hidden; padding-left:2%; gap:2px;
+}
+.cast-portrait {
+  position:relative;isolation:isolate;flex:1;min-width:0; overflow:hidden;
+  color:#fff; text-decoration:none; transform:skewX(-11deg); transform-origin:bottom;
+  border-left:1px solid color-mix(in srgb,var(--cast) 68%,transparent);
+  background:linear-gradient(0deg,#071222 0%,transparent 75%),radial-gradient(ellipse at 65% 35%,var(--cast),transparent 83%),var(--stage-base);
+}
+.cast-support {--cast:#539e92;} .cast-damage {--cast:#b96149;} .cast-tank {--cast:#597fbf;}
+.christmas .cast-portrait {background:linear-gradient(155deg,#d9ffff40,transparent 32%),linear-gradient(0deg,#0b2532 2%,transparent 58%),radial-gradient(ellipse at 65% 25%,var(--cast),transparent 84%),#21545a;}
+.cast-portrait:after {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(0deg,#08131ff7, #091323ad 14%,transparent 46%),linear-gradient(126deg,transparent 74%,#f7ffff12 74% 77%,transparent 77.3%);
+}
+.cast-portrait img {
+  position:absolute;inset:0 auto 0 50%; width:116%; max-width:none; height:100%;
+  object-fit:cover; object-position:50% 19%; transform:translateX(-50%) skewX(11deg);
+  transition:transform .3s ease;
+}
+.cast-caption {position:absolute;z-index:1;left:8%;bottom:9px;right:4%;transform:skewX(11deg); text-shadow:0 2px 6px #000;}
+.cast-caption small {display:block;color:#e0e9fa;font:700 9px/1.2 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:1px;}
+.cast-caption strong {display:block;color:white;font:italic 800 clamp(19px,2.4vw,36px)/1.12 'Barlow Condensed',Arial,sans-serif;text-transform:uppercase;overflow-wrap:anywhere;}
+.cast-portrait:is(:hover,:focus-visible) img {transform:translateX(-50%) skewX(11deg) scale(1.05);}
+.cast-portrait:focus-visible {outline:3px solid white;outline-offset:-4px;z-index:2;}
+/* A large illuminated role crest and high-contrast name make the main card a poster. */
+#recommendations .pick.is-first {
+  --poster:#6a8ee0;
+  border-radius:3px 14px 5px 5px;
+  background:linear-gradient(122deg,transparent 43%,#e0f6ff21 43.2%,transparent 43.9% 62%,#ddffff12 62.2% 68%,transparent 68.2%) top / 100% 164px no-repeat,
+    radial-gradient(ellipse 96% 150px at 85% 22px,color-mix(in srgb,var(--role) 65%,var(--poster)),transparent),
+    linear-gradient(132deg,color-mix(in srgb,var(--role) 18%,var(--stage-base)),var(--stage-base) 62%);
+  border-top:3px solid var(--role);
+}
+.christmas #recommendations .pick.is-first {--poster:#b7f5e1;}
+#recommendations .pick.is-first:before {
+  content:var(--crest);font:800 108px/1 'Barlow Condensed',Arial,sans-serif;
+  color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--role) 50%,transparent);
+  top:24px;left:20px;opacity:.76;letter-spacing:0;
+}
+.support {--crest:'+';} .damage {--crest:'⚔';} .tank {--crest:'⬡';}
+#recommendations .pick.is-first>img {width:63%;max-width:none;height:190px;top:-3px;right:1%;object-fit:contain;mask-image:linear-gradient(#000 62%,transparent 100%);}
+#recommendations .pick.is-first:after {background:linear-gradient(180deg,transparent 82px,var(--stage-base) 162px,transparent 210px);}
+#recommendations .pick.is-first .pick-name {font-size:clamp(32px,3vw,49px);font-style:italic;letter-spacing:-.025em;}
+#recommendations .pick-kicker {background:var(--role);color:#10202a;border:0;border-radius:1px;letter-spacing:1.3px;font-weight:800;}
+.recommendations>div:first-child h2 {font-size:clamp(30px,3vw,46px);line-height:1;font-style:italic;}
+@media (max-width:800px) {
+  .lobby-heading {grid-template-columns:1fr;gap:12px;padding:14px;}
+  #headerLineup:not([hidden]) {height:95px;width:47%;}
+  .lobby-heading>div:first-child {width:54%;min-height:77px;align-content:center;}
+  .lobby-heading .lobby-title {font-size:clamp(32px,6.8vw,52px);}
+  .lobby-heading .header-body {grid-column:1/-1;}
+  .lobby-heading .overview-stats:not(:empty) {display:none;}
+  .cast-caption {bottom:4px;left:5px;}
+  .cast-caption small {font-size:8px;letter-spacing:.25px;}
+  .cast-caption strong {font-size:clamp(11px,2.3vw,17px);}
+  .cast-portrait img {height:95%;width:145%;}
+}
+@media (max-width:480px) {
+  header .account-settings,header .header-status,header .freshness-disclosure {margin-inline:8px;}
+  .lobby-heading {padding:10px 8px;gap:7px;}
+  .lobby-heading .edition {font-size:7px;letter-spacing:1px;}
+  #headerLineup:not([hidden]) {width:46%;height:83px;}
+  .cast-caption small {display:none;}
+  #recommendations .pick.is-first .pick-name {font-size:33px;}
+}
+@media (prefers-reduced-motion:reduce) {.cast-portrait img {transition:none;}}
+
+.recommendations>.row:first-child {gap:14px;}
+.recommendations>.row:first-child:after {
+  content:'';flex:1;order:1;height:1px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--stage-rail) 68%,transparent),transparent);
+}
+.recommendations>.row:first-child .jump-link {order:2;}
+.christmas #headerLineup:not([hidden]):after {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#d9ffff55,transparent 4px),linear-gradient(120deg,transparent 73%,#d1fff911 73.3%,transparent 74%);
+}
+@media (min-width:801px) {
+  .cast-portrait:last-child .cast-caption {right:10%;}
+}
+@media (max-width:480px) {
+  .lobby-heading>div:first-child {width:39%;min-height:84px;}
+  .lobby-heading .lobby-title {white-space:normal;font-size:clamp(29px,8.5vw,39px);line-height:.83;}
+  .lobby-heading .lobby-title span {display:block;}
+  .lobby-heading .edition {margin-top:5px;font-size:7px;line-height:1.15;}
+  #headerLineup:not([hidden]) {width:59%;height:93px;}
+  .cast-caption {left:4px;right:2px;bottom:5px;}
+  .cast-caption strong {font-size:clamp(10px,2.7vw,13px);line-height:1.12;overflow-wrap:normal;}
+}
