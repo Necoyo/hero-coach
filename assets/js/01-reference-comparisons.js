@@ -61,6 +61,15 @@ function strengthAreas(rows,context){
  }
  return [...groups].filter(([,g])=>g.clear&&g.effect>=.25*g.weight).map(([name])=>name==='Deaths'?'Survival':name);
 }
+function wellRoundedPerformance(weights,rows,areas,weaknesses){
+ // Check the whole role before rewarding an absence of weaknesses. Final
+ // blows and eliminations describe one job and either can establish coverage.
+ const core=Object.keys(weights).filter(key=>key!=='utility'&&weights[key]>0);
+ const covered=new Set(rows.filter(row=>row.n>=10).map(row=>
+  ['finals','elims'].includes(row.key)?'finishing':row.key));
+ return core.every(key=>covered.has(key))&&areas.length>=Math.max(2,Math.ceil(core.length/2))
+  &&!weaknesses.some(meaningfulMetric);
+}
 function performanceAssessment(hero){
  const empty={state:'unavailable',score:0,confidence:0,effect:0,rows:[],strengths:[],weaknesses:[],scope:null,reason:'Same-hero comparisons have not arrived yet.',risk:false};
  const record=referenceCache[referenceKey(hero.key)],r=referenceResult(hero.key);
@@ -114,11 +123,14 @@ function performanceAssessment(hero){
  const risk=n>=20&&seconds>=7200&&confidence>=.30&&severeCore>=2&&effect<-.35;
  const state=confidence<.25?'limited':effect>.12?'above':effect<-.12?'below':'similar';
  const scope=group.scope;
+ const weaknesses=rows.filter(r=>r.effect<-.12).sort((a,b)=>a.effect*a.weight-b.effect*b.weight);
+ const wellRounded=state==='above'&&['same-rank','target-rank'].includes(scope)
+  &&wellRoundedPerformance(weights,rows,areas,weaknesses);
  const scopeLabel=scope==='same-rank'?'Same role rank':scope==='target-rank'?((r.benchmark.division==='champion'?'Champion':ranks[r.benchmark.division])+' comparison target · '+r.benchmark.label):'Mixed ranks; not a rank benchmark';
  const minReferences=Math.min(...rows.map(r=>r.n)),sampleLabel=minReferences>=30?'strong reference sample':minReferences>=10?'directional reference sample':'small reference sample · treat as tentative';
- return {state,score,confidence,effect,rows,areas,coverage,scope,group,risk,survivalCredit:contribution.credit,
+ return {state,score,confidence,effect,rows,areas,coverage,scope,group,risk,wellRounded,survivalCredit:contribution.credit,
  strengths:rows.filter(r=>r.effect>.12).sort((a,b)=>b.effect*b.weight-a.effect*a.weight),
- weaknesses:rows.filter(r=>r.effect<-.12).sort((a,b)=>a.effect*a.weight-b.effect*b.weight),
+ weaknesses,
   reason:scopeLabel+' · '+minReferences+' references per scored metric · '+sampleLabel+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial?' · collection still in progress':'')};
 }
 function adviceEvidence(hero){

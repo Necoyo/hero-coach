@@ -183,7 +183,6 @@ header .header-status {margin-top:7px;}
 #recommendations .pick:not(.is-first)>img {width:52px;height:62px;object-fit:cover;margin:0;}
 #recommendations .pick:not(.is-first)>div {min-width:0;flex:1;}
 #recommendations .pick:not(.is-first) .pick-name {font-size:23px;margin:0;line-height:1.05;}
-.runner-strength {display:block;font-size:13px;font-weight:600;line-height:1.35;color:#e3edf6;margin:4px 0;}
 #recommendations .pick:not(.is-first) .pick-footer {margin:4px 0 0;padding:4px 0 0;flex-wrap:wrap;gap:3px 8px;}
 #recommendations .flex-choice {margin-top:18px;}
 @media (max-width:800px) {
@@ -214,7 +213,8 @@ body {
   --street-dressing:none;
   --street-camera-position:55% 48%;
   --street-light:rgba(255,169,86,.19);
-  --street-fog:rgba(163,181,212,.12);
+  --mist-light:rgb(161 203 247 / .34);
+  --mist-reflection:rgb(144 150 224 / .23);
   --street-glass:rgba(12,21,36,.87);
   --street-deep:rgba(9,17,31,.94);
   --street-line:#afc5e65c;
@@ -226,7 +226,6 @@ body {
 body[data-season=christmas] {
   --street-dressing:url('../images/street-winter-wide.jpg');
   --street-light:rgba(255,205,136,.20);
-  --street-fog:rgba(167,212,227,.22);
   --street-glass:rgba(12,35,42,.86);
   --street-deep:rgba(8,27,34,.94);
   --street-line:#b8ddd763;
@@ -247,10 +246,44 @@ body:not(.christmas):before,body.christmas:before,body:after {display:none;}
 .street-light {
   background:linear-gradient(90deg,#06101f50,transparent 58%),linear-gradient(0deg,#07122254,transparent 48%),radial-gradient(ellipse at 86% 60%,var(--street-light),transparent 25%);
 }
-.street-air {display:none;}
-.street-world .snowfall {position:absolute;inset:0;z-index:1;mask-image:none;}
-.street-world .snowfall i {animation-name:street-snow;}
-@keyframes street-snow {0%{transform:translate3d(0,-12px,0);opacity:0;}12%,85%{opacity:.82;}100%{transform:translate3d(-9vw,105vh,0);opacity:0;}}
+.street-air,.street-world .snowfall {display:none;}
+body[data-wallpaper=street] {--mist-light:rgb(171 196 218 / .28);--mist-reflection:rgb(226 177 122 / .22);}
+body[data-season=base] .street-air {display:block;overflow:hidden;}
+.street-air::before,.street-air::after {
+  content:"";position:absolute;pointer-events:none;inset:0 -8%;
+}
+.street-air::before {
+  background:radial-gradient(ellipse 29% 9% at 2% 36%,var(--mist-light),transparent),
+    radial-gradient(ellipse 32% 12% at 90% 61%,var(--mist-light),transparent),
+    radial-gradient(ellipse 27% 6% at 76% 57%,var(--mist-reflection),transparent);
+  animation:mist-drift 23s ease-in-out -7s infinite alternate;
+}
+.street-air::after {
+  background:radial-gradient(ellipse 33% 13% at 6% 79%,var(--mist-reflection),transparent),
+    radial-gradient(ellipse 30% 6% at 21% 82%,var(--mist-light),transparent),
+    radial-gradient(ellipse 17% 8% at 91% 19%,var(--mist-reflection),transparent);
+  animation:mist-drift 31s ease-in-out -12s infinite alternate-reverse;
+}
+@keyframes mist-drift {
+  from {transform:translate3d(-5%,-1.5%,0);}
+  to {transform:translate3d(5%,1.5%,0);}
+}
+.street-world .snowfall {
+  position:absolute;inset:0;z-index:1;
+  mask-image:linear-gradient(90deg,#000 10%,#0007 40%,#0007 60%,#000 90%);
+}
+body[data-season=christmas] .street-world .snowfall {display:block;}
+.street-world .snowfall i {
+  --drift:-3vw;--flake-opacity:.72;
+  animation-name:street-snow;animation-duration:calc(var(--duration) * 1.3);
+}
+.street-world .snowfall i:nth-child(4n) {--drift:-7vw;--flake-opacity:.88;animation-duration:var(--duration);}
+@keyframes street-snow {
+  0% {transform:translate3d(0,0,0);opacity:0;}
+  10%,87% {opacity:var(--flake-opacity);}
+  52% {transform:translate3d(var(--drift),53vh,0);}
+  100% {transform:translate3d(calc(var(--drift) * 1.3),calc(100vh + 36px),0);opacity:0;}
+}
 main {position:relative;max-width:1340px;margin-inline:auto;padding-inline:clamp(16px,3.8vw,60px);}
 header:before,.christmas header:before {display:none;}
 header {padding-bottom:10px;}
@@ -307,12 +340,12 @@ body:has(#streetView[open]) .street-light {opacity:.25;}
   header .profile-bar {padding:8px 8px 4px;}
   header .header-status,header .freshness-disclosure {padding-inline:8px;}
   .street-button {font-size:11px;bottom:6px;right:0;}
-  .street-world .snowfall i:nth-child(2n) {display:none;}
+  .street-world .snowfall i:nth-child(n) {display:block;}
+  .street-world .snowfall i:nth-child(3n) {display:none;}
 }
 @media (prefers-reduced-motion:reduce) {
   .street-camera {transform:none;transition:none;}
-  .street-air,.street-world .snowfall i {animation:none;}
-  .street-world .snowfall {display:none;}
+  body[data-season=base] .street-air,body[data-season=christmas] .street-world .snowfall {display:none;}
 }
 
 header .profile-console {
@@ -344,8 +377,7 @@ body[data-wallpaper=street] .street-camera {filter:saturate(.65) brightness(.77)
 body[data-wallpaper=street] .street-light {
   background:linear-gradient(90deg,#061021dc 0%,#091424a8 42%,#0a14284d 100%),linear-gradient(0deg,#060e1eb5,transparent 80%);
 }
-body[data-wallpaper=street] :is(.snowfall,.festive-trim) {display:none;}
-body[data-wallpaper=original] .snowfall i:not(:nth-child(4n)) {display:none;}
+body[data-wallpaper=street] .festive-trim {display:none;}
 body:has(#streetView[open]) .street-camera {filter:none;}
 body:has(#streetView[open]) .street-light {opacity:0;}
 
@@ -407,6 +439,40 @@ header .profile-console {background:#101d2cf0;box-shadow:none;border:1px solid #
 #recommendations article>details {background:#13202e;}
 #recommendations .flex-choice {border-style:dashed;margin-top:13px;}
 footer .street-button {position:static;margin-right:10px;padding:5px 9px;min-height:28px;}
+.portrait-stats.info-popover {flex:none;margin:0!important;vertical-align:middle;}
+#recommendations .portrait-stats>summary {
+  position:relative;display:grid;place-items:center;overflow:hidden;
+  width:67px;height:76px;padding:0;box-sizing:border-box;border-radius:5px;
+  border:1px solid #8eafc5;background:#23384a;cursor:pointer;transition:box-shadow .16s ease;
+}
+#recommendations .main-pick-heading .portrait-stats>summary {width:clamp(72px,6.1vw,88px);height:clamp(80px,6.6vw,95px);}
+#recommendations .portrait-stats img {width:100%;height:100%;object-fit:cover;border:0;border-radius:0;transition:transform .18s ease;}
+#recommendations .evidence-unassessed .portrait-stats img {filter:grayscale(1) brightness(.78);}
+#recommendations .portrait-stats .portrait-caption {
+  position:absolute;bottom:0;inset-inline:0;padding:7px 2px 3px;text-align:center;
+  font:700 10px/1.1 Inter,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;
+  background:linear-gradient(transparent,#071320db 37%);color:white;
+}
+#recommendations .portrait-stats>summary:is(:hover,:focus-visible) {
+  outline:2px solid var(--role,#ffd092);outline-offset:2px;box-shadow:0 0 14px color-mix(in srgb,var(--role,#ffd092) 35%,transparent);
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #recommendations .portrait-stats>summary:hover img {transform:scale(1.09);}
+}
+#recommendations .pick:not(.is-first) {display:block;padding:12px 14px;}
+#recommendations .runner-heading {display:flex;align-items:center;gap:12px;padding-right:24px;margin-bottom:10px;}
+#recommendations .pick:not(.is-first) .coach-pair {margin:0 0 7px;gap:7px;}
+#recommendations .pick:not(.is-first) .coach-signal {margin:0;padding:2px 0 2px 10px;}
+.window-content .impact-table {margin:0 0 14px;}
+.window-content .impact-table caption {font-size:12px;color:#c3d6e5;}
+.window-content .impact-table thead th {font-size:12px;background:#1f3549;color:#eef6ff;}
+.window-content .impact-table tbody th,.window-content .impact-table td {font-size:13px;}
+.window-content .impact-table tbody tr:nth-child(even) {background:#bbdaff07;}
+.window-content .impact-table small {font-size:10px;color:#b1c8da;}
+@media(max-width:500px){
+  .window-content .impact-table thead th,.window-content .impact-table tbody th,.window-content .impact-table td {font-size:12px;padding-inline:3px;}
+  .window-content .impact-table small {font-size:10px;}
+}
 @media (max-width:800px) {
   header .lobby-heading {min-height:135px;padding-inline:5px;gap:13px 22px;}
   #recommendations .pick.is-first>.main-pick-heading {gap:13px;}

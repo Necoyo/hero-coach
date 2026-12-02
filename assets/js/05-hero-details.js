@@ -201,7 +201,7 @@ function coachingReport(hero){
  const deaths=a.rows.find(r=>r.key==='deaths');
  const paired=context.canPraiseSurvival&&deaths?.effect>0&&meaningfulMetric(deaths)&&context.primary.effect>0&&meaningfulMetric(context.primary)&&(strong===deaths||strong===context.primary);
  const detail=m=>{
-  if(paired){
+  if(paired&&m===strong){
    const output=context.primary;
    return '+'+fmt(output.difference)+' '+metricName(output.key).toLowerCase()+' and '+fmt(-deaths.difference)+' fewer deaths per 10 min than peers'+(e.level==='limited'?' · tentative':'')+'.';
   }
@@ -219,7 +219,9 @@ function coachingReport(hero){
  const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
  const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
  const strength=strong?signal(paired?(hero.role==='support'?'Higher healing and fewer deaths':'Higher damage and fewer deaths'):strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
- const balancedFocus=a.state==='above'
+ const balancedFocus=a.wellRounded&&e.level==='supported'
+  ?signal('Keep this up','You beat peers in '+a.areas.length+' areas, with no clear weakness in the measured stats.')
+  :a.state==='above'
   ?signal('Keep this up','Across the stats we can compare, you’re ahead of typical performance on this hero.'+(e.level==='limited'?' Treat this as tentative.':''))
   :a.state==='below'
    ?signal('Build consistency','Several stats trail the group. Open the comparison to see where you lose ground.'+(e.level==='limited'?' This result is tentative.':''))
@@ -239,16 +241,17 @@ function coachingSignals(hero){
 }
 function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
- box.append(node('h4',item.hero.name),coachingSignals(item.hero));
+ box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
  if(close)box.append(node('p',close.name+' is also a reasonable main. The gap at third place is '+fmt(close.gap)+' index points. We flag gaps of half a point or less when both heroes have supported comparisons.','comparison-scope'));
  const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · estimated comparison rank':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
- box.append(node('p',cohort,'comparison-scope'),comparisonTable(item.hero,a));
+ box.append(node('p',cohort,'comparison-scope'));
  box.append(nextRankGuidance(item.hero));
  box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));
  if(a.state==='unavailable')box.append(node('p',a.reason));
  const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
  box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
+ if(a.wellRounded&&adviceEvidence(item.hero).level==='supported')box.append(node('p','This hero gets priority among your main picks. Every core role area has a reliable comparison, several are strengths, and none of the measured stats shows a clear weakness.'));
  if(a.areas?.length)box.append(node('p','Clear strengths: '+a.areas.join(', ')+'. Strengths across more areas carry extra weight. Finishing and hero utility each count once.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
@@ -265,9 +268,16 @@ function pickExplanation(item){
  calculation.append(node('p','The index starts at 50. Stronger personal evidence reduces the influence of meta. If two picks have the same displayed score and evidence level, the stronger personal comparison comes first. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
 }
 
-function infoPopover(label,content){
-  const info=node('details','','info-popover');
-  const trigger=node('summary','ⓘ '+label);
+function infoPopover(label,content,hero=null){
+  const info=node('details','',hero?'info-popover portrait-stats':'info-popover');
+  const trigger=node('summary',hero?'':'ⓘ '+label);
+  if(hero){
+    trigger.id='stats-portrait-'+hero.key;
+    trigger.setAttribute('aria-label',label);
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.title=label;
+    trigger.append(portrait(hero),node('span','Stats ↗','portrait-caption'));
+  }
   const body=node('div','','info-content');body.append(content);
   info.append(trigger,body);
 

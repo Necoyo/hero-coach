@@ -29,16 +29,27 @@ function kitSimilarity(source,target){
   return {shared,value:union.length?weight/union.reduce((n,k)=>n+traitWeight(k),0):0,weight};
 }
 function transferSources(){
- return ['support','damage','tank'].flatMap(role=>recommendations(role)).filter(i=>played(i.stats)&&!ignoredHeroes.has(i.hero.key)&&kitFeatures(i.hero.key).length).map(i=>({hero:i.hero,stats:i.stats,meta:i.meta,assessment:performanceAssessment(i.hero),strength:Math.max(.5,1+performanceAssessment(i.hero).score)}));
+ return ['support','damage','tank'].flatMap(role=>recommendations(role)).filter(i=>played(i.stats)&&!ignoredHeroes.has(i.hero.key)&&kitFeatures(i.hero.key).length)
+  .map(i=>({...i,assessment:performanceAssessment(i.hero)}))
+  .filter(i=>i.assessment.areas?.length&&i.assessment.effect>0)
+  .map(i=>({...i,strength:1+i.assessment.score}));
 }
 function practiceCandidates(role){return candidates(role).filter(i=>i.fit.kind==='practice'&&!ignoredHeroes.has(i.hero.key)).sort((a,b)=>(b.stats?.time_played||0)-(a.stats?.time_played||0));}
+function trialHasShortfall(item,assessment){
+ if(assessment.risk||(assessment.effect<-.25&&assessment.confidence>=.2))return true;
+ if(!(item.stats?.games_played>=5&&item.stats.time_played>=1800))return false;
+ const core=new Set(['deaths',item.hero.role==='support'?'healing':'damage']);
+ if(item.hero.role==='tank')core.add('mitigation');
+ if(item.hero.role==='damage'){core.add('finals');core.add('elims');}
+ return assessment.rows.some(row=>core.has(row.key)&&row.n>=5&&row.effect<0&&meaningfulMetric(row)
+  &&Math.abs(row.difference)>=.25*Math.abs(row.baseline));
+}
 function flexChoice(role){
   const shown=new Set(recommendations(role).map(x=>x.hero.key)),sources=transferSources(),choices=[];
   for(const item of candidates(role)){
     if(!item.fit.eligible||shown.has(item.hero.key)||ignoredHeroes.has(item.hero.key)||!heroKits[item.hero.key])continue;
-    const n=played(item.stats)?item.stats.games_played:0,hours=hoursSignal(item.hero);
-    // Discovery must not become a fourth established main. Poor heroes remain in a separate practice warning.
-    // A familiar alternative can also be a fun fourth choice.
+    const part=scoreParts(item),performance=part.assessment;
+    if(trialHasShortfall(item,performance))continue;
     let best=null;
     for(const source of sources){
       if(source.hero.key===item.hero.key)continue;
@@ -47,26 +58,15 @@ function flexChoice(role){
       const signal=Math.min(5,source.strength)*similarity.value*(source.hero.role===role?1:.5);
       if(!best||signal>best.signal)best={source,similarity,signal};
     }
-    const part=scoreParts(item),assessment=kitAssessment(item.hero.key),comfort=personal?Math.max(0,assessment.aim):0;
-    if(part.assessment.effect<-.25&&part.assessment.confidence>=.2)continue;
-    if(!best||best.signal<.5)continue; // A flex suggestion must connect to this player's supported top three.
-    const reason='transfer';
-    const signal=best?.signal||0;
-    choices.push({...item,...best,signal,reason,assessment,flexIndex:50+signal*2+part.peerAdjustment+part.comfort+(part.base-50)*.5+hours.novelty-part.uncertainty});
+    const assessment=kitAssessment(item.hero.key),hours=hoursSignal(item.hero);
+    const transfer=best&&best.signal>=.5?best:null;
+    const hasStrength=performance.areas?.length>0&&performance.effect>0&&performance.confidence>=.25;
+    const reason=transfer?'transfer':hasStrength?'strength':personal&&assessment.aim>=2?'comfort':null;
+    if(!reason)continue;
+    const signal=transfer?.signal||0;
+    choices.push({...item,...transfer,reason,assessment,flexIndex:50+signal*2+part.peerAdjustment+part.comfort+(part.base-50)*.5+hours.novelty*2-part.uncertainty});
   }
-  const transfer=choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0];
-  if(transfer)return transfer;
-  // Always offer a fourth experiment when any unhidden hero remains. If the
-  // profile has no comparable data, fall back to rank context and novelty;
-  // if every option has a supported concern, label the least-poor one a challenge.
-  const remaining=candidates(role).filter(i=>!shown.has(i.hero.key)&&!ignoredHeroes.has(i.hero.key));
-  if(!remaining.length)return null;
-  const eligible=remaining.filter(i=>i.fit.eligible),pool=eligible.length?eligible:remaining;
-  return pool.map(item=>{
-    const part=scoreParts(item),hours=hoursSignal(item.hero),assessment=kitAssessment(item.hero.key),risk=!item.fit.eligible;
-    const aimFit=personal?Math.max(0,assessment.aim)*.5:0;
-    return {...item,reason:risk?'challenge':'discovery',assessment,flexIndex:part.total+hours.novelty*2+aimFit-(risk?10:0)};
-  }).sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
+  return choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
 }
 function validKit(value){return value && Array.isArray(value.abilities)&&value.abilities.length>0&&value.abilities.every(a=>typeof a.name==='string'&&typeof a.description==='string')&&Number.isFinite(value.at)&&value.at<=Date.now();}
 function restoreKits(value){for(const [key,kit] of Object.entries(value||{}))if(/^[a-z0-9-]+$/.test(key)&&validKit(kit)){if(!heroKits[key]||kit.at>heroKits[key].at)heroKits[key]=kit;}}

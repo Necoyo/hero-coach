@@ -96,6 +96,62 @@ test('correlated counters share an area and low contribution prevents survival c
   assert.deepEqual([...areas],['Finishing','Hero utility']);
 });
 
+test('proven all-round performance wins a main slot over a higher index with a clear weakness', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const keys=['rounded','uneven','missing','average'];
+    const heroes=keys.map(key=>({key,name:key,role:'damage'}));
+    const stats={games_played:100,games_won:50,time_played:90000};
+    profile={competitive:{pc:{season:25,damage:{division:'gold'}}}};
+    data={quickplay:{at:Date.now(),source:'OWAPI.EU',stats:{heroes:Object.fromEntries(keys.map(k=>[k,stats]))}}};
+    const own={
+      rounded:{damage:13,finals:13,deaths:7},uneven:{damage:20,finals:20,deaths:13},
+      missing:{damage:20,deaths:1},average:{damage:10,finals:10,deaths:10}
+    };
+    const group={scope:'same-rank',division:'gold',n:40,metrics:Object.fromEntries(
+      ['damage','finals','deaths'].map(k=>[k,{n:40,median:10,q25:6,q75:14}]))};
+    for(const key of keys)referenceCache[referenceKey(key)]={version:2,state:'ready',at:Date.now(),own:{division:'gold',season:25},benchmark:{division:'gold'},current:group};
+    combinedHero=()=>stats;personalRates=h=>own[h.key];
+    recommendationQueue=()=>heroes.map(hero=>({hero,stats}));
+    metaScoreDetail=()=>({score:50,confidence:1});preference=()=>null;
+    recentMetricTrend=()=>({score:0});hoursSignal=()=>({});recentSignal=()=>({});evidence=()=>[];
+    const ranking=()=>recommendations('damage').map(p=>p.hero.key);
+    const flags=heroes.map(h=>performanceAssessment(h).wellRounded);
+    const scores=heroes.map(hero=>mainScore({hero,stats}));
+    const initial=ranking();
+    const focus=coachingReport(heroes[0]).focus.detail;
+    const weak=coachingReport(heroes[1]).focus.label;
+    own.uneven.deaths=6;
+    const recovered=ranking();
+    own.uneven.deaths=13;group.scope='mixed-rank';
+    for(const key of keys)referenceCache[referenceKey(key)].broader=group;
+    return {flags,scores,initial,recovered,focus,weak,mixed:performanceAssessment(heroes[0]).wellRounded};
+  })()`);
+  assert.deepEqual([...result.flags],[true,false,false,false]);
+  assert.ok(result.scores[1]>result.scores[0]);
+  assert.equal(result.initial[0],'rounded');
+  assert.equal(result.recovered[0],'uneven');
+  assert.match(result.focus,/3 areas/);
+  assert.equal(result.weak,'Reduce deaths');
+  assert.equal(result.mixed,false);
+});
+
+test('missing role output, a thin peer sample or an ability shortfall cannot earn all-round priority', () => {
+  const run=dashboard();
+  for(const [role,required] of [['support','healing'],['damage','finals'],['tank','mitigation']]){
+    const checks=run(`(()=>{
+      const weights=performanceWeights({key:'example',role:'${role}'});
+      const rows=Object.keys(weights).filter(k=>k!=='utility').map(k=>({key:k==='finishing'?'finals':k,n:15}));
+      const strengths=['one','two','three','four'];
+      const weak={key:'utility:ability',difference:-4,baseline:8,effect:-.5};
+      const evaluate=(set,gaps=[])=>wellRoundedPerformance(weights,set,strengths,gaps);
+      return [evaluate(rows),evaluate(rows.filter(r=>r.key!=='${required}')),
+        evaluate(rows.map(r=>r.key==='${required}'?{...r,n:4}:r)),evaluate(rows,[weak])];
+    })()`);
+    assert.deepEqual([...checks],[true,false,false,false]);
+  }
+});
+
 test('clear above-median damage and survival appear together on the card', () => {
   const run=dashboard();
   const result=run(`(()=>{
@@ -111,4 +167,26 @@ test('clear above-median damage and survival appear together on the card', () =>
   assert.equal(result[0].label,'Higher damage and fewer deaths');
   assert.match(result[0].detail,/1,605.9 hero damage and 1.9 fewer deaths/);
   assert.equal(result[1].label,'Fewer deaths, damage on track');
+});
+
+test('a major damage shortfall rules out a trial through every selection path', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const hero=key=>({key,role:'damage',name:key});
+    const options=['cassidy','ashe'].map(key=>({hero:hero(key),stats:{games_played:40,time_played:18000,games_won:21},fit:{eligible:true}}));
+    const source={hero:hero('soldier-76'),strength:4};
+    let active=options,hasSource=true;
+    candidates=()=>active;recommendations=()=>[];transferSources=()=>hasSource?[source]:[];
+    kitSimilarity=()=>({shared:[{label:'aim'},{label:'poke'}],weight:5,value:.8});
+    kitAssessment=()=>({aim:3});hoursSignal=()=>({novelty:1});
+    const row={key:'damage',effect:-1,value:5200,baseline:10000,difference:-4800,n:24};
+    scoreParts=item=>({assessment:{effect:.4,confidence:.6,areas:['Finishing'],rows:item===options[0]?[row]:[]},
+     peerAdjustment:item===options[0]?10:0,base:50,comfort:0,uncertainty:0});
+    const pick=()=>flexChoice('damage')?.hero.key??null;
+    const transfer=pick();hasSource=false;const own=pick();
+    active=[options[0]];personal=true;const noForcedPick=pick();
+    row.difference=-300;row.effect=-.02;const improved=pick();
+    return [transfer,own,noForcedPick,improved];
+  })()`);
+  assert.deepEqual([...result],['ashe','ashe',null,'cassidy']);
 });

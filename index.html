@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overwatch 2 · Hero Coach</title>
 <link rel="stylesheet" href="assets/css/site.css?v=401a20d39a0c">
-<link rel="stylesheet" href="assets/css/lobby.css?v=2ffdb1405791">
+<link rel="stylesheet" href="assets/css/lobby.css?v=9ec805b25c98">
 
 
 <body class="christmas" data-season="christmas" data-wallpaper="original">
@@ -21,7 +21,7 @@
 
 <section class="recommendations" aria-labelledby="advice">
 <div class="row spread"><h2 id="advice">Your hero picks</h2><a href="#heroes" class="jump-link">Hero stats ↓</a></div>
-<p class="muted advice-intro">Your top mains and one hero to try per role.</p>
+<p class="muted advice-intro">Select a portrait to compare your stats with players on the same hero.</p>
 <div class="row advice-controls"><details class="info-popover advice-basis"><summary>How picks work</summary><div class="info-content"><p id="modeExplanation" class="muted"></p><p id="adviceStatus" class="muted" role="status"></p><p>Not for you? Click × on a hero; the next pick moves up.</p></div></details><button type="button" id="resetSuggestions" disabled>Restore all suggestions</button></div><p id="metaStatus" class="muted" role="status"></p><div id="dismissalFeedback" class="dismissal-feedback" hidden><span id="dismissalNotice" role="status" aria-live="polite"></span><button id="undoDismissal" type="button">Undo</button></div><div class="advice-role-switch" role="group" aria-label="Show picks for a role">
 <button type="button" aria-controls="recommendations" data-pick-role="support" aria-pressed="true">Support</button>
 <button type="button" aria-controls="recommendations" data-pick-role="damage" aria-pressed="false">DPS</button>
@@ -36,10 +36,10 @@
 </section>
 <details><summary>How do recommendations work?</summary>
 <p><strong>Your mains.</strong> Hero Coach ranks heroes you’ve played using your Competitive and Quick Play results. It looks at what each role contributes per 10 minutes, then compares you with other players on the same hero where data is available. The comparison uses your role rank when possible. Competitive win rates and Less Aim, when enabled, also influence the order.</p>
-<p><strong>How much data is enough?</strong> Five games and 30 minutes on a hero give a first sample. Gray portraits mean there isn’t enough evidence to assess that hero yet. Open “Why this pick?” to see whether you need more games, a missing stat, or more comparison players.</p>
-<p><strong>Your fourth pick.</strong> A hero to try for fun. Where possible, its card names a familiar hero and the skills they share. If there’s no suitable match, the card explains the other reason for the suggestion.</p>
+<p><strong>How much data is enough?</strong> Five games and 30 minutes on a hero give a first sample. Gray portraits mean there isn’t enough evidence to assess that hero yet. Select a portrait to see your stats beside the peer median and find out which comparisons are available.</p>
+<p><strong>Your fourth pick.</strong> A hero to learn through skills you already use well, a measured strength on that hero, or your Less Aim setting. A substantial shortfall in a core role stat can rule out a trial. If the remaining heroes have no evidence of a fit, the slot stays open.</p>
 <p><strong>Recent form.</strong> Refresh after playing. When enough new playtime is visible, the dashboard can compare changes in your stats with your earlier sessions. This history stays in the current browser and may disappear when a private window closes.</p>
-<details><summary>What affects the order?</summary><p>Support comparisons include healing and survival. DPS comparisons include damage, finishing and survival. Tanks also have mitigation. The model checks the stats available for that hero, including assists and hero-specific abilities. Low deaths earn credit when the other contribution stats support it.</p><p>Each metric needs at least three reference players. Small samples and comparisons across ranks carry less weight. When eligible heroes have different amounts of evidence, those with stronger evidence come first. Within each evidence level, your same-hero performance has the largest potential effect. Competitive population stats can move the score by up to two points. Playtime helps establish confidence, and a short winning streak has little weight.</p></details>
+<details><summary>What affects the order?</summary><p>Support comparisons include healing and survival. DPS comparisons include damage, finishing and survival. Tanks also have mitigation. The model checks the stats available for that hero, including assists and hero-specific abilities. Low deaths earn credit when the other contribution stats support it.</p><p>Each metric needs at least three reference players. Small samples and comparisons across ranks carry less weight. When eligible heroes have different amounts of evidence, those with stronger evidence come first. Among supported picks, heroes with several independent strengths and no clear weakness come first when every core role area has a reliable rank comparison. The index orders the heroes within each group. Competitive population stats can move the score by up to two points. Playtime helps establish confidence, and a short winning streak has little weight.</p></details>
 <a href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API and source limitations</a></details><details id="connectionPanel"><summary>Data and connection</summary><label>Profile source <select id="profileProvider"><option value="auto">Automatic · OWAPI.EU → OverFast</option><option value="eu">OWAPI.EU only</option><option value="overfast">OverFast only</option></select></label><p>Automatic tries the second source when data is missing. Both read public Blizzard profiles. Meta and hero descriptions come from OverFast.</p><div id="providerDiagnostics" aria-live="polite"></div><div id="dataDetails"></div></details><details><summary>Import or save a snapshot</summary><p id="storageNote">Your settings and successful updates are saved automatically in this browser.</p>
 <p>Save a successful update as a snapshot. You can also save the JSON for <a id="competitiveLink" target="_blank" rel="noopener">Competitive</a> or <a id="quickplayLink" target="_blank" rel="noopener">Quick Play</a> directly and open it here.</p>
 <div class="row"><button type="button" id="save">Save snapshot</button><label>Game mode for an imported file <select id="importMode"><option value="competitive">Competitive</option><option value="quickplay">Quick Play</option></select></label><label>Open JSON <input type="file" id="file" accept=".json,application/json"></label></div>
@@ -49,15 +49,15 @@
 <dialog id="streetView" aria-label="Wallpaper view"><div class="street-view-tools"><span id="streetCaption">Winter Wonderland</span><button type="button" id="closeStreet" autofocus>Back to Hero Coach</button></div></dialog>
 <!-- Ordered scripts share the existing app state; keep this order when moving sections. -->
 <script defer src="assets/js/00-peer-profiles.js?v=82adab66178f"></script>
-<script defer src="assets/js/01-reference-comparisons.js?v=3bcb2c5fae1d"></script>
+<script defer src="assets/js/01-reference-comparisons.js?v=dc85c4f353bc"></script>
 <script defer src="assets/js/02-profile-data.js?v=f32837a28f6d"></script>
-<script defer src="assets/js/03-advice-engine.js?v=0ed41939aab5"></script>
-<script defer src="assets/js/04-recommendations.js?v=68e96a7883f9"></script>
-<script defer src="assets/js/05-hero-details.js?v=278a532bc2d9"></script>
+<script defer src="assets/js/03-advice-engine.js?v=109146bd090d"></script>
+<script defer src="assets/js/04-recommendations.js?v=fb9dc4b7de3b"></script>
+<script defer src="assets/js/05-hero-details.js?v=a622457eb5b1"></script>
 <script defer src="assets/js/06-data-sources.js?v=e64fd4435be8"></script>
 <script defer src="assets/js/07-account-controls.js?v=386c35d5a007"></script>
 <script defer src="assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
 <script defer src="assets/js/08-world.js?v=acadc285fe28"></script>
-<script defer src="assets/js/09-interface-and-startup.js?v=0b8d51353556"></script>
+<script defer src="assets/js/09-interface-and-startup.js?v=b350e6437c14"></script>
 
 </html>

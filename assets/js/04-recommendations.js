@@ -72,10 +72,20 @@ function recommendations(role){
  const queue=recommendationQueue(role);
  const evidenceOrder={supported:2,limited:1,unassessed:0};
  // At the displayed precision, prefer the stronger personal comparison on a tie.
- const displayedScore=item=>Math.round(10*mainScore(item));
- const ranked=queue.sort((a,b)=>evidenceOrder[adviceEvidence(b.hero).level]-evidenceOrder[adviceEvidence(a.hero).level]||displayedScore(b)-displayedScore(a)||scoreParts(b).peerAdjustment-scoreParts(a).peerAdjustment||mainScore(b)-mainScore(a)||a.hero.name.localeCompare(b.hero.name));
+ const rankKeys=new Map(queue.map(item=>{
+  const level=adviceEvidence(item.hero).level;
+  const priority=level==='supported'&&performanceAssessment(item.hero).wellRounded?1:0;
+  return [item,{level:evidenceOrder[level],priority,parts:scoreParts(item)}];
+ }));
+ const ranked=queue.sort((a,b)=>{
+  const left=rankKeys.get(a),right=rankKeys.get(b);
+  return right.level-left.level||right.priority-left.priority
+   ||Math.round(10*right.parts.total)-Math.round(10*left.parts.total)
+   ||right.parts.peerAdjustment-left.parts.peerAdjustment||right.parts.total-left.parts.total
+   ||a.hero.name.localeCompare(b.hero.name);
+ });
  const picks=ranked.slice(0,3), runnerUp=ranked[3];
- if(runnerUp&&adviceEvidence(runnerUp.hero).level==='supported'){
+ if(runnerUp&&adviceEvidence(runnerUp.hero).level==='supported'&&rankKeys.get(picks[2]).priority===rankKeys.get(runnerUp).priority){
   const gap=Math.abs(mainScore(picks[2])-mainScore(runnerUp));
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
@@ -286,17 +296,18 @@ function renderAdvice() {
       const info=node("div","","pick-info");
       const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');
       inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);
+      const statsPortrait=infoPopover(hero.name+' · Full stats',pickExplanation(item),hero);
       if(index===0){
         const heading=node('div','','main-pick-heading'),name=node('div','','main-pick-title');
         name.append(node('small',confidence.label==='Personal signal only'?'Career record':confidence.level==='unassessed'?'Early pick':confidence.level==='limited'?'Tentative main':'Top main','main-pick-label'),inspectButton);
-        heading.append(portrait(hero),name);row.append(heading);
+        heading.append(statsPortrait,name);row.append(heading);
       }else{
-        row.append(portrait(hero));info.append(inspectButton);
+        const heading=node('div','','runner-heading');heading.append(statsPortrait,inspectButton);row.append(heading);
       }
-      const own=index===0?coachingSignals(hero):node('span',coachingReport(hero).strength.label,'runner-strength');
+      const own=coachingSignals(hero);
       const badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
-      const footer=node('div','','pick-footer');footer.append(badge,infoPopover('Why this pick?',pickExplanation(item)));
+      const footer=node('div','','pick-footer');footer.append(badge);
       info.append(own,footer);
       row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · Competitive stats at the comparison rank" : "");
       row.append(info);
@@ -309,18 +320,16 @@ function renderAdvice() {
       const top=node('div','','row'),inspect=node('button',flex.hero.name,'pick-name');inspect.type='button';inspect.onclick=()=>{selectedRole=role;selectedHero=flex.hero.key;render();byId('heroes').scrollIntoView({behavior:'smooth'});};
       const dismiss=node('button','×','flex-dismiss');dismiss.type='button';dismiss.setAttribute('aria-label',"Ignore flex "+flex.hero.name);dismiss.onclick=()=>setIgnored(flex.hero.key,true);
       const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
-      top.append(portrait(flex.hero),inspect,dismiss);flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
-      const metaContext=metaScoreDetail(flex);
-      const explanation=flex.reason==='transfer'?"Related to your "+flex.source.hero.name+': '+flex.similarity.shared.map(x=>x.label).join(' + ')+'.':flex.reason==='comfort'?"Fits Less Aim: "+flex.assessment.note:flex.reason==='challenge'?"Your other unlisted options are hidden or your stats show a concern. Try this as a challenge, not a main.":metaContext.score!==null?"A wildcard based on Competitive stats at the comparison rank.":"An exploratory pick. There’s too little data to judge your fit yet.";
+      flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
+      const explanation=flex.reason==='transfer'?'Shares '+flex.similarity.shared.map(x=>x.label).join(' and ')+' with your '+flex.source.hero.name+'.':flex.reason==='comfort'?'Fits your Less Aim setting. '+flex.assessment.note:'You already outperform peers in '+performanceAssessment(flex.hero).areas.join(', ').toLowerCase()+'.';
       flexPanel.append(coachingSignals(flex.hero),node('p',explanation));
 
-      const details=node('div');details.append(coachingSignals(flex.hero),comparisonTable(flex.hero),evidencePanel(flex.hero));
+      const details=node('div');details.append(comparisonTable(flex.hero),node('p',explanation),coachingSignals(flex.hero),evidencePanel(flex.hero));
       details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
       if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
-      details.append(node('p',flex.reason==='transfer'?"Trial index "+fmt(flex.flexIndex)+" combines the source hero's measured performance with shared mechanics, this hero's measured performance, and small meta, novelty and optional Less Aim adjustments. It is an experiment, not a guarantee.":flex.reason==='challenge'?"Trial index "+fmt(flex.flexIndex)+" picks the least concerning remaining option. Your available stats flag it as a challenge, so treat it as a for-fun experiment rather than a main.":"Trial index "+fmt(flex.flexIndex)+" uses available rank context, personal stats, playtime novelty and optional Less Aim fit. It is a wildcard experiment, not a verified personal fit."));
-      flexPanel.append(infoPopover("Why this trial pick?",details));
-    }else flexPanel.append(node('p',"Every other hero is hidden or already listed. Use Restore all suggestions to reveal another trial."));
+      top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero),inspect,dismiss);
+    }else flexPanel.append(node('p',"No promising trial in the remaining heroes yet."));
     card.append(flexPanel);
     const practice=practiceCandidates(role);
     if(practice.length){const warnings=node('details','','practice-warnings');warnings.append(node('summary',"Improve first · "+practice.map(x=>x.hero.name).join(', ')));for(const item of practice)warnings.append(node('p',item.hero.name+' · '+item.fit.reason));card.append(warnings);}
