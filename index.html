@@ -5,6 +5,7 @@
 <title>Overwatch 2 · Hero Coach</title>
 <link rel="stylesheet" href="assets/css/site.css?v=401a20d39a0c">
 <link rel="stylesheet" href="assets/css/lobby.css?v=ed0a1786df42">
+<link rel="stylesheet" href="assets/css/landmarks.css?v=85738e726abc">
 
 
 <body class="christmas" data-season="christmas" data-wallpaper="original">
@@ -13,6 +14,14 @@
     <div class="street-base" aria-hidden="true"></div><div class="street-season" aria-hidden="true"></div>
     <div class="scenery-plane">
       <div class="aurora-sky" aria-hidden="true"></div>
+      <div class="landmark-effect" aria-hidden="true">
+        <div class="tower-beams"><i></i><i></i></div>
+        <div class="polar-sky"><i></i></div>
+        <div class="midnight-street"><i></i></div>
+        <div class="festive-frontage"></div>
+        <div class="tree-lights"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <button id="sceneLandmark" class="scene-landmark" type="button" aria-label="Northern lights" aria-pressed="false" tabindex="-1"></button>
       <div class="inn-light lamp-left" aria-hidden="true"></div><div class="inn-light lamp-right" aria-hidden="true"></div>
       <button id="innDoor" class="inn-door" type="button" aria-label="Inn door" aria-pressed="false" tabindex="-1" title="Open the inn door">
         <span class="door-interior" aria-hidden="true"><span class="back-room"></span><i class="door-leaf"></i><i class="door-leaf right"></i></span>
@@ -58,7 +67,7 @@
 </details>
 <footer class="muted"><button id="openStreet" class="street-button" type="button" aria-haspopup="dialog">View wallpaper</button> <a href="https://overwatch.blizzard.com/en-us/career/Necoy-2548/" id="profileLink" target="_blank" rel="noopener">Blizzard profile</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API</a><p><small>OWAPI.EU and OverFast read public Blizzard profiles and may return cached data. Personal stats are filtered by platform. Meta stats are filtered by platform, region, game mode and available rank group.</small></p></footer>
 </main>
-<dialog id="streetView" aria-label="Wallpaper view"><div class="street-view-tools"><div><span id="streetCaption">Winter Wonderland</span><small class="street-hint">Try the inn door on the right.</small></div><button type="button" id="closeStreet" autofocus>Back to Hero Coach</button></div></dialog>
+<dialog id="streetView" aria-label="Wallpaper view"><div class="street-view-tools"><div><span id="streetCaption">Winter Wonderland</span><small class="street-hint" id="streetHint"></small></div><div class="street-actions"><button type="button" id="landmarkShortcut" aria-pressed="false">Northern lights</button><button type="button" id="closeStreet" autofocus>Back to Hero Coach</button></div></div></dialog>
 <!-- Ordered scripts share the existing app state; keep this order when moving sections. -->
 <script defer src="assets/js/00-peer-profiles.js?v=82adab66178f"></script>
 <script defer src="assets/js/01-reference-comparisons.js?v=dc85c4f353bc"></script>
@@ -69,7 +78,7 @@
 <script defer src="assets/js/06-data-sources.js?v=5aee418e017e"></script>
 <script defer src="assets/js/07-account-controls.js?v=386c35d5a007"></script>
 <script defer src="assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
-<script defer src="assets/js/08-world.js?v=09ea67737e84"></script>
+<script defer src="assets/js/08-world.js?v=55d901d982b7"></script>
 <script defer src="assets/js/09-interface-and-startup.js?v=c57ac565cd2d"></script>
 
 </html>

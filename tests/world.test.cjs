@@ -74,3 +74,28 @@ test('wallpaper and Christmas are independent across all four combinations and r
     }
   }
 });
+
+test('every scene has its own reversible landmark, synchronized with its wallpaper control',()=>{
+  const world=openWorld(null,true);
+  const hotspot=world.byId('sceneLandmark'),shortcut=world.byId('landmarkShortcut');
+  const door=world.byId('innDoor'),names=new Set();
+  for(const style of ['wallpaperOriginal','wallpaperStreet']){
+    world.byId(style).onclick();
+    for(let i=0;i<2;i++){
+      world.byId('christmasToggle').onclick();
+      assert.equal(shortcut['aria-pressed'],'false');
+      assert.equal(hotspot['aria-label'],shortcut.textContent);
+      assert.ok(world.byId('streetHint').textContent);
+      names.add(shortcut.textContent);
+      hotspot.onclick();
+      assert.equal(world.body.dataset.landmark,'lit');
+      assert.equal(shortcut['aria-pressed'],'true');
+      shortcut.onclick();
+      assert.equal(world.body.dataset.landmark,'idle');
+      assert.equal(hotspot['aria-pressed'],'false');
+      shortcut.onclick();
+      assert.equal(door['aria-pressed'],'false');
+    }
+  }
+  assert.equal(names.size,4);
+});

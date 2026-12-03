@@ -1,0 +1,141 @@
+/* All positions are in the painted image, including the separately cropped street on phones. */
+.scenery-plane {
+  --clock-x:72.7%; --clock-y:14.2%; --clock-w:4.2%;
+  --tree-x:95.9%; --tree-w:10%;
+  --pub-x:88%; --pub-w:13%;
+}
+body[data-wallpaper=original][data-season=base] {--hit-x:82.5%;--hit-y:2%;--hit-w:14%;--hit-h:39%;}
+body[data-wallpaper=original][data-season=christmas] {--hit-x:42%;--hit-y:1%;--hit-w:40%;--hit-h:29%;}
+body[data-wallpaper=street][data-season=base] .scenery-plane {
+  --hit-x:calc(var(--clock-x) - var(--clock-w));--hit-y:1.5%;--hit-w:calc(var(--clock-w) * 2);--hit-h:38%;
+}
+body[data-wallpaper=street][data-season=christmas] .scenery-plane {
+  --hit-x:calc(var(--tree-x) - var(--tree-w) * .44);--hit-y:29%;--hit-w:var(--tree-w);--hit-h:45%;
+}
+#streetWorld .scene-landmark, #streetWorld .scene-landmark:hover {
+  all:unset;display:block;position:absolute;pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  left:var(--hit-x);top:var(--hit-y);width:var(--hit-w);height:var(--hit-h);border-radius:18%;
+}
+#streetWorld .scene-landmark:focus-visible {outline:2px solid #fff3c9;outline-offset:-3px;background:#ffeaca12;}
+#streetView #innDoor,#streetView #innDoor:hover {padding:0;min-height:0;border:0;border-radius:0;background:transparent;}
+.landmark-effect,.landmark-effect>div {position:absolute;inset:0;pointer-events:none;}
+.landmark-effect {overflow:hidden;opacity:0;transition:opacity 1.15s ease;}
+body[data-landmark=lit] .landmark-effect {opacity:1;}
+.landmark-effect>div {display:none;}
+
+/* The beams pivot at the gold opening in the spire. The pools stay on the terrace. */
+body[data-wallpaper=original][data-season=base] .tower-beams {
+  display:block;background:
+    radial-gradient(ellipse 1% 3.8% at 89.7% 18.5%,#fff5cdcc,transparent),
+    radial-gradient(ellipse 6% 9% at 89.7% 18.5%,#ffd48665,transparent),
+    radial-gradient(ellipse 6.5% 2.8% at 88% 85%,#ffe0a547,transparent);
+}
+.tower-beams i {
+  position:absolute;left:89.7%;bottom:81.5%;width:20%;height:90%;
+  transform-origin:50% 100%;transform:translateX(-50%) rotate(-63deg);
+  background:conic-gradient(from -11deg at 50% 100%,transparent 0deg,#bdddfd30 6deg,#fff1ce78 11deg,#c1d9fa32 16deg,transparent 22deg);
+  mask-image:linear-gradient(to top,#000 1%,#000b 45%,transparent 100%);
+}
+.tower-beams i+i {transform:translateX(-50%) rotate(-82deg);opacity:.73;}
+body[data-landmark=lit] .tower-beams i {animation:harbour-sweep 12s ease-in-out alternate infinite;}
+body[data-landmark=lit] .tower-beams i+i {animation-direction:alternate-reverse;animation-duration:17s;animation-delay:-6s;}
+@keyframes harbour-sweep {
+  from {transform:translateX(-50%) rotate(-86deg);}
+  to {transform:translateX(-50%) rotate(-39deg);}
+}
+
+/* Use the folds of the painted aurora for both the sky and its flipped reflection. */
+body[data-wallpaper=original][data-season=christmas] .polar-sky {display:block;}
+.polar-sky::before,.polar-sky::after,.polar-sky i {
+  content:"";position:absolute;inset:0;background:var(--lobby-winter) center/100% 100% no-repeat;
+}
+.polar-sky::before {
+  transform:translate(-3%,.25%) scale(1.09);transform-origin:70% 16%;
+  mask-image:radial-gradient(ellipse 33% 21% at 64% 12%,#000 45%,transparent 95%);
+  filter:saturate(2.6) brightness(2.05) hue-rotate(-12deg);mix-blend-mode:screen;
+}
+.polar-sky::after {
+  transform:translate(-22%,4%) scaleX(1.14) skewX(-10deg);
+  mask-image:radial-gradient(ellipse 26% 13% at 62% 12%,#000 24%,transparent 96%),linear-gradient(to bottom,transparent,#000 7%);
+  mask-composite:intersect;
+  filter:brightness(1.7) saturate(2) hue-rotate(43deg);mix-blend-mode:screen;opacity:.88;
+}
+.polar-sky i {
+  inset:60% 41% 14% 12%;background-size:140% 490%;background-position:76% 10%;
+  transform:scaleY(-1);filter:saturate(1.65) brightness(1.7) blur(2px);mix-blend-mode:screen;
+  mask-image:radial-gradient(ellipse 49% 34% at 51% 66%,#0007 15%,transparent);
+}
+body[data-landmark=lit] .polar-sky::before {animation:polar-tide 13s ease-in-out alternate infinite;}
+body[data-landmark=lit] .polar-sky::after {animation:polar-echo 19s ease-in-out alternate infinite;}
+@keyframes polar-tide {to{transform:translate(1%,.5%) scale(1.14) skewX(5deg);}}
+@keyframes polar-echo {to{transform:translate(-17%,1%) scaleX(1.06) skewX(-2deg);}}
+
+/* Relight the original street twice. Keep the warm exposure local to real light sources. */
+body[data-wallpaper=street][data-season=base] .midnight-street {display:block;}
+.midnight-street,.midnight-street::before,.festive-frontage {background:var(--door-art) center/100% 100% no-repeat;}
+.midnight-street {background-color:#7594c4;background-blend-mode:multiply;}
+.midnight-street::after {
+  content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a124a90,#111f401c 52%,#11193645);
+}
+.midnight-street::before {
+  content:"";position:absolute;inset:0;z-index:1;filter:saturate(1.48) brightness(1.34);
+  mask-image:radial-gradient(ellipse var(--clock-w) 9% at var(--clock-x) var(--clock-y),#000 30%,transparent 88%),
+    radial-gradient(ellipse var(--pub-w) 33% at var(--pub-x) 54%,#000 21%,transparent 95%),
+    radial-gradient(ellipse 11% 22% at 6% 41%,#000 10%,transparent),
+    radial-gradient(ellipse 9% 22% at 97% 82%,#000 15%,transparent 94%),
+    radial-gradient(ellipse 18% 6% at 78% 79%,#0009,transparent);
+}
+.midnight-street i {
+  position:absolute;z-index:2;inset:0;background:
+    radial-gradient(ellipse var(--clock-w) 6% at var(--clock-x) var(--clock-y),#ffc87965,transparent),
+    radial-gradient(ellipse var(--pub-w) 5% at var(--pub-x) 77%,#ffb97634,transparent);
+}
+body[data-wallpaper=street][data-season=christmas] .festive-frontage {
+  display:block;filter:brightness(1.42) saturate(1.55);
+  mask-image:radial-gradient(ellipse var(--tree-w) 31% at var(--tree-x) 53%,#000 50%,transparent),
+    radial-gradient(ellipse var(--pub-w) 22% at var(--pub-x) 48%,#000 30%,transparent),
+    radial-gradient(ellipse 22% 7% at var(--pub-x) 79%,#000a 20%,transparent);
+}
+body[data-wallpaper=street][data-season=christmas] .tree-lights {
+  display:block;inset:31.2% auto auto var(--tree-x);width:var(--tree-w);height:44%;transform:translateX(-50%);
+  background:radial-gradient(ellipse 35% 12% at 50% 2%,#fff1c64d,transparent 90%);
+}
+.tree-lights::before {
+  content:"";position:absolute;left:50%;top:1%;width:9%;height:4%;transform:translate(-50%,-50%);
+  background:#fffbd8;box-shadow:0 0 7px 3px #ffd471,0 0 17px 5px #ffbd4d88;border-radius:50%;
+}
+.tree-lights i {
+  position:absolute;left:50%;top:18%;width:22%;height:3.3%;transform:translateX(-50%) rotate(-13deg);border-radius:50%;
+  background:radial-gradient(ellipse at center,#fffbdb 0 13%,#ffd476 23%,#fdac3766 43%,transparent 72%) left center/19% 100% repeat-x;
+  filter:drop-shadow(0 1px 3px #ffa72b);
+}
+.tree-lights i:nth-child(2){top:33%;width:37%;background-size:16% 100%;}
+.tree-lights i:nth-child(3){top:48%;width:55%;background-size:12% 100%;}
+.tree-lights i:nth-child(4){top:64%;width:70%;background-size:10% 100%;}
+.tree-lights i:nth-child(5){top:79%;width:82%;background-size:9% 100%;}
+body[data-landmark=lit] .tree-lights i {animation:tree-warmth 1.8s both;}
+body[data-landmark=lit] .tree-lights i:nth-child(2){animation-delay:.18s;}
+body[data-landmark=lit] .tree-lights i:nth-child(3){animation-delay:.35s;}
+body[data-landmark=lit] .tree-lights i:nth-child(4){animation-delay:.52s;}
+body[data-landmark=lit] .tree-lights i:nth-child(5){animation-delay:.7s;}
+@keyframes tree-warmth {from{opacity:0;}to{opacity:1;}}
+
+#streetView .street-hint {display:block;margin-top:3px;color:#ffe0a6;}
+.street-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+#landmarkShortcut[aria-pressed=true] {border-color:#ffe0a6;color:#ffdd91;background:#172a38;}
+@media (max-aspect-ratio:4/3) {
+  body[data-wallpaper=original][data-season=base]:has(#streetView[open]) {--scene-x:94%;}
+  body[data-wallpaper=original][data-season=christmas]:has(#streetView[open]) {--scene-x:70%;}
+  body[data-wallpaper=street][data-season=christmas]:has(#streetView[open]) {--scene-x:99%;}
+}
+@media(max-width:700px){
+  .scenery-plane {--clock-x:34.3%;--clock-w:10.8%;--tree-x:93.2%;--tree-w:25.8%;--pub-x:74%;--pub-w:33%;}
+  #streetView .street-view-tools {align-items:flex-start;flex-direction:column;gap:7px;padding:12px 14px max(12px,env(safe-area-inset-bottom));}
+}
+@media(max-width:700px) and (max-aspect-ratio:4/3){
+  body[data-wallpaper=street][data-season=base]:has(#streetView[open]) {--scene-x:60%;}
+}
+@media(prefers-reduced-motion:reduce){
+  .landmark-effect {transition:none;}
+  body[data-landmark=lit] .landmark-effect *,body[data-landmark=lit] .landmark-effect ::before,body[data-landmark=lit] .landmark-effect ::after {animation:none!important;}
+}
