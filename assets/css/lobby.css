@@ -657,16 +657,6 @@ header .light-swag i:nth-child(6) {--bulb:#ffe399;--angle:11deg;animation-delay:
 }
 body[data-season=christmas] .scenery-plane {--door-art:var(--street-dressing);}
 .aurora-sky,.inn-light,.inn-door,.threshold-light,.street-hint {display:none;}
-body[data-wallpaper=original][data-season=christmas] .aurora-sky {
-  display:block;position:absolute;inset:0;background:var(--lobby-winter) center/100% 100% no-repeat;
-  mask-image:radial-gradient(ellipse 29% 15% at 64% 16%,black 42%,transparent 100%);
-  transform-origin:64% 16%;filter:saturate(1.22) brightness(1.14);
-  animation:aurora-sway 12s ease-in-out -4s alternate infinite;
-}
-@keyframes aurora-sway {
-  from {transform:translate(-.28%,.22%) scale(1.008) skewX(-1.3deg);opacity:.69;}
-  to {transform:translate(.5%,-.32%) scale(1.035) skewX(1.7deg);opacity:.95;}
-}
 body[data-wallpaper=street] .inn-light {
   display:block;position:absolute;width:var(--lamp-width);aspect-ratio:1;
   top:var(--lamp-y);left:var(--lamp-a);transform:translate(-50%,-50%);

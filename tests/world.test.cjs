@@ -99,3 +99,21 @@ test('every scene has its own reversible landmark, synchronized with its wallpap
   }
   assert.equal(names.size,4);
 });
+
+test('clock works from the dashboard in both seasons, independently of the tree and inn',()=>{
+  const world=openWorld(null),clock=world.byId('dashboardClock'),face=world.byId('winterClock');
+  const tree=world.byId('sceneLandmark'),door=world.byId('innDoor');
+  assert.equal(clock.hidden,true);
+  world.byId('wallpaperStreet').onclick();
+  assert.equal(clock.hidden,false);assert.equal(face.hidden,false);
+  clock.onclick();tree.onclick();door.onclick();
+  face.onclick();
+  assert.equal(clock['aria-pressed'],'false');
+  assert.equal(tree['aria-pressed'],'true');
+  assert.equal(door['aria-pressed'],'true');
+  world.byId('christmasToggle').onclick();
+  assert.equal(face.hidden,true);assert.equal(clock.hidden,false);
+  clock.onclick();assert.equal(tree['aria-pressed'],'true');
+  tree.onclick();assert.equal(clock['aria-pressed'],'false');
+  assert.equal(world.body.dataset.nightfall,'dusk');
+});

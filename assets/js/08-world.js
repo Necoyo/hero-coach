@@ -15,7 +15,7 @@ const landmarks={
   },
   street:{
     base:{name:'Nightfall in King’s Row',hint:'Touch the clock tower to turn dusk into night. The inn door opens, too.'},
-    christmas:{name:'Christmas tree lights',hint:'Touch the Christmas tree to light up the inn. You can also open its door.'}
+    christmas:{name:'Christmas tree lights',hint:'Light the tree, touch the clock for nightfall, or open the inn door.'}
   }
 };
 let wallpaper='original';
@@ -54,7 +54,18 @@ function setLandmark(active){
     byId(id).setAttribute('aria-pressed',String(active));
   }
 }
-function toggleLandmark(){setLandmark(document.body.dataset.landmark!=='lit');}
+function setNightfall(active){
+  document.body.dataset.nightfall=active?'night':'dusk';
+  for(const id of ['dashboardClock','winterClock'])byId(id).setAttribute('aria-pressed',String(active));
+  if(wallpaper==='street' && streetSeason==='base')setLandmark(active);
+}
+function toggleNightfall(){setNightfall(document.body.dataset.nightfall!=='night');}
+function toggleLandmark(){
+  if(wallpaper==='street' && streetSeason==='base')toggleNightfall();
+  else setLandmark(document.body.dataset.landmark!=='lit');
+}
+byId('dashboardClock').onclick=toggleNightfall;
+byId('winterClock').onclick=toggleNightfall;
 byId('sceneLandmark').onclick=toggleLandmark;
 byId('landmarkShortcut').onclick=toggleLandmark;
 const wallpaperDialog=byId('streetView');
@@ -62,6 +73,7 @@ byId('openStreet').onclick=()=>{
   wallpaperDialog.prepend(byId('streetWorld'));
   byId('innDoor').tabIndex=wallpaper==='street'?0:-1;
   byId('sceneLandmark').tabIndex=0;
+  byId('winterClock').tabIndex=byId('winterClock').hidden?-1:0;
   wallpaperDialog.showModal();
 };
 byId('closeStreet').onclick=()=>wallpaperDialog.close();
@@ -69,6 +81,7 @@ wallpaperDialog.onclose=()=>{
   document.body.prepend(byId('streetWorld'));
   byId('innDoor').tabIndex=-1;
   byId('sceneLandmark').tabIndex=-1;
+  byId('winterClock').tabIndex=-1;
 };
 
 
@@ -78,6 +91,9 @@ function setWallpaper(id,remember=false){
   setLandmark(false);
   wallpaper=id;
   document.body.dataset.wallpaper=id;
+  setNightfall(false);
+  byId('dashboardClock').hidden=id!=='street';
+  byId('winterClock').hidden=id!=='street' || streetSeason!=='christmas';
   const caption=wallpapers[id][streetSeason]||streetSeasons[streetSeason].caption;
   byId('streetCaption').textContent=caption;
   const landmark=landmarks[id][streetSeason];
