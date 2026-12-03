@@ -190,3 +190,37 @@ test('a major damage shortfall rules out a trial through every selection path', 
   })()`);
   assert.deepEqual([...result],['ashe','ashe',null,'cassidy']);
 });
+
+test('withholds rankings until the active profile and its complete comparison have settled',()=>{
+  const run=dashboard();
+  run("const k=[account.player.toLowerCase(),account.platform].join('|');busy=true");
+  assert.equal(run('pickReadiness().hold'),true);
+  run("data.quickplay={};referenceBatch[k]={state:'ready',partial:true};referencePending.add(k);busy=false");
+  assert.equal(run('pickReadiness().hold'),true);
+  run("referenceBatch[k].partial=false");
+  assert.equal(run('pickReadiness().hold'),true);
+  run("referencePending.delete(k);referencePending.add('another-player|pc')");
+  assert.match(run('pickReadiness().text'),/Picks ready/);
+  run("referenceBatch[k]={state:'error'}");
+  assert.match(run('pickReadiness().text'),/unavailable/);
+  run("errors.quickplay=errors.competitive='offline'");
+  assert.match(run('pickReadiness().text'),/Saved profile/);
+});
+
+test('empty trials explain the actual exclusions and keep top three out of the list',()=>{
+  const run=dashboard();
+  run(`const hero=key=>({hero:{key,role:'damage',name:key},stats:{games_played:22,time_played:9000},fit:{eligible:true}});
+    const main=hero('soldier-76'),low=hero('cassidy'),hidden=hero('ashe'),newHero=hero('genji');
+    newHero.stats={games_played:3,time_played:1800};
+    recommendations=()=>[main];candidates=()=>[main,low,hidden,newHero];transferSources=()=>[];
+    ignoredHeroes.add('ashe');hoursSignal=()=>({novelty:1});
+    const metric={key:'damage',label:'Hero damage',value:5200,baseline:10000,difference:-4800,effect:-1,n:20};
+    scoreParts=i=>({assessment:{effect:0,areas:[],confidence:.5,rows:i===low?[metric]:[]}});
+    const result=trialSelection('damage');
+  `);
+  assert.equal(run('result.pick'),null);
+  assert.deepEqual([...run('result.excluded.map(x=>x.reason)')],['metric','ignored','noMatch']);
+  assert.match(run('trialExclusion(result.excluded[0])'),/5,200.*10,000/);
+  assert.match(run('trialExclusion(result.excluded[1])'),/Restore all/);
+  assert.match(run('trialExclusion(result.excluded[2])'),/2 more games/);
+});

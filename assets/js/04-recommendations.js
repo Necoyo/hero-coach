@@ -230,6 +230,60 @@ function rankControls(role) {
   block.append(current,settings);
   return block;
 }
+function pickReadiness(){
+  const key=[account.player.toLowerCase(),account.platform].join('|'),batch=referenceBatch[key];
+  const hasProfile=Object.keys(data).length>0;
+  if(busy&&!hasProfile)return {hold:true,text:'Loading the profile for '+displayTag()+'…'};
+  if(!hasProfile)return {hold:true,text:Object.keys(errors).length?'Picks unavailable · See Data and connection for the profile error.':'Load a public profile to see your hero picks.'};
+  if(referencePending.has(key)||batch?.state==='loading'||batch?.partial)
+    return {hold:true,text:'Profile loaded · Comparing your heroes with peers before ranking your picks…'};
+  if(busy||['support','damage','tank'].some(role=>pendingMeta.has(metaKey(active,roleRank(role)))))
+    return {hold:true,text:'Updating profile and rank stats before ranking your picks…'};
+  if(Object.keys(modes).every(mode=>errors[mode]))return {text:'Saved profile · The refresh failed. Picks use the last available stats.'};
+  if(batch?.state!=='ready')return {text:'Peer check unavailable · Picks use the data on hand. Refresh to retry.'};
+  if(kitsLoading)return {text:personal?'Peer check complete · Less Aim picks may change as hero abilities update.':'Top three ready · Checking hero abilities for trial picks.'};
+  return {text:'Picks ready · Select a portrait to see the evidence.'};
+}
+function trialExclusion({item,reason,metric}){
+  if(reason==='ignored')return 'Hidden for this profile. Use Restore all suggestions to include this hero.';
+  if(reason==='kit')return 'Ability data is missing. Refresh later to check for a playstyle match.';
+  if(reason==='practice')return item.fit.risk?.kind==='combat'?'More deaths than eliminations in your recorded DPS games.':'Several important stats are below the same-hero benchmarks.';
+  if(reason==='metric')return (metric.label||metricName(metric.key,item.hero))+' per 10 min: '+fmt(metric.value)+' for you, '+fmt(metric.baseline)+' for peers.';
+  if(reason==='performance')return 'Your overall performance is below the same-hero benchmark.';
+  const stats=item.stats,hero=item.hero;
+  if(!stats?.games_played)return 'No recorded games. Quick Play or Competitive can establish a personal sample.';
+  const games=Math.max(0,5-stats.games_played),minutes=Math.max(0,Math.ceil((1800-(stats.time_played||0))/60));
+  if(games||minutes){
+    const needed=[games?games+' more '+(games===1?'game':'games'):'',minutes?minutes+' more '+(minutes===1?'minute':'minutes'):''].filter(Boolean).join(' and ');
+    return 'For an initial personal comparison, play '+needed+' on this hero. Quick Play counts.';
+  }
+  const a=performanceAssessment(hero),values=personalRates(hero);
+  if(!Number.isFinite(values.deaths)||!Number.isFinite(values[hero.role==='support'?'healing':'damage']))
+    return 'The profile is missing core hero stats. Refresh when the source updates.';
+  if(a.state==='unavailable')return /personal stats|personal hero sample/.test(a.reason)?'Detailed personal stats are missing or out of date. Refresh the profile later.':'Too few compatible peer measurements. Check again after the public comparisons update.';
+  if(a.areas?.length&&a.effect>0&&a.confidence<.25)return 'A strength is emerging. '+adviceEvidence(hero).action;
+  return 'The available comparisons do not show a clear overall strength yet.';
+}
+function emptyTrialPanel(trial){
+  const panel=node('div','','trial-empty'),excluded=trial.excluded;
+  if(!excluded.length){panel.append(node('p','Every available hero in this role is already a main pick.'));return panel;}
+  const alternatives=excluded.filter(x=>x.reason!=='ignored');
+  if(!alternatives.length){panel.append(node('p','You hid every remaining hero in this role. Use Restore all suggestions to see them again.'));return panel;}
+  const byTime=(a,b)=>(b.item.stats?.time_played||0)-(a.item.stats?.time_played||0);
+  const measured=alternatives.filter(x=>x.reason==='noMatch').sort(byTime);
+  const example=measured[0]||[...alternatives].sort(byTime)[0];
+  const intro=measured.length?(trial.hasSource?'No remaining hero showed a clear personal strength or a close enough match to a proven main.':'No verified playstyle match from your top picks. The other heroes also need a clearer personal strength.'):'No remaining hero clears the trial checks.';
+  panel.append(node('p',intro),node('p',example.item.hero.name+' · '+trialExclusion(example)));
+  if(excluded.length>1){
+    const more=node('details'),list=node('ul');
+    more.append(node('summary','Why each hero was passed over ('+excluded.length+')'));
+    for(const entry of excluded){
+      const line=node('li');line.append(node('strong',entry.item.hero.name+' · '),document.createTextNode(trialExclusion(entry)));list.append(line);
+    }
+    more.append(list);panel.append(more);
+  }
+  return panel;
+}
 function renderAdvice() {
   syncControls();
   byId('resetSuggestions').disabled=ignoredHeroes.size===0;
@@ -252,6 +306,11 @@ function renderAdvice() {
     : loaded.length ? "Experience from " + modes[loaded[0]] + " · the other mode is missing."
     : "Personal data is missing. Recommendations are provisional.";
   const recommendationScroll = byId("recommendations").scrollLeft;
+  const readiness=pickReadiness(),status=byId('pickStatus');
+  if(status.textContent!==readiness.text)status.textContent=readiness.text;
+  const board=byId('recommendations');
+  board.setAttribute('aria-busy',String(Boolean(busy||(readiness.hold&&loaded.length))));
+  if(readiness.hold){board.replaceChildren();return;}
   byId("recommendations").replaceChildren(...Object.entries({support:"Support",damage:"DPS",tank:"Tank"}).map(([role,label]) => {
     const card = node("article","",role);
     const heading = node("h3","","role-heading");
@@ -316,7 +375,7 @@ function renderAdvice() {
       card.append(row);
     }
 
-    const flex=flexChoice(role),flexPanel=node('aside','','flex-choice');
+    const trial=trialSelection(role),flex=trial.pick,flexPanel=node('aside','','flex-choice');
     flexPanel.append(node('small',"04 / TRY FOR FUN",'flex-label'));
     if(flex){
       const top=node('div','','row'),inspect=node('button',flex.hero.name,'pick-name');inspect.type='button';inspect.onclick=()=>{selectedRole=role;selectedHero=flex.hero.key;render();byId('heroes').scrollIntoView({behavior:'smooth'});};
@@ -331,7 +390,7 @@ function renderAdvice() {
       if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
       top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero),inspect,dismiss);
-    }else flexPanel.append(node('p',"No promising trial in the remaining heroes yet."));
+    }else flexPanel.append(emptyTrialPanel(trial));
     card.append(flexPanel);
     const practice=practiceCandidates(role);
     if(practice.length){const warnings=node('details','','practice-warnings');warnings.append(node('summary',"Improve first · "+practice.map(x=>x.hero.name).join(', ')));for(const item of practice)warnings.append(node('p',item.hero.name+' · '+item.fit.reason));card.append(warnings);}

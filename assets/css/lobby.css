@@ -32,6 +32,12 @@ header:before, .christmas header:before {
 .header-status .status.error { color: #ffbdab; }
 #stamp, .freshness-disclosure summary { font-size: 11px; }
 .advice-intro { color: #d3e2ef; font-size: 13px; line-height: 1.5; }
+#pickStatus {display:block;}
+.recommendations:has(#recommendations[aria-busy=true]) #pickStatus {color:#ffd69a;}
+.trial-empty details {margin-top:8px;}
+.trial-empty summary {cursor:pointer;color:var(--role,#cce2f8);}
+.trial-empty ul {padding-inline-start:18px;margin:9px 0;}
+.trial-empty li+li {margin-top:7px;}
 .advice-controls { min-height: 25px; margin-bottom: 12px; }
 .advice-controls .info-popover>summary { font-size: 12px; }
 #resetSuggestions:disabled { visibility: hidden; }

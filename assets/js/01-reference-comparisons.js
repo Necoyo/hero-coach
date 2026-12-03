@@ -318,10 +318,11 @@ async function loadReference(){
  if(referencePending.has(key)){referencePendingInputs.set(key,signature);return;}
  if(old?.signature===signature&&old.at&&Date.now()-old.at<(old.state==='error'?5:15)*60000)return;
  referencePending.add(key);
- const update=batch=>{referenceBatch[key]={...batch,signature};
+ const update=batch=>{const previous=referenceBatch[key];referenceBatch[key]={...batch,signature};
   if(batch.state==='ready')for(const [hero,r]of Object.entries(batch.heroes||{}))referenceCache[key+'|'+hero]=r;
   if([account.player.toLowerCase(),account.platform].join('|')!==key)return;
-  if(batch.state==='ready'||batch.state==='error')render();else if(selectedHero){const hero=catalog.find(h=>h.key===selectedHero),panel=byId('referencePanel');if(hero&&panel)panel.replaceWith(renderReferences(hero));}
+  if(batch.partial||batch.state==='loading'&&previous?.state!=='loading')render();
+  else if(batch.state==='loading'&&selectedHero){const hero=catalog.find(h=>h.key===selectedHero),panel=byId('referencePanel');if(hero&&panel)panel.replaceWith(renderReferences(hero));}
  };
  update({state:'loading',checked:0,discovered:0,message:"Checking your role ranks"});
  try{update(await browserReferences.collect(tag,platform,catalog,update,referenceSubject()));}
@@ -329,7 +330,10 @@ async function loadReference(){
  finally{
   referencePending.delete(key);
   const next=referencePendingInputs.get(key);referencePendingInputs.delete(key);
-  if(next&&next!==signature&&key===[account.player.toLowerCase(),account.platform].join('|'))queueReferences();
+  if(key===[account.player.toLowerCase(),account.platform].join('|')){
+    if(next&&next!==signature)queueReferences();
+    else render();
+  }
  }
 }
 

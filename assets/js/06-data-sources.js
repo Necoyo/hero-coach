@@ -99,7 +99,7 @@ async function refresh() {
     notice("Starting profile refresh…");
     for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=true;}
     const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Refreshing…";
-    syncControls();
+    renderAdvice();
     captureProgress();
     refreshStage = "loading the profile sources";
     // The catalog has a complete local fallback. Refresh it in the background so
@@ -127,7 +127,7 @@ async function refresh() {
     captureProgress();
     queueReferences();
     // Catalog already fetched alongside the profile.
-    void loadKits(token).catch(error=>{kitError=errorText(error);});
+    void loadKits().catch(error=>{kitError=errorText(error);});
     if (token !== generation) return;
     refreshStage = "saving the refreshed results";
     persist();
@@ -145,6 +145,6 @@ async function refresh() {
     busy = false;
     for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=false;}
     const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Load / refresh";
-    try{syncControls();}catch(error){notice("Dashboard controls could not be refreshed: "+errorText(error),true);}
+    try{renderAdvice();}catch(error){notice("Dashboard controls could not be refreshed: "+errorText(error),true);}
   }
 }

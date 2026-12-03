@@ -83,10 +83,11 @@ byId("file").onchange = async event => {
   busy = true;
   byId("refresh").disabled = input.disabled = true;
   try {
+    renderAdvice();
     const json = JSON.parse(await file.text());
     if(json?.name && (json.quickPlayStats||json.competitiveStats)){
       const bundle=adaptEU(json);data={};career={};errors={};for(const [mode,stats] of Object.entries(bundle.modes)){data[mode]={stats,at:null,source:"OWAPI.EU · local JSON"};career[mode]={stats:bundle.career[mode],at:null,source:"OWAPI.EU · local JSON"};delete errors[mode];delete careerErrors[mode];}
-      profile={...bundle.profile,_fetchedAt:null};profileError=false;providerDiagnostics=[];persist();render();notice("OWAPI.EU file loaded. The name was checked; the BattleTag suffix, platform and original measurement date are not included in this file.");return;
+      profile={...bundle.profile,_fetchedAt:null};profileError=false;providerDiagnostics=[];persist();queueReferences();render();notice("OWAPI.EU file loaded. The name was checked; the BattleTag suffix, platform and original measurement date are not included in this file.");return;
     }
     const raw = valid(json);
     const imported = raw ? {[byId("importMode").value]:{stats:json}} : json?.player === account.player && json?.platform === account.platform ? json.modes : null;
@@ -105,8 +106,9 @@ byId("file").onchange = async event => {
     if (compatible && json.profile?.username) profile = json.profile;
     if(compatible && json.version===4){restoreKits(json.heroKits);restoreIgnored(json.ignoredHeroes);if(json.playerPreferences)applyPreferences(json.playerPreferences);for(const role of ['support','damage','tank']){if(json.goalRanks?.[role]==='auto'||ranks[json.goalRanks?.[role]])goalRanks[role]=json.goalRanks[role];if(json.rankOverrides?.[role]==='auto'||ranks[json.rankOverrides?.[role]])rankOverrides[role]=json.rankOverrides[role];}}
     persist();
+    queueReferences();
     render();
     notice(raw ? "Standalone JSON loaded. Check which account this file belongs to." : "Snapshot loaded.");
   } catch (error) { notice(error instanceof SyntaxError ? "This file contains invalid JSON." : error.message,true); }
-  finally { busy = false; input.value = ""; byId("refresh").disabled = input.disabled = false; }
+  finally { busy = false; input.value = ""; byId("refresh").disabled = input.disabled = false; renderAdvice(); }
 };
