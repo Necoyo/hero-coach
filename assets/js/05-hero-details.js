@@ -287,7 +287,7 @@ function render() {
 
   const parts = displayTag().split("#");
   byId("playerHeading").replaceChildren(document.createTextNode(parts[0]),node("span",parts[1] ? "#" + parts[1] : ""));
-  byId("playerContext").textContent = account.platform.toUpperCase() + " / " + regions[account.region] + " · Competitive picks from your career stats";
+  byId("playerContext").textContent = account.platform.toUpperCase() + " / " + regions[account.region];
   byId("profileLink").href = "https://overwatch.blizzard.com/en-us/career/" + encodeURIComponent(account.player) + "/";
   for (const mode of Object.keys(modes)) byId(mode + "Link").href = endpoint(mode);
   renderAdvice();
@@ -298,7 +298,7 @@ function render() {
   }));
   const timestamps = Object.values(data).map(entry=>entry.at).filter(Number.isFinite);
   byId("freshness").textContent=updateEvidence+" Use Load / refresh after playing. Public profiles can take time to show new matches.";
-  byId("stamp").textContent = "Checked · " + (timestamps.length ? date(Math.max(...timestamps)) : "—");
+  byId("stamp").textContent = "Stats last retrieved · " + (timestamps.length ? date(Math.max(...timestamps)) : "Unknown");
   renderProviders();
   byId("dataDetails").replaceChildren(...Object.entries(modes).map(([mode,label])=>node("p",label + " · " + (data[mode] ? fmt(data[mode].stats.general.games_played) + " games · " + (data[mode].source||"Saved source") + " · " + date(data[mode].at) : "no profile data") + (errors[mode] ? " · " + errors[mode] : ""))));
   renderRoster();

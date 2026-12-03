@@ -133,7 +133,11 @@ async function refresh() {
     persist();
     const failures = Object.keys(errors).length;
     const sources=[...new Set(Object.entries(data).filter(([mode])=>!errors[mode]).map(([,entry])=>entry.source))];
-    notice(failures ? (failures===2?"None of the selected profile sources could provide new stats. ":"Some stats are missing. ")+(Object.keys(data).length?"Previously loaded stats remain visible. ":'')+"Open Data and connection for each source's error." : "Profile refreshed via "+sources.join(' + ')+'.',Boolean(failures));
+    if(failures){
+      notice("Some stats are missing. "+(Object.keys(data).length?"Previously loaded stats remain visible. ":"")+"Open Data and connection for each source's error.",true);
+    }else{
+      notice("Profile refreshed via "+sources.join(' + ')+'.',false,true);
+    }
     render();
   } catch(error) {
     if(token===generation){notice("Refresh stopped while " + refreshStage + ". Your loaded stats remain available. " + errorText(error),true);try{render();}catch{}}

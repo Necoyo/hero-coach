@@ -182,8 +182,10 @@ function restore() {
     for (const mode of Object.keys(modes)) if (validCareer(entry?.career?.[mode]?.stats)) career[mode] = entry.career[mode];
   } catch {}
 }
-function notice(message,error = false) {
+function notice(message,error = false,detailsOnly = false) {
   const help=byId("privacyHelp"),status=byId("status");
+  byId("connectionStatus").textContent=message;
+  byId("headerNotice").hidden=detailsOnly&&!error;
   if(help)help.hidden = !(error && /None of the selected profile sources|private profile|profile not found/i.test(message));
   if(status){status.textContent = message;status.classList.toggle("error",error);}
 }

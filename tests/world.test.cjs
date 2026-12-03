@@ -9,7 +9,7 @@ function openWorld(saved, denied=false){
   const nodes=new Map();
   const store=new Map(Object.entries(saved && typeof saved==="object"?saved:{"hero-coach-street-season":saved}));
   const byId=id=>{
-    if(!nodes.has(id))nodes.set(id,{setAttribute(key,value){this[key]=value;}});
+    if(!nodes.has(id))nodes.set(id,{setAttribute(key,value){this[key]=value;},getAttribute(key){return this[key];}});
     return nodes.get(id);
   };
   const body={dataset:{},classList:{toggle(){}}};
@@ -26,7 +26,7 @@ test('Christmas is the initial dressing and the switch restores the base street'
   toggle.onclick();
   assert.equal(world.body.dataset.season,'base');
   assert.equal(toggle['aria-checked'],'false');
-  assert.equal(world.byId('sceneEdition').textContent,'Hero selection');
+  assert.equal(world.byId('streetCaption').textContent,'Hero selection');
   assert.equal(openWorld(world.saved()).body.dataset.season,'base');
   toggle.onclick();
   assert.equal(toggle['aria-checked'],'true');
@@ -36,6 +36,26 @@ test('unknown stored seasons and blocked storage leave the environment usable',(
   const world=openWorld(null,true);
   world.byId('christmasToggle').onclick();
   assert.equal(world.body.dataset.season,'base');
+});
+
+test('the inn door toggles, resets with the scenery, and stays interactive in wallpaper view',()=>{
+  const world=openWorld(null),door=world.byId('innDoor'),scene=world.byId('streetWorld');
+  const dialog=world.byId('streetView');
+  let parent=world.body;
+  dialog.prepend=el=>{assert.equal(el,scene);parent=dialog;};
+  world.body.prepend=el=>{assert.equal(el,scene);parent=world.body;};
+  dialog.showModal=()=>{dialog.open=true;};
+  dialog.close=()=>{dialog.open=false;dialog.onclose();};
+  world.byId('wallpaperStreet').onclick();
+  world.byId('openStreet').onclick();
+  assert.equal(parent,dialog);assert.equal(door.tabIndex,0);
+  door.onclick();assert.equal(door['aria-pressed'],'true');
+  door.onclick();assert.equal(door['aria-pressed'],'false');
+  door.onclick();
+  world.byId('closeStreet').onclick();
+  assert.equal(parent,world.body);assert.equal(door.tabIndex,-1);
+  world.byId('christmasToggle').onclick();
+  assert.equal(door['aria-pressed'],'false');
 });
 
 test('wallpaper and Christmas are independent across all four combinations and reloads',()=>{

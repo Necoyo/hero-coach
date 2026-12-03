@@ -69,7 +69,7 @@ for (const button of document.querySelectorAll("[data-pick-role]")) {
     }
   });
 }
-document.querySelector('.game-nav a[href="#connectionPanel"]')?.addEventListener('click', () => {
+for(const link of document.querySelectorAll('header a[href="#connectionPanel"]'))link.addEventListener('click', () => {
   byId('connectionPanel').open = true;
 });
 

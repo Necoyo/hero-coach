@@ -32,16 +32,31 @@ function setStreetSeason(id,remember=false){
 }
 function applyChristmas(){setStreetSeason(christmas?'christmas':'base');}
 byId('christmasToggle').onclick=()=>setStreetSeason(christmas?'base':'christmas',true);
-byId('openStreet').onclick=()=>byId('streetView').showModal();
-byId('closeStreet').onclick=()=>byId('streetView').close();
+function setInnDoor(open){
+  const door=byId('innDoor');
+  door.setAttribute('aria-pressed',String(open));
+  door.title=open?'Close the inn door':'Open the inn door';
+}
+byId('innDoor').onclick=()=>setInnDoor(byId('innDoor').getAttribute('aria-pressed')!=='true');
+const wallpaperDialog=byId('streetView');
+byId('openStreet').onclick=()=>{
+  wallpaperDialog.prepend(byId('streetWorld'));
+  byId('innDoor').tabIndex=0;
+  wallpaperDialog.showModal();
+};
+byId('closeStreet').onclick=()=>wallpaperDialog.close();
+wallpaperDialog.onclose=()=>{
+  document.body.prepend(byId('streetWorld'));
+  byId('innDoor').tabIndex=-1;
+};
 
 
 function setWallpaper(id,remember=false){
   if(!Object.hasOwn(wallpapers,id))return;
+  setInnDoor(false);
   wallpaper=id;
   document.body.dataset.wallpaper=id;
   const caption=wallpapers[id][streetSeason]||streetSeasons[streetSeason].caption;
-  byId('sceneEdition').textContent=caption;
   byId('streetCaption').textContent=caption;
   byId('wallpaperOriginal').setAttribute('aria-pressed',String(id==='original'));
   byId('wallpaperStreet').setAttribute('aria-pressed',String(id==='street'));
