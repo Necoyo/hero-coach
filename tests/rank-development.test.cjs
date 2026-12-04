@@ -224,3 +224,15 @@ test('empty trials explain the actual exclusions and keep top three out of the l
   assert.match(run('trialExclusion(result.excluded[1])'),/Restore all/);
   assert.match(run('trialExclusion(result.excluded[2])'),/2 more games/);
 });
+
+test('stat-table verdicts follow metric direction and sample quality',()=>{
+  const run=dashboard();
+  run("const good={key:'damage',scored:true,n:15,effect:.6,difference:1000,baseline:4500}");
+  assert.equal(run("comparisonVerdict(good,true).label"),'Advantage');
+  assert.equal(run("comparisonVerdict({...good,key:'deaths',difference:-2,baseline:6},true).label"),'Advantage');
+  assert.equal(run("comparisonVerdict({...good,key:'deaths',difference:-2,baseline:6},false).tone"),'neutral');
+  assert.equal(run("comparisonVerdict({...good,key:'deaths',effect:-.6,difference:2,baseline:6},true).label"),'Behind peers');
+  assert.equal(run("comparisonVerdict({...good,n:4},true).label"),'Small sample');
+  assert.equal(run("comparisonVerdict({...good,scored:false},true).label"),'Context only');
+  assert.equal(run("comparisonVerdict({...good,difference:null},true)"),null);
+});

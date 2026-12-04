@@ -22,9 +22,9 @@ render=renderTransaction(render);renderAdvice=renderTransaction(renderAdvice);re
 // One movable explanation window. Re-rendering cards cannot move or hide this portal.
 let activeExplanation=null;
 function windowPosition(x,y,w,h,vw,vh){return {left:Math.max(12,Math.min(x,vw-w-12)),top:Math.max(12,Math.min(y,vh-h-12))};}
-function placeExplanation(x,y){if(!activeExplanation)return;const body=activeExplanation.body;body.style.width=Math.min(540,document.documentElement.clientWidth-24)+'px';const rect=body.getBoundingClientRect(),p=windowPosition(x,y,rect.width,rect.height,document.documentElement.clientWidth,window.innerHeight);body.style.left=p.left+'px';body.style.top=p.top+'px';}
+function placeExplanation(x,y){if(!activeExplanation)return;const body=activeExplanation.body;body.style.width=Math.min(activeExplanation.info.classList.contains('hero-stats-entry')?600:540,document.documentElement.clientWidth-24)+'px';const rect=body.getBoundingClientRect(),p=windowPosition(x,y,rect.width,rect.height,document.documentElement.clientWidth,window.innerHeight);body.style.left=p.left+'px';body.style.top=p.top+'px';}
 function closeInfoPopover(info,returnFocus=false){
- if(activeExplanation&&(!info||activeExplanation.info===info)){const current=activeExplanation;activeExplanation=null;current.body.classList.remove('floating-explanation');current.body.style.left='';current.body.style.top='';current.info.append(current.body);current.info.open=false;if(returnFocus)(current.trigger.isConnected?current.trigger:document.getElementById(current.trigger.id))?.focus();return;}
+ if(activeExplanation&&(!info||activeExplanation.info===info)){const current=activeExplanation;activeExplanation=null;current.body.classList.remove('floating-explanation');current.body.style.left='';current.body.style.top='';current.info.append(current.body);current.info.open=false;if(returnFocus)(current.trigger.isConnected?current.trigger:document.getElementById(current.trigger.id))?.focus({preventScroll:true});return;}
  if(info){info.open=false;if(returnFocus)info.querySelector('summary')?.focus();}
 }
 function openExplanation(info,event){
@@ -46,6 +46,11 @@ document.addEventListener('click',event=>{
  if(activeExplanation?.body.contains(target))return;
  const summary=target.closest?.('.info-popover>summary');
  if(summary){event.preventDefault();const info=summary.parentElement;if(activeExplanation?.info===info)closeInfoPopover(info,true);else openExplanation(info,event);return;}
+ const pick=target.closest?.('#recommendations .pick');
+ if(pick&&!target.closest('button,a,input,select,details')&&!window.getSelection()?.toString()){
+   const info=pick.querySelector('.hero-stats-entry');
+   if(info){if(activeExplanation?.info===info)closeInfoPopover(info,true);else openExplanation(info,event);return;}
+ }
  closeInfoPopover(null);
 });
 document.addEventListener('pointerdown',event=>{

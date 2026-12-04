@@ -126,13 +126,22 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
  });
 }
 const rareRateFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
+function comparisonVerdict(m,canPraiseSurvival){
+ if(m.difference===null)return null;
+ if(!m.scored||!Number.isFinite(m.effect))return {label:'Context only',tone:'neutral'};
+ if(m.n<10)return {label:'Small sample',tone:'neutral'};
+ if(m.key==='deaths'&&m.difference<0&&!canPraiseSurvival)return {label:'Fewer deaths',tone:'neutral'};
+ if(!meaningfulMetric(m))return {label:Math.abs(m.percent??0)<5?'Near median':'No clear edge',tone:'neutral'};
+ return m.effect>0?{label:'Advantage',tone:'favourable'}:{label:'Behind peers',tone:'lower'};
+}
 function comparisonTable(hero,a=performanceAssessment(hero)){
- const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table');
+ const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table peer-comparison');
  const division=a.group?.division,rankLabel=division==='champion'?'Champion':ranks[division];
  const cohort=a.scope==='mixed-rank'?'Mixed ranks':rankLabel?rankLabel+(a.scope==='target-rank'?' comparison target':' peers'):null;
  const caption=node('caption',['Per 10 minutes',hero.name,cohort].filter(Boolean).join(' · '));table.append(caption);
  const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
  const body=node('tbody');
+ const canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
  for(const m of comparisonRows(hero,a)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
   const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:');
@@ -140,12 +149,16 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
   const context=ability&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
   label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
   const rare=ability&&[m.value,m.baseline].some(v=>v>0&&v<1);
-  const format=rare?rareRateFormat.format:fmt;
-  const you=node('td',m.value===null?'Missing':format(m.value)),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline)),gap=node('td','','metric-gap');
+  const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
+  const format=rare||needsDetail?rareRateFormat.format:fmt;
+  const you=node('td',m.value===null?'Missing':format(m.value),m.value===null?'missing-value':'your-value'),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline),m.baseline===null?'missing-value':'peer-value'),gap=node('td','','metric-gap');
   if(m.difference===null)gap.append(node('span','—'));else{
-   gap.append(node('strong',(m.difference>0?'+':'')+format(m.difference)));
-   if(!thinAbility)gap.append(node('small',m.percent===null?'Zero reference median':Math.abs(m.percent)<.5?'Near median':fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
-   if(m.effect!==null&&meaningfulMetric(m))gap.className+=' '+(m.effect>0?'metric-favourable':'metric-lower');
+   const roundedEqual=format(m.value)===format(m.baseline);
+   gap.append(node('strong',roundedEqual&&m.difference!==0?'≈ 0':(m.difference>0?'+':'')+format(m.difference)));
+   if(!thinAbility&&m.percent!==null&&Math.abs(m.percent)>=.5)gap.append(node('small',fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
+   const verdict=comparisonVerdict(m,canPraiseSurvival);
+   gap.className+=' metric-'+verdict.tone;
+   gap.append(node('span',verdict.label,'metric-verdict'));
   }
   tr.append(label,you,peer,gap);body.append(tr);
  }
@@ -249,7 +262,9 @@ function pickExplanation(item){
  box.append(nextRankGuidance(item.hero));
  box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));
  if(a.state==='unavailable')box.append(node('p',a.reason));
- const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));box.append(evidenceDetails);
+ const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));
+ if(item.meta)evidenceDetails.append(node('p','Competitive at the comparison rank · Pick rate '+percent(item.meta.pickrate)+' · Ban rate '+percent(item.meta.banrate)+'.'));
+ box.append(evidenceDetails);
  box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
  if(a.wellRounded&&adviceEvidence(item.hero).level==='supported')box.append(node('p','This hero gets priority among your main picks. Every core role area has a reliable comparison, several are strengths, and none of the measured stats shows a clear weakness.'));
  if(a.areas?.length)box.append(node('p','Clear strengths: '+a.areas.join(', ')+'. Strengths across more areas carry extra weight. Finishing and hero utility each count once.'));
@@ -268,15 +283,18 @@ function pickExplanation(item){
  calculation.append(node('p','The index starts at 50. Stronger personal evidence reduces the influence of meta. If two picks have the same displayed score and evidence level, the stronger personal comparison comes first. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
 }
 
-function infoPopover(label,content,hero=null){
-  const info=node('details','',hero?'info-popover portrait-stats':'info-popover');
+function infoPopover(label,content,hero=null,heading=null){
+  const info=node('details','',hero?'info-popover hero-stats-entry':'info-popover');
   const trigger=node('summary',hero?'':'ⓘ '+label);
   if(hero){
     trigger.id='stats-portrait-'+hero.key;
     trigger.setAttribute('aria-label',label);
     trigger.setAttribute('aria-haspopup','dialog');
-    trigger.title=label;
-    trigger.append(portrait(hero),node('span','Stats ↗','portrait-caption'));
+    const copy=node('span','','hero-stats-title');
+    if(heading?.label)copy.append(node('small',heading.label,'main-pick-label'));
+    copy.append(node('span',heading?.name||hero.name,'pick-name'),node('span','Full stats','hero-stats-action'));
+    const art=node('span','','hero-stats-art');art.setAttribute('aria-hidden','true');art.append(portrait(hero));
+    trigger.append(copy,art);
   }
   const body=node('div','','info-content');body.append(content);
   info.append(trigger,body);

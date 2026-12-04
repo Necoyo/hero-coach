@@ -336,41 +336,25 @@ function renderAdvice() {
     roleHeader.append(intro);
     card.append(roleHeader);
     for (const [index,item] of picks.entries()) {
-      const {hero,stats,meta:heroMeta,target,fit} = item;
+      const {hero} = item;
       const row = node("div","","pick" + (index === 0 ? " is-first" : ""));
       const confidence=adviceEvidence(hero);row.className+=" evidence-"+confidence.level;
       row.id='pick-'+role+'-'+hero.key;
       row.tabIndex=-1;
       row.setAttribute("role","group");
       row.setAttribute("aria-label",hero.name);
-      const inspect = () => {
-        selectedRole = role;
-        selectedHero = hero.key;
-        render();
-        byId("heroes").scrollIntoView({behavior:"smooth",block:"start"});
-        byId("heroes").focus({preventScroll:true});
-      };
       const dismiss=node('button','×','dismiss-pick');dismiss.type='button';
       dismiss.setAttribute('aria-label',"Ignore "+hero.name);dismiss.title="Not for me · ignore";
-      dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('.'+role+' .pick-name')?.focus();};
+      dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('#recommendations .'+role+' .hero-stats-entry>summary')?.focus({preventScroll:true});};
       row.append(dismiss);
       const info=node("div","","pick-info");
-      const inspectButton=node('button',(index+1)+'. '+hero.name,'pick-name');
-      inspectButton.type='button';inspectButton.onclick=inspect;inspectButton.setAttribute('aria-label',"View "+hero.name);
-      const statsPortrait=infoPopover(hero.name+' · Full stats',pickExplanation(item),hero);
-      if(index===0){
-        const heading=node('div','','main-pick-heading'),name=node('div','','main-pick-title');
-        name.append(node('small',confidence.label==='Personal signal only'?'Career record':confidence.level==='unassessed'?'Early pick':confidence.level==='limited'?'Tentative main':'Top main','main-pick-label'),inspectButton);
-        heading.append(statsPortrait,name);row.append(heading);
-      }else{
-        const heading=node('div','','runner-heading');heading.append(statsPortrait,inspectButton);row.append(heading);
-      }
+      const label=index===0?(confidence.label==='Personal signal only'?'Career record':confidence.level==='unassessed'?'Early pick':confidence.level==='limited'?'Tentative main':'Top main'):'';
+      row.append(infoPopover(hero.name+' · Full stats',pickExplanation(item),hero,{name:(index+1)+'. '+hero.name,label}));
       const own=coachingSignals(hero);
       const badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge);
       info.append(own,footer);
-      row.title = fit.reason + (preference(hero.key) ? " · " + preference(hero.key)[1] : "") + (heroMeta ? " · Pick rate " + percent(heroMeta.pickrate) + " · Ban rate " + percent(heroMeta.banrate) + " · Competitive stats at the comparison rank" : "");
       row.append(info);
       card.append(row);
     }
@@ -378,7 +362,7 @@ function renderAdvice() {
     const trial=trialSelection(role),flex=trial.pick,flexPanel=node('aside','','flex-choice');
     flexPanel.append(node('small',"04 / TRY FOR FUN",'flex-label'));
     if(flex){
-      const top=node('div','','row'),inspect=node('button',flex.hero.name,'pick-name');inspect.type='button';inspect.onclick=()=>{selectedRole=role;selectedHero=flex.hero.key;render();byId('heroes').scrollIntoView({behavior:'smooth'});};
+      const top=node('div','','trial-heading');
       const dismiss=node('button','×','flex-dismiss');dismiss.type='button';dismiss.setAttribute('aria-label',"Ignore flex "+flex.hero.name);dismiss.onclick=()=>setIgnored(flex.hero.key,true);
       const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
       flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
@@ -389,7 +373,7 @@ function renderAdvice() {
       details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
       if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
-      top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero),inspect,dismiss);
+      top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero,{name:flex.hero.name,label:''}),dismiss);
     }else flexPanel.append(emptyTrialPanel(trial));
     card.append(flexPanel);
     const practice=practiceCandidates(role);
