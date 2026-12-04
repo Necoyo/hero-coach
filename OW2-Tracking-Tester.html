@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OW2 Tracking Tester</title>
+<title>Overwatch Tracking Tester</title>
 <style>
 :root{
  color-scheme:dark;
@@ -219,12 +219,30 @@ tbody tr:nth-child(even){background:#182434}
  #clock{padding:4px 6px;font-size:11px}
  .pause-hint{font-size:0}.pause-hint kbd{margin:0}
 }
+.tool-bar { background: #10192c; color: #eef5ff; border-bottom: 1px solid #35435c; }
+.tool-bar > div { width: min(74rem, 90%); min-height: 3.75rem; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.tools-home { color: #eff8ff; display: inline-flex; gap: .65rem; align-items: center; text-decoration: none; font: 750 1rem/1.3 "Segoe UI",sans-serif; }
+.tools-home:hover { color: #74eafa; }
+.tools-home:focus-visible { outline: 2px solid #8febff; outline-offset: 3px; }
+.home-icon { display: inline-grid; place-items: center; width: 2.65rem; height: 2.4rem; background: #19548a; border-bottom: 3px solid #59dfed; clip-path: polygon(0 0,100% 0,85% 100%,0 100%); padding-right: .25rem; font: bold 1.65rem/1 Arial,sans-serif; }
+.maker { color: #d3def0; font: 800 .85rem/1.3 "Segoe UI",sans-serif; letter-spacing: .16em; }
+
+:root{--bg:#101b2c;--panel:#19273a;--deep:#142134;--line:#35465f;--mint:#83e5e3;--amber:#ffaf62}
+.brand h1,.setup-entry h2{font-family:"Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;font-weight:850;font-style:italic;text-transform:uppercase}
+.brand-mark{border-color:#3e8698;border-radius:4px}
+#setup{background:var(--panel);border-top:3px solid var(--mint);border-radius:8px}
+.setup-guide{background:#152235}
+.stage{border-radius:10px}
+.veil{background:linear-gradient(125deg,#243951ed,#131e32e0 63%,#32425cda)}
+.actions a{color:#a7eff4;font-weight:650;text-underline-offset:.22em;padding:.5rem}
+body.in-round .tool-bar{display:none}
 </style>
 </head>
 <body>
+<nav class="tool-bar" aria-label="Site navigation"><div><a class="tools-home" href="/" aria-label="Back to Overwatch Tools"><span aria-hidden="true" class="home-icon">⌂</span> Overwatch Tools</a><span class="maker">NECOYO</span></div></nav>
 <main>
  <header>
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>OW2 Tracking Tester</h1></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Overwatch Tracking Tester</h1></div>
   <div class="header-tools">
    <button id="musicToggle" class="music-toggle" type="button" aria-pressed="false" aria-label="Background music" title="Play a soft retro loop during the test">Music off</button>
    <span id="inputMode" class="chip">Offline</span>
@@ -250,8 +268,8 @@ tbody tr:nth-child(even){background:#182434}
    <div id="veil" class="veil">
     <form id="setup" class="card">
      <div class="setup-entry">
-      <h2>Find your Overwatch&nbsp;2 sensitivity</h2>
-      <label for="sensitivity">Current OW2 mouse sensitivity
+      <h2>Find your Overwatch sensitivity</h2>
+      <label for="sensitivity">Current Overwatch mouse sensitivity
        <span class="settings-path">Controls → General → Mouse → Sensitivity</span>
        <span class="field"><input id="sensitivity" inputmode="decimal" maxlength="8" autocomplete="off" required><span class="field-unit" aria-hidden="true">%</span></span>
       </label>
@@ -288,12 +306,13 @@ tbody tr:nth-child(even){background:#182434}
       <button id="start" type="button" aria-keyshortcuts="Enter">Start round (Enter)</button>
       <button id="restartPaused" class="secondary" type="button" hidden>Restart test</button>
       <button id="fallback" class="secondary" type="button" hidden>Use standard mouse input (Enter)</button>
-      <button id="change" class="secondary" type="button">Change starting sensitivity</button>
+      <button id="change" class="secondary" type="button">Stop and return to main menu</button>
+      <a href="/">Back to Overwatch Tools</a>
      </div>
     </div>
    </div>
   </div>
-  <p class="fine">Keep the same mouse and DPI you use in Overwatch 2. The test uses unscoped sensitivity and a 103° horizontal field of view.</p>
+  <p class="fine">Keep the same mouse and DPI you use in Overwatch. The test uses unscoped sensitivity and a 103° horizontal field of view.</p>
  </section>
  <section id="results" aria-label="Test results" hidden>
   <div class="result-hero">
@@ -308,7 +327,7 @@ tbody tr:nth-child(even){background:#182434}
   </div>
   <details id="resultDetails">
    <summary>Test details and more options</summary>
-   <p id="applySetting" hidden>Apply in OW2 under <strong>Controls → General → Mouse → Sensitivity</strong>. Keep the same DPI.</p>
+   <p id="applySetting" hidden>Apply in Overwatch under <strong>Controls → General → Mouse → Sensitivity</strong>. Keep the same DPI.</p>
    <div class="results-comparison">
     <div class="compare-head"><h3>Time on target</h3><span id="comparisonCount"></span></div>
     <div class="score-grid" id="comparisonScores"></div>
@@ -1260,7 +1279,7 @@ function showBetween(note = '') {
  byId('roundTitle').textContent = title;
  setRoundStatus(note ? 'paused' : '', note ? 'Paused' : '');
  updateCalibrationProgress(0);
- byId('roundPrompt').textContent = note ? 'Resume to replay this round, or restart to begin a fresh test with the same settings.' :
+ byId('roundPrompt').textContent = note ? 'Resume to replay this round. Stop to return to the setup menu.' :
   'Rounds advance automatically once the test starts.';
  byId('start').textContent = note ? 'Resume test (Enter)' : 'Start test (Enter)';
  byId('start').disabled = false;
@@ -1455,6 +1474,7 @@ window.addEventListener('resize', () => interrupt('The window size changed.'));
 window.addEventListener('keydown', event => {
  if (event.key === 'Escape') interrupt('Round paused.');
  const enter = event.key === 'Enter' || event.code === 'NumpadEnter';
+ if (event.target.closest?.('a[href]')) return;
  if (!enter || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
      event.isComposing || round || byId('tester').hidden) return;
  const setup = byId('setup');

@@ -2,11 +2,12 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Overwatch 2 · Hero Coach</title>
+<title>Overwatch · Hero Coach</title>
 <link rel="stylesheet" href="assets/css/site.css?v=401a20d39a0c">
 <link rel="stylesheet" href="assets/css/lobby.css?v=89ce3ca832e3">
 <link rel="stylesheet" href="assets/css/landmarks.css?v=9b3ee16fd577">
 <link rel="stylesheet" href="assets/css/hero-inspection.css?v=dfee59c0e286">
+<style>.coach-home{position:relative;z-index:1;margin:0 0 .65rem}.coach-home a{display:inline-flex;align-items:center;gap:.45rem;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.2em}.coach-home .home-icon{color:#ffb258;font-size:1.35rem}</style>
 
 
 <body class="christmas" data-season="christmas" data-wallpaper="original">
@@ -35,7 +36,8 @@
 <main>
 <header>
 <div class="festive-trim" aria-hidden="true"><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-<div class="header-top row spread"><div class="menu-brand"><div class="coach-wordmark"><span class="brand">Overwatch <b>2</b></span><strong>Hero <em>Coach</em></strong></div><nav class="game-nav" aria-label="Main menu"><a href="#advice">Hero picks</a><a href="#heroes">Hero stats</a><a href="#connectionPanel">Connection</a></nav></div><div class="header-toggles"><button type="button" id="christmasToggle" role="switch" aria-checked="true" aria-label="Toggle Christmas Mode">Christmas</button><div class="wallpaper-choice" role="group" aria-label="Wallpaper style"><button type="button" id="wallpaperOriginal" aria-label="Style 1: original wallpaper" title="Original wallpaper" aria-pressed="true">1</button><button type="button" id="wallpaperStreet" aria-label="Style 2: King’s Row" title="King’s Row" aria-pressed="false">2</button></div><button id="personalToggle" role="switch" aria-checked="false" aria-label="Toggle Less Aim Mode">Less Aim</button></div></div>
+<div class="coach-home"><a class="tools-home" href="/" aria-label="Back to Overwatch Tools"><span aria-hidden="true" class="home-icon">⌂</span> Overwatch Tools</a></div>
+<div class="header-top row spread"><div class="menu-brand"><div class="coach-wordmark"><span class="brand">Overwatch</span><strong>Hero <em>Coach</em></strong></div><nav class="game-nav" aria-label="Main menu"><a href="#advice">Hero picks</a><a href="#heroes">Hero stats</a><a href="#connectionPanel">Connection</a></nav></div><div class="header-toggles"><button type="button" id="christmasToggle" role="switch" aria-checked="true" aria-label="Toggle Christmas Mode">Christmas</button><div class="wallpaper-choice" role="group" aria-label="Wallpaper style"><button type="button" id="wallpaperOriginal" aria-label="Style 1: original wallpaper" title="Original wallpaper" aria-pressed="true">1</button><button type="button" id="wallpaperStreet" aria-label="Style 2: King’s Row" title="King’s Row" aria-pressed="false">2</button></div><button id="personalToggle" role="switch" aria-checked="false" aria-label="Toggle Less Aim Mode">Less Aim</button></div></div>
 <div class="player-stage"><div class="player-identity"><div class="player-heading-row"><h1 id="playerHeading">Necoy<span>#2548</span></h1><p class="player-location"><span id="playerContext">PC / Europe</span><a href="#connectionPanel" class="mobile-connection">Connection</a></p></div><nav class="profile-presets" aria-label="Quick profile selection"><button type="button" id="preset0" title="Load Necoy#2548" aria-pressed="true">Necoy</button><button type="button" id="preset1" title="Load Johnnei#2958" aria-pressed="false">Johnnei</button><button type="button" id="preset2" title="Load Maeryll#2831" aria-pressed="false">Maeryll</button><button type="button" id="preset3" title="Load Myaaw#2156" aria-pressed="false">Myaaw</button><button type="button" id="preset4" title="Load Rheonry#2804" aria-pressed="false">Rheonry</button><button type="button" id="preset5" title="Load Teilya#2311" aria-pressed="false">Teilya</button></nav></div><div id="overviewStats" class="overview-stats" aria-label="Career totals"></div></div>
 <div class="header-actions row spread"><button id="refresh" type="button" hidden>Refresh</button><button id="accountToggle" type="button" hidden>Settings</button></div>
 <div class="profile-console"><div class="profile-bar"><div class="account-settings" id="accountSettings"><form id="accountForm" class="row"><label>BattleTag <span class="tag-input"><input id="battletag" aria-label="Player name" value="Necoy" required maxlength="32" autocomplete="off" placeholder="Enter player name"><span>#</span><input id="tagNumber" aria-label="BattleTag number" value="2548" required pattern="[0-9]{3,12}" inputmode="numeric" placeholder="Number"></span></label><label>Platform <select id="platform"><option value="pc">PC</option><option value="console">Console</option></select></label><label>Region <select id="region"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label><button type="submit" id="loadProfile">Load / refresh</button></form></div></div>
@@ -78,7 +80,7 @@
 <script defer src="assets/js/04-recommendations.js?v=c09d2d010028"></script>
 <script defer src="assets/js/05-hero-details.js?v=15fa01bb7684"></script>
 <script defer src="assets/js/06-data-sources.js?v=d47514eab32d"></script>
-<script defer src="assets/js/07-account-controls.js?v=21742475c2e7"></script>
+<script defer src="assets/js/07-account-controls.js?v=overwatch-export"></script>
 <script defer src="assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
 <script defer src="assets/js/08-world.js?v=4ea2f108e4b1"></script>
 <script defer src="assets/js/09-interface-and-startup.js?v=6743dc8cd2eb"></script>

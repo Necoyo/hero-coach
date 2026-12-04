@@ -72,7 +72,7 @@ byId("save").onclick = () => {
   const url = URL.createObjectURL(blob);
   const link = node("a");
   link.href = url;
-  link.download = account.player + "-OW2.json";
+  link.download = account.player + "-Overwatch.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 };
