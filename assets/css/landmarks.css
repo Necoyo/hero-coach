@@ -17,15 +17,7 @@ body[data-wallpaper=street][data-season=christmas] .scenery-plane {
   left:var(--hit-x);top:var(--hit-y);width:var(--hit-w);height:var(--hit-h);border-radius:18%;
 }
 #streetWorld .scene-landmark:focus-visible {outline:2px solid #fff3c9;outline-offset:-3px;background:#ffeaca12;}
-#streetWorld #winterClock[hidden],.header-top #dashboardClock[hidden] {display:none;}
-.header-top #dashboardClock {
-  width:auto;min-width:0;max-width:none;min-height:32px;height:32px;padding:4px 9px;
-  white-space:nowrap;font-size:12px;color:#e8eef5;border:1px solid #526882;border-radius:4px;background:#142034;
-}
-.header-top #dashboardClock::before,.header-top #dashboardClock::after {content:none;}
-.header-top #dashboardClock[aria-pressed=true] {border-color:#e5b763;color:#ffe4a8;}
-.header-top #dashboardClock:focus-visible {outline:2px solid #ffce84;outline-offset:2px;}
-@media(max-width:700px){body[data-wallpaper=street] .header-top .header-toggles {flex-wrap:wrap;}}
+#streetWorld #winterClock[hidden] {display:none;}
 #streetView #innDoor,#streetView #innDoor:hover {padding:0;min-height:0;border:0;border-radius:0;background:transparent;}
 .landmark-effect,.landmark-effect>div {position:absolute;inset:0;pointer-events:none;}
 .landmark-effect {overflow:hidden;opacity:0;transition:opacity 1.15s ease;}

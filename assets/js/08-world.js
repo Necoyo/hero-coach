@@ -56,7 +56,7 @@ function setLandmark(active){
 }
 function setNightfall(active){
   document.body.dataset.nightfall=active?'night':'dusk';
-  for(const id of ['dashboardClock','winterClock'])byId(id).setAttribute('aria-pressed',String(active));
+  byId('winterClock').setAttribute('aria-pressed',String(active));
   if(wallpaper==='street' && streetSeason==='base')setLandmark(active);
 }
 function toggleNightfall(){setNightfall(document.body.dataset.nightfall!=='night');}
@@ -64,7 +64,6 @@ function toggleLandmark(){
   if(wallpaper==='street' && streetSeason==='base')toggleNightfall();
   else setLandmark(document.body.dataset.landmark!=='lit');
 }
-byId('dashboardClock').onclick=toggleNightfall;
 byId('winterClock').onclick=toggleNightfall;
 byId('sceneLandmark').onclick=toggleLandmark;
 byId('landmarkShortcut').onclick=toggleLandmark;
@@ -92,7 +91,6 @@ function setWallpaper(id,remember=false){
   wallpaper=id;
   document.body.dataset.wallpaper=id;
   setNightfall(false);
-  byId('dashboardClock').hidden=id!=='street';
   byId('winterClock').hidden=id!=='street' || streetSeason!=='christmas';
   const caption=wallpapers[id][streetSeason]||streetSeasons[streetSeason].caption;
   byId('streetCaption').textContent=caption;
