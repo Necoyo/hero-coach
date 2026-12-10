@@ -32,3 +32,40 @@ test('hero abilities keep one canonical value and their own reporting coverage',
   assert.equal(metrics['utility:ultimates_negated_avg_per_10_min'],1);
   assert.equal(Object.keys(metrics).length,2);
 });
+test('tank collection uses sparse exact cohorts and leaves room for broad discovery', () => {
+  const {tankQueue}=require('../scripts/collect-references.cjs');
+  const now=Date.now();
+  const candidate=(id,hero,division,season,platform='pc',at=now)=>({id,tankHints:{first:{platform,hero,division,season,at}}});
+  const eligible=[
+    candidate('well-covered','reinhardt','diamond',25),
+    candidate('different-season','reinhardt','diamond',26),
+    candidate('sparse','ramattra','diamond',25),
+    candidate('console','reinhardt','diamond',25,'console'),
+    candidate('old','orisa','gold',25,'pc',now-30*86400000),
+    {id:'broad'}
+  ];
+  const counts={pc:[{role:'tank',hero:'reinhardt',division:'diamond',season:25,core:27},{role:'tank',hero:'ramattra',division:'diamond',season:25,core:4}],console:[]};
+  const {queue,targeted}=tankQueue(eligible,counts,5,now);
+  assert.equal(targeted,3);
+  assert.deepEqual(queue.slice(0,3).map(e=>e.id),['different-season','console','sparse']);
+  assert.ok(queue.slice(3).some(e=>e.id==='well-covered'));
+});
+
+test('rolling measurements preserve peer exclusion and drop expired rows', () => {
+  const {capRows,cacheRows,groupSummary}=require('../scripts/collect-references.cjs');
+  const {peerGroup}=require('../assets/js/00-peer-profiles.js');
+  const now=Date.now();
+  const name='TankSample';
+  const row={tag:name+'-1234',displayName:name,platform:'pc',hero:'reinhardt',role:'tank',division:'diamond',season:25,n:20,time:14000,at:now,metrics:{damage:9500,deaths:5,mitigation:10000}};
+  const others=['PublicOne','PublicTwo','PublicThree','PublicFour','PublicFive']
+    .map(displayName=>({...row,tag:displayName+'-1234',displayName}))
+    .filter(r=>peerGroup(r.displayName)!==peerGroup(name));
+  const first=capRows([row,...others],now),restored=cacheRows(first);
+  assert.equal(restored.length,first.length);
+  assert.ok(restored.every(r=>!('tag' in r)&&!('displayName' in r)));
+  const partition=peerGroup(name);
+  assert.deepEqual(groupSummary(restored,'pc',partition).groups,groupSummary(first,'pc',partition).groups);
+  assert.equal(groupSummary(restored,'pc',partition).groups['reinhardt|diamond|25'].n,others.length);
+  assert.equal(capRows([...restored,row],now).length,restored.length);
+  assert.equal(capRows(restored,now+8*86400000).length,0);
+});

@@ -26,10 +26,22 @@ jobs:
           ref: main
       - name: Verify hero stat definitions
         run: node --test tests/peer-profile-rates.test.cjs
+      - name: Restore recent measurements and discovery state
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ runner.temp }}/hero-reference-pool*
+          key: hero-reference-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: hero-reference-v1-
       - name: Collect public measurements
         env:
           PROFILE_BUDGET: '1400'
+          MEASUREMENT_CACHE: ${{ runner.temp }}/hero-reference-pool
         run: node scripts/collect-references.cjs
+      - name: Save recent measurements and discovery state
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ runner.temp }}/hero-reference-pool*
+          key: hero-reference-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save reference data
         run: |
           git config user.name 'github-actions[bot]'
