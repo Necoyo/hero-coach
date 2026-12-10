@@ -34,11 +34,15 @@ function unpack(p){
  return p.rows.flatMap(x=>{const t=p.profiles[x[0]];return t?[{tag:t[0],playerId:t[0],displayName:t[1],url:t[2],discoverySource:t[3],sourceUpdatedAt:t[4],platform:p.platform,hero:x[1],role:x[2],division:x[3],tier:x[4],season:x[5],n:x[6],time:x[7],at:x[8],qpShare:x[9],metrics:rates(x[10]),modeMetrics:{quickplay:rates(x[11]),competitive:rates(x[12])},modeTimes:{quickplay:x[13],competitive:x[14]}}]:[];});
 }
 function capRows(rows,now=Date.now()){
- const latest=new Map();for(const r of rows){if(!r||!Number.isFinite(r.at)||r.at>now||now-r.at>peerMaxAge||r.n<5||r.time<1800)continue;const k=rowIdentity(r)+'|'+r.platform+'|'+r.hero;if(!latest.has(k)||latest.get(k).at<r.at)latest.set(k,r);}
+ const latest=new Map();for(const r of rows){if(!r||!Number.isFinite(r.at)||r.at>now||now-r.at>peerMaxAge||r.n<5||r.time<1800)continue;const k=[rowIdentity(r),r.platform,r.hero,r.season??'unknown'].join('|');if(!latest.has(k)||latest.get(k).at<r.at)latest.set(k,r);}
  // A named legacy row and a discovered opaque ID can identify the same player.
  // Drop the legacy name whenever canonical rows of that name exist; never count both.
  const canonicalNames=new Set([...latest.values()].filter(r=>isBlizzardId(r.tag)).map(r=>(r.displayName||'').toLowerCase()).filter(Boolean));
  return [...latest.values()].filter(r=>!validTag(r.tag)||!canonicalNames.has(r.tag.replace(/-\d+$/,'').toLowerCase()));
+}
+function replaceMeasurements(rows,replacement,playerHash){
+ const seasons=new Set(replacement.map(row=>row.season));
+ return rows.filter(row=>rowIdentity(row)!==playerHash||(seasons.size&&!seasons.has(row.season))).concat(replacement);
 }
 // Publish counts and quartiles only. No account names, identifiers or individual
 // stat lines are written to the public benchmark. A visitor downloads one group.
@@ -131,7 +135,17 @@ async function main(){
  const saved=cachePath?readJSON(cachePath,null):null;
  const old=Object.fromEntries(platforms.map(platform=>{
   const legacy=unpack(readJSON('references/'+platform+'.json',null));
-  const unread=legacy.filter(row=>isBlizzardId(row.tag)&&!(state.players[identity(row.tag)]?.checkedAt>row.at));
+  const cachedSeasons=new Map();
+  for(const row of saved?.[platform]||[]){
+   const key=rowIdentity(row);
+   if(!cachedSeasons.has(key))cachedSeasons.set(key,new Set());
+   cachedSeasons.get(key).add(row.season);
+  }
+  const unread=legacy.filter(row=>{
+   if(!isBlizzardId(row.tag))return false;
+   const seasons=cachedSeasons.get(rowIdentity(row));
+   return seasons?!seasons.has(row.season):!(state.players[identity(row.tag)]?.checkedAt>row.at);
+  });
   return [platform,saved?.[platform]?[...saved[platform],...unread]:legacy];
  }));
  const rows={pc:[...old.pc],console:[...old.console]};let lastStart=0,gate=Promise.resolve(),stop=false,requests=0,errors=0,publicProfiles=0,added=0,checked=0;
@@ -231,7 +245,7 @@ async function main(){
   // Commit a complete response together. An extraction error leaves the previous
   // measurements intact, while a successful private/empty response removes them.
   const playerHash=hash(identity(id));
-  for(const platform of platforms)rows[platform]=rows[platform].filter(r=>rowIdentity(r)!==playerHash).concat(replacement[platform]);
+  for(const platform of platforms)rows[platform]=replaceMeasurements(rows[platform],replacement[platform],playerHash);
   entry.usable=Boolean(replacement.pc.length||replacement.console.length);
   if(!entry.usable)entry.retryAt=fetchedAt+7*24*HOUR;
  }catch(e){errors++;entry.checkedAt=Date.now();entry.retryAt=Date.now()+(e.status===404?7*24*HOUR:6*HOUR);console.log('Profile unavailable ('+e.message+'); previous fresh rows retained.');}
@@ -265,4 +279,4 @@ async function main(){
  console.log('Run complete: '+JSON.stringify({...report,platforms:Object.fromEntries(Object.entries(report.platforms).map(([k,v])=>[k,{...v,groups:undefined}]))}));
 }
 if(require.main===module)main().catch(e=>{console.error(e.stack);process.exitCode=1;});
-module.exports={unpack,groupSummary,capRows,cacheRows,coverage,discoverAtlas,tankQueue,extract,normalizeId,isBlizzardId,identity};
+module.exports={unpack,groupSummary,capRows,cacheRows,coverage,discoverAtlas,tankQueue,replaceMeasurements,extract,normalizeId,isBlizzardId,identity};

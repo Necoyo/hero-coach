@@ -55,7 +55,7 @@ test('tank collection uses sparse exact cohorts and leaves room for broad discov
 });
 
 test('rolling measurements preserve peer exclusion and drop expired rows', () => {
-  const {capRows,cacheRows,groupSummary}=require('../scripts/collect-references.cjs');
+  const {capRows,cacheRows,groupSummary,replaceMeasurements}=require('../scripts/collect-references.cjs');
   const {peerGroup}=require('../assets/js/00-peer-profiles.js');
   const now=Date.now();
   const name='TankSample';
@@ -72,6 +72,14 @@ test('rolling measurements preserve peer exclusion and drop expired rows', () =>
   assert.equal(capRows([...restored,row],now).length,restored.length);
   assert.equal(capRows(restored,now+8*86400000).length,restored.length);
   assert.equal(capRows(restored,now+22*86400000).length,0);
+  const stored=cacheRows([row]);
+  const next={...row,season:26};
+  const updated=replaceMeasurements(stored,[next],stored[0].playerHash);
+  assert.deepEqual(capRows(updated,now).map(r=>r.season),[25,26]);
+  const sameSeason={...row,division:'master',at:now+1};
+  const revised=replaceMeasurements(updated,[sameSeason],stored[0].playerHash);
+  assert.deepEqual(capRows(revised,now+1).map(r=>[r.season,r.division]),[[26,'diamond'],[25,'master']]);
+  assert.deepEqual(replaceMeasurements(revised,[],stored[0].playerHash),[]);
   const large=Array.from({length:1650},(_,i)=>({...row,tag:'Independent-'+(10000+i),displayName:'Independent'+i}));
   assert.equal(capRows(large,now).length,1650);
 });
