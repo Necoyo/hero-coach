@@ -1,7 +1,8 @@
 'use strict';
 const fs=require('node:fs'),crypto=require('node:crypto');
 const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup, referenceTarget} = require('../assets/js/00-peer-profiles.js');
-const HOUR=3600000,COHORT_CAP=1500,TANK_TARGET=referenceTarget;
+const HOUR=3600000,COHORT_CAP=1500;
+const TANK_TARGET=Math.ceil(referenceTarget*1.2);
 const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
 const normalizeId=id=>{try{return decodeURIComponent(String(id)).trim();}catch{return '';}};
@@ -234,7 +235,7 @@ async function main(){
  }}
  await Promise.all([worker(),worker(),worker()]);
  fs.mkdirSync('references',{recursive:true});
- const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,qualityThisRun:{roleRankedProfiles:Object.fromEntries(Object.entries(rankedIds).map(([k,v])=>[k,v.size])),profilesWithHeroMeasurements:Object.fromEntries(Object.entries(measuredIds).map(([k,v])=>[k,v.size]))},requests,errors,rateLimited:stop,cohortCap:COHORT_CAP,targetedTankChecks:targetedChecked,tankCohortTarget:TANK_TARGET,platforms:{}};
+ const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,qualityThisRun:{roleRankedProfiles:Object.fromEntries(Object.entries(rankedIds).map(([k,v])=>[k,v.size])),profilesWithHeroMeasurements:Object.fromEntries(Object.entries(measuredIds).map(([k,v])=>[k,v.size]))},requests,errors,rateLimited:stop,cohortCap:COHORT_CAP,targetedTankChecks:targetedChecked,tankCohortTarget:referenceTarget,tankCollectionTarget:TANK_TARGET,platforms:{}};
  const nextCache={};
  for(const platform of ['pc','console']){
   const final=capRows(rows[platform]),groups=coverage(final),players=new Set(final.map(rowIdentity)).size;

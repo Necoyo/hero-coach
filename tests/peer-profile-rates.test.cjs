@@ -49,6 +49,10 @@ test('tank collection uses sparse exact cohorts and leaves room for broad discov
   assert.equal(targeted,3);
   assert.deepEqual(queue.slice(0,3).map(e=>e.id),['different-season','console','sparse']);
   assert.ok(queue.slice(3).some(e=>e.id==='well-covered'));
+  counts.pc[0].core=1000;
+  assert.equal(tankQueue([eligible[0]],counts,5,now).targeted,1,'keep collecting to allow for viewer exclusions');
+  counts.pc[0].core=1200;
+  assert.equal(tankQueue([eligible[0]],counts,5,now).targeted,0);
 });
 
 test('rolling measurements preserve peer exclusion and drop expired rows', () => {
