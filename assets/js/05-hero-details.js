@@ -131,8 +131,9 @@ function comparisonVerdict(m,canPraiseSurvival){
  if(!m.scored||!Number.isFinite(m.effect))return {label:'Context only',tone:'neutral'};
  if(m.n<10)return {label:'Small sample',tone:'neutral'};
  if(m.key==='deaths'&&m.difference<0&&!canPraiseSurvival)return {label:'Fewer deaths',tone:'neutral'};
- if(!meaningfulMetric(m))return {label:Math.abs(m.percent??0)<5?'Near median':'No clear edge',tone:'neutral'};
- return m.effect>0?{label:'Advantage',tone:'favourable'}:{label:'Behind peers',tone:'lower'};
+ const direction=peerMetricDirection(m,canPraiseSurvival);
+ if(!direction)return {label:Math.abs(m.percent??0)<5?'Near median':'No clear edge',tone:'neutral'};
+ return direction>0?{label:'Advantage',tone:'favourable'}:{label:'Behind peers',tone:'lower'};
 }
 function comparisonTable(hero,a=performanceAssessment(hero)){
  const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table peer-comparison');
@@ -256,7 +257,7 @@ function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
  box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
- if(close)box.append(node('p',close.name+' is also a reasonable main. The gap at third place is '+fmt(close.gap)+' index points. We flag gaps of half a point or less when both heroes have supported comparisons.','comparison-scope'));
+ if(close)box.append(node('p',close.name+' is also a reasonable main. Both have a similar balance against peers, within '+fmt(close.gap)+' index points at third place.','comparison-scope'));
  const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · estimated comparison rank':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
  box.append(node('p',cohort,'comparison-scope'));
  box.append(nextRankGuidance(item.hero));
@@ -266,8 +267,12 @@ function pickExplanation(item){
  if(item.meta)evidenceDetails.append(node('p','Competitive at the comparison rank · Pick rate '+percent(item.meta.pickrate)+' · Ban rate '+percent(item.meta.banrate)+'.'));
  box.append(evidenceDetails);
  box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
- if(a.wellRounded&&adviceEvidence(item.hero).level==='supported')box.append(node('p','This hero gets priority among your main picks. Every core role area has a reliable comparison, several are strengths, and none of the measured stats shows a clear weakness.'));
- if(a.areas?.length)box.append(node('p','Clear strengths: '+a.areas.join(', ')+'. Strengths across more areas carry extra weight. Finishing and hero utility each count once.'));
+ if(adviceEvidence(item.hero).level==='supported'){
+  const roleStats={support:'healing and survival',damage:'damage, finishing and survival',tank:'survival, damage and mitigation'};
+  box.append(node('p','The top three favor more areas where you beat peers and fewer shortfalls. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
+  if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
+  if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
+ }
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));

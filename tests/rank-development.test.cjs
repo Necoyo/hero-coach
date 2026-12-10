@@ -83,7 +83,10 @@ test('four independent strengths outrank two comparable strengths in the actual 
     }[h.key]||{})});
     const items=heroes.map(hero=>({hero,stats}));
     recommendationQueue=()=>[...items];adviceEvidence=()=>({level:'supported'});
-    scoreParts=i=>({total:50+performanceAssessment(i.hero).score,peerAdjustment:performanceAssessment(i.hero).score});
+    scoreParts=i=>{
+      const assessment=performanceAssessment(i.hero);
+      return {assessment,total:i.hero.key==='four'?48:52,peerAdjustment:assessment.score};
+    };
     return {order:recommendations('support').map(i=>i.hero.key),counts:heroes.map(h=>performanceAssessment(h).areas.length)};
   })()`);
   assert.deepEqual([...result.counts],[2,4,0,0]);
@@ -92,8 +95,39 @@ test('four independent strengths outrank two comparable strengths in the actual 
 
 test('correlated counters share an area and low contribution prevents survival credit', () => {
   const run=dashboard();
-  const areas=run(`strengthAreas(['finals','elims','utility:a','utility:b','deaths'].map(key=>({key,n:25,weight:.1,effect:.6,difference:3,baseline:9})),{survivalFactor:0,canPraiseSurvival:false})`);
+  const areas=run(`performanceAreas(['finals','elims','utility:a','utility:b','deaths'].map(key=>({key,n:25,weight:.1,effect:.6,difference:3,baseline:9})),false).filter(area=>area.balance>0).map(area=>area.name)`);
   assert.deepEqual([...areas],['Finishing','Hero utility']);
+});
+
+test('role priorities and the balance of green, neutral and red areas decide supported picks', () => {
+  const run=dashboard();
+  for(const [role,heavier,lighter] of [
+    ['support','healing','assists'],['damage','damage','utility:example'],['tank','mitigation','utility:example']
+  ]){
+    const result=run(`(()=>{
+      const role='${role}', weights=performanceWeights({role});
+      const supported={key:'role strengths',role},extra={key:'extra strength',role};
+      const single={key:'one strength',role},mixed={key:'strength and shortfall',role};
+      const thin={key:'thin sample',role};
+      const row=(key,effect,n=25)=>({key,effect,n,weight:weights[key]??weights.utility,difference:effect*8,baseline:10});
+      const stats={
+        [supported.key]:[row('${heavier}',.5),row('deaths',.5)],
+        [extra.key]:[row('${lighter}',.5),row('deaths',.5)],
+        [single.key]:[row('${lighter}',.5),row('deaths',0)],
+        [mixed.key]:[row('${lighter}',.5),row('deaths',-.5)],
+        [thin.key]:[row('${heavier}',1,5),row('deaths',1,5)]
+      };
+      recommendationQueue=()=>[mixed,single,extra,supported,thin].map(hero=>({hero:{...hero,name:hero.key}}));
+      adviceEvidence=h=>({level:h.key===thin.key?'limited':'supported'});
+      scoreParts=i=>({total:i.hero.key===thin.key?99:50,peerAdjustment:0,
+       assessment:{areaBalance:performanceAreas(stats[i.hero.key],true).reduce((sum,area)=>sum+area.balance,0)}});
+      const picks=recommendations(role).map(i=>i.hero.key);
+      const tied=performanceAreas([row('utility:a',.6),row('utility:b',-.6)],true)[0].balance;
+      return {picks,tied};
+    })()`);
+    assert.deepEqual([...result.picks],['role strengths','extra strength','one strength']);
+    assert.equal(result.tied,0);
+  }
 });
 
 test('proven all-round performance wins a main slot over a higher index with a clear weakness', () => {

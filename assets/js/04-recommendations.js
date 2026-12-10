@@ -71,25 +71,30 @@ function recommendationQueue(role){
 function recommendations(role){
  const queue=recommendationQueue(role);
  const evidenceOrder={supported:2,limited:1,unassessed:0};
- // At the displayed precision, prefer the stronger personal comparison on a tie.
  const rankKeys=new Map(queue.map(item=>{
   const level=adviceEvidence(item.hero).level;
-  const priority=level==='supported'&&performanceAssessment(item.hero).wellRounded?1:0;
-  return [item,{level:evidenceOrder[level],priority,parts:scoreParts(item)}];
+  const parts=scoreParts(item);
+  // Let the index settle close comparisons, including modest differences
+  // between role weights. Only supported comparisons can set this priority.
+  const performanceBand=level==='supported'?Math.round(4*(parts.assessment.areaBalance||0)):0;
+  return [item,{level,performanceBand,parts}];
  }));
  const ranked=queue.sort((a,b)=>{
   const left=rankKeys.get(a),right=rankKeys.get(b);
-  return right.level-left.level||right.priority-left.priority
+  return evidenceOrder[right.level]-evidenceOrder[left.level]||right.performanceBand-left.performanceBand
    ||Math.round(10*right.parts.total)-Math.round(10*left.parts.total)
    ||right.parts.peerAdjustment-left.parts.peerAdjustment||right.parts.total-left.parts.total
    ||a.hero.name.localeCompare(b.hero.name);
  });
  const picks=ranked.slice(0,3), runnerUp=ranked[3];
- if(runnerUp&&adviceEvidence(runnerUp.hero).level==='supported'&&rankKeys.get(picks[2]).priority===rankKeys.get(runnerUp).priority){
-  const gap=Math.abs(mainScore(picks[2])-mainScore(runnerUp));
+ if(runnerUp&&rankKeys.get(runnerUp).level==='supported'&&rankKeys.get(picks[2]).performanceBand===rankKeys.get(runnerUp).performanceBand){
+  const gap=Math.abs(rankKeys.get(picks[2]).parts.total-rankKeys.get(runnerUp).parts.total);
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
- return picks.map((item,index)=>({...item,provisional:adviceEvidence(item.hero).level!=='supported',label:(index+1)+'. '+(adviceEvidence(item.hero).level==='unassessed'?'Unassessed option':adviceEvidence(item.hero).level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')}));
+ return picks.map((item,index)=>{
+  const level=rankKeys.get(ranked[index]).level;
+  return {...item,provisional:level!=='supported',label:(index+1)+'. '+(level==='unassessed'?'Unassessed option':level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')};
+ });
 }
 let lastIgnored=null;
 function undoIgnored(){
