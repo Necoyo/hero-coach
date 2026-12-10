@@ -71,7 +71,7 @@ function trialSelection(role){
     const reason=transfer?'transfer':hasStrength?'strength':personal&&assessment.aim>=2?'comfort':null;
     if(!reason){reject('noMatch');continue;}
     const signal=transfer?.signal||0;
-    choices.push({...item,...transfer,reason,assessment,flexIndex:50+signal*2+part.peerAdjustment+part.comfort+(part.base-50)*.5+hours.novelty*2-part.uncertainty});
+    choices.push({...item,...transfer,reason,assessment,flexIndex:50+signal*2+performance.score+part.comfort+(part.base-50)*.5+hours.novelty*2-part.uncertainty});
   }
   const pick=choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
   return {pick,excluded,hasSource:sources.length>0};

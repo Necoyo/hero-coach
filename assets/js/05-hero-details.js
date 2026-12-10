@@ -254,6 +254,7 @@ function coachingSignals(hero){
 }
 function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
+ const {level}=adviceEvidence(item.hero);
  box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
  if(close)box.append(node('p',close.name+' is also a reasonable main. Both have a similar balance against peers, within '+fmt(close.gap)+' index points at third place.','comparison-scope'));
@@ -265,26 +266,28 @@ function pickExplanation(item){
  const evidenceDetails=node('details');evidenceDetails.append(node('summary','Data behind this advice'),evidencePanel(item.hero));
  if(item.meta)evidenceDetails.append(node('p','Competitive at the comparison rank · Pick rate '+percent(item.meta.pickrate)+' · Ban rate '+percent(item.meta.banrate)+'.'));
  box.append(evidenceDetails);
- box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
- if(adviceEvidence(item.hero).level==='supported'){
+ box.append(node('strong','Why this position'));
+ if(level==='supported'){
+  box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
   const roleStats={support:'healing and survival',damage:'damage, finishing and survival',tank:'survival, damage and mitigation'};
   box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
   if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
- }
+ }else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
+ else box.append(node('p','A usable same-hero comparison is still pending. Any visible winning record comes from your own matches.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
- for(const [label,value]of [['Same-hero performance',a.state==='unavailable'?null:w.peerAdjustment],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Less Aim preference',w.comfort],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Unavailable':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
- if(a.rows.some(r=>Number.isFinite(r.points))){
+ for(const [label,value]of [['Same-hero performance',level==='supported'?w.peerAdjustment:null],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Less Aim preference',w.comfort],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Pending':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
+ if(level==='supported'){
   calculation.append(node('strong','Points from each measured stat'));
-  for(const metric of a.rows){
+  for(const metric of a.rows.filter(row=>Number.isFinite(row.rankingPoints))){
    const row=node('div','','score-line');
-   row.append(node('span',metric.label),node('strong',(metric.points>0?'+':'')+fmt(metric.points)));
+   row.append(node('span',metric.label),node('strong',(metric.rankingPoints>0?'+':'')+fmt(metric.rankingPoints)));
    calculation.append(row);
   }
  }
- calculation.append(node('p','The index starts at 50. Stronger personal evidence reduces the influence of meta. If two picks have the same displayed score and evidence level, the stronger personal comparison comes first. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
+ calculation.append(node('p','The index starts at 50 and settles close positions after comparing the evidence and role performance. Lower confidence reduces the index. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
 }
 
 function infoPopover(label,content,hero=null,heading=null){

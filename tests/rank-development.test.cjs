@@ -163,6 +163,41 @@ test('the full role list places neutral above a small red, and serious role defi
   }
 });
 
+test('fewer games or peers cannot improve otherwise identical rankings in any role', () => {
+  const run=dashboard();
+  for(const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]){
+    const result=run(`(()=>{
+      const role='${role}',primary='${primary}';
+      const keys=['mature','fewer games','fewer peers','provisional veteran','provisional newcomer'];
+      const careers=[150,45,150,151,9],references=[40,40,15,8,5];
+      const stats=Object.fromEntries(keys.map((key,i)=>[key,{games_played:careers[i],games_won:careers[i]*.4,time_played:careers[i]*500}]));
+      profile={competitive:{pc:{[role]:{division:'gold'}}}};
+      data={quickplay:{at:Date.now(),source:'OWAPI.EU',stats:{heroes:stats}}};
+      const heroes=keys.map((key,i)=>{
+        const n=references[i],metrics=Object.fromEntries([primary,'deaths','finals'].map(k=>[k,{n,median:10,q25:6,q75:14}]));
+        referenceCache[referenceKey(key)]={version:2,state:'ready',at:Date.now(),own:{division:'gold'},benchmark:{division:'gold'},current:{scope:'same-rank',division:'gold',n,metrics}};
+        return {key,name:key,role};
+      });
+      combinedHero=key=>stats[key];
+      personalRates=()=>({[primary]:6,deaths:12,finals:7});
+      candidates=()=>heroes.map(hero=>({hero,stats:stats[hero.key],fit:{eligible:true}}));
+      evidence=key=>[{mode:'quickplay',stats:stats[key]}];metaScoreDetail=()=>({score:55,confidence:1});
+      preference=()=>null;recentMetricTrend=()=>({score:0});
+      return roleRanking(role).map(i=>[i.hero.key,i.level,i.parts.peerAdjustment,i.parts.total]);
+    })()`);
+    const rows=Object.fromEntries([...result].map(([key,...values])=>[key,values]));
+    assert.equal(rows.mature[0],'supported');
+    assert.ok(rows.mature[1]<0);
+    for(const key of ['fewer games','fewer peers']){
+      assert.equal(rows[key][1],rows.mature[1]);
+      assert.ok(rows[key][2]<rows.mature[2]);
+    }
+    assert.deepEqual(rows['provisional veteran'].slice(0,2),['limited',0]);
+    assert.deepEqual(rows['provisional newcomer'].slice(0,2),['limited',0]);
+    assert.ok(result.findIndex(r=>r[0]==='provisional veteran')<result.findIndex(r=>r[0]==='provisional newcomer'));
+  }
+});
+
 test('proven all-round performance wins a main slot over a higher index with a clear weakness', () => {
   const run=dashboard();
   const result=run(`(()=>{

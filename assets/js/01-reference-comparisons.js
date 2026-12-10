@@ -123,14 +123,16 @@ function performanceAssessment(hero){
  const areas=comparedAreas.filter(area=>area.balance>0).map(area=>area.name);
  const shortfalls=comparedAreas.filter(area=>area.balance<0).map(area=>area.name);
  const areaBalance=comparedAreas.reduce((sum,area)=>sum+area.balance,0);
- // Weight the reliability of each measurement separately. A shortfall grows
- // continuously with its size and role weight. The points add up in the UI.
+ // Thin comparisons can inform coaching. Ranking points require enough peers
+ // and keep the full size of each measured advantage or shortfall.
  for(const row of rows){
   const adjusted=row.key==='deaths'&&row.effect>0?row.effect*contribution.survivalFactor:row.effect;
   const impact=Math.max(-1,adjusted-.5*Math.max(0,-adjusted-.4));
   row.points=12*confidence*row.weight*row.confidence*impact/(coverage*groupConfidence);
+  row.rankingPoints=row.n>=10?12*row.weight*impact:null;
  }
  const score=rows.reduce((sum,row)=>sum+row.points,0),effect=score/(12*confidence);
+ const rankingScore=rows.reduce((sum,row)=>sum+(row.rankingPoints??0),0);
  const finishingRows=rows.filter(r=>r.key==='finals'||r.key==='elims'),coreRows=rows.filter(r=>!r.key.startsWith('utility:')&&r.key!=='finals'&&r.key!=='elims');
  if(finishingRows.length){const finishWeight=finishingRows.reduce((n,r)=>n+r.weight,0),finishEffect=finishingRows.reduce((n,r)=>n+r.effect*r.weight,0)/finishWeight;coreRows.push({key:'finishing',weight:finishWeight,effect:finishEffect});}
  const severeCore=coreRows.filter(r=>r.weight>=.08&&r.effect<=-.75).length;
@@ -142,7 +144,7 @@ function performanceAssessment(hero){
   &&wellRoundedPerformance(weights,rows,areas,weaknesses);
  const scopeLabel=scope==='same-rank'?'Same role rank':scope==='target-rank'?((r.benchmark.division==='champion'?'Champion':ranks[r.benchmark.division])+' comparison target · '+r.benchmark.label):'Mixed ranks; not a rank benchmark';
  const minReferences=Math.min(...rows.map(r=>r.n)),sampleLabel=minReferences>=30?'strong reference sample':minReferences>=10?'directional reference sample':'small reference sample · treat as tentative';
- return {state,score,confidence,effect,rows,areas,shortfalls,areaBalance,coverage,scope,group,risk,wellRounded,survivalCredit:contribution.credit,
+ return {state,score,rankingScore,confidence,effect,rows,areas,shortfalls,areaBalance,coverage,scope,group,risk,wellRounded,survivalCredit:contribution.credit,
  strengths:rows.filter(r=>r.effect>.12).sort((a,b)=>b.effect*b.weight-a.effect*a.weight),
  weaknesses,
   reason:scopeLabel+' · '+minReferences+' references per scored metric · '+sampleLabel+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial?' · collection still in progress':'')};
@@ -177,8 +179,6 @@ function evidencePanel(hero){
  if(e.games!==null)panel.append(node('small','Your sample: '+fmt(e.games)+' games'+(e.minutes!==null?' · '+fmt(e.minutes)+' minutes on this hero':'')+'. Quick Play + Competitive.'));
  return panel;
 }
-
-function referenceAdjustment(hero){return performanceAssessment(hero).score;}
 
 function expandReferencePool(p){
  if(p?.version!==2)return p;

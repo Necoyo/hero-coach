@@ -43,12 +43,19 @@ function scoreParts(item){
  const metaDetail=metaScoreDetail(item),meta=metaDetail.score,stats=item.stats,n=played(stats)?stats.games_played:0,own=n?winrate(stats):null;
  const evidenceN=Math.min(n,Math.max(0,(stats?.time_played||0)/600),400),hours=hoursSignal(item.hero);
  const assessment=performanceAssessment(item.hero);
- const populationEffect=meta===null?0:Math.max(-2,Math.min(2,(meta-50)*.6));
- const base=50+populationEffect*(1-assessment.confidence);
+ const populationEffect=meta===null?0:Math.max(-1,Math.min(1,(meta-50)*.3));
+ const base=50+populationEffect;
  const rows=evidence(item.hero.key),time=rows.reduce((s,r)=>s+(r.stats.time_played||0),0);
- let results=0;for(const row of rows){const units=Math.min(row.stats.games_played,(row.stats.time_played||0)/600,400);const share=time?(row.stats.time_played||0)/time:0;results+=share*(row.mode==='competitive'?1.5:.5)*Math.max(-1,Math.min(1,(winrate(row.stats)-50)/15))*units/(units+50);}
- const comfort=(preference(item.hero.key)?.[0]||0)*.35,peerAdjustment=referenceAdjustment(item.hero),trend=recentMetricTrend(item.hero);
- const uncertainty=.6/Math.sqrt(1+evidenceN/15),recentAdjustment=trend.score/3;
+ let results=0;
+ for(const row of rows){
+  const units=Math.min(row.stats.games_played,(row.stats.time_played||0)/600,400);
+  const share=time?(row.stats.time_played||0)/time:0;
+  const signal=Math.max(-1,Math.min(1,(winrate(row.stats)-50)/15));
+  results+=share*(row.mode==='competitive'?1.5:.5)*signal*(signal>0?units/(units+50):.35);
+ }
+ const supported=adviceEvidence(item.hero).level==='supported';
+ const comfort=(preference(item.hero.key)?.[0]||0)*.35,peerAdjustment=supported?(assessment.rankingScore??0):0,trend=recentMetricTrend(item.hero);
+ const uncertainty=.6/Math.sqrt(1+evidenceN/15)+.8*(1-assessment.confidence),recentAdjustment=trend.score/3;
  return {base,meta,metaConfidence:metaDetail.confidence,results,comfort,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+comfort+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
 }
 function mainScore(item){return scoreParts(item)?.total ?? -Infinity;}
@@ -59,17 +66,20 @@ function learningScore(item){
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
   const {level}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
-  const balance=parts?.assessment.areaBalance||0;
+  const balance=level==='supported'?(parts.assessment.areaBalance||0):0;
   const group=level==='unassessed'?0:!item.fit.eligible?1:level==='limited'?2:3;
+  // Compare provisional heroes by evidence in coarse bands. A small peer
+  // sample may hide a weakness, so zero measured points is not a clean record.
+  const evidenceBand=level==='supported'?4:level==='limited'?Math.min(3,Math.floor(10*(parts.assessment.confidence??0))):0;
   const experience=played(item.stats)?item.stats.games_played>=5&&item.stats.time_played>=1800?2:1:0;
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
-  return {...item,level,group,experience,band,parts};
+  return {...item,level,group,experience,evidenceBand,band,parts};
  });
  return pool.sort((a,b)=>
   b.group-a.group
-  ||(a.group>0&&(b.band-a.band||b.parts.total-a.parts.total))
+  ||(a.group>0&&(b.evidenceBand-a.evidenceBand||b.band-a.band||b.parts.total-a.parts.total))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
 }
@@ -291,7 +301,7 @@ function fullRoleRanking(role,label){
    const {areas,shortfalls}=parts.assessment;
    const status=!fit.eligible?'Practice first':level==='limited'?'Provisional':null;
    const balance=areas.length||shortfalls.length?[areas.length+' ahead',shortfalls.length+' behind'].join(' · ')
-    :'No clear difference in compared stats';
+    :!parts.assessment.rows.some(row=>row.n>=10)?'Peer sample too small':'No clear difference in compared stats';
    const line=node('li');
    line.append(node('strong',hero.name),node('small',' · '+[balance,status].filter(Boolean).join(' · ')));
    if(!fit.eligible)line.title=fit.reason;
