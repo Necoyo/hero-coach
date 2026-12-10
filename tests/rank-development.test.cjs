@@ -37,11 +37,11 @@ test('the practice view checks the hero target, season, personal value and metri
   run(`node=(tag,text='')=>({tag,text,children:[],append(...items){this.children.push(...items)},setAttribute(){}});
     infoPopover=(label,content)=>JSON.stringify(content);const h={key:'moira',role:'support',name:'Moira'};
     profile={competitive:{pc:{season:25,support:{division:'gold'}}}};
-    const r={own:{season:25},target:{division:'platinum',metrics:{healing:{n:5,median:8123},deaths:{n:4,median:99},damage:{n:20,median:4321}}}};
+    const r={own:{season:25},target:{division:'platinum',n:1300,coreN:1100,metrics:{healing:{n:1200,median:8123},deaths:{n:1100,median:99},damage:{n:1200,median:4321}}}};
     referenceResult=()=>r; personalRates=()=>({healing:0,deaths:3});`);
   let result=run('developmentPanel(h)');
   assert.match(result,/8,123/);
-  assert.doesNotMatch(result,/4,321|Deaths/);
+  assert.doesNotMatch(result,/4,321/);
   run('r.own.season=24');
   assert.match(run('developmentPanel(h)'),/No matching Platinum benchmark/);
   run("r.own.season=25;goalRanks.support='diamond'");
@@ -52,6 +52,38 @@ test('every measured core stat is present in the explanation for its role', () =
   const run=dashboard();
   run("personalRates=()=>({elims:14}); const a={rows:[{key:'elims',baseline:12,n:9,points:0.2}]}");
   for (const role of ['support','damage','tank']) assert.ok(run("comparisonRows({role:'"+role+"'},a).some(r=>r.key==='elims'&&r.scored)"));
+});
+
+test('a benchmark requires 1,000 joint core measurements at the same rank for every role', () => {
+  const run=dashboard();
+  for(const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]){
+    const result=run(`(()=>{
+      const hero={key:'benchmark',name:'Benchmark',role:'${role}'},primary='${primary}';
+      const stats={games_played:100,games_won:60,time_played:60000};
+      const metric=(n,median)=>({n,median,q25:median-2,q75:median+2});
+      const exact={scope:'same-rank',division:'diamond',n:1200,coreN:999,
+       metrics:{[primary]:metric(1100,10),deaths:metric(1100,8),finals:metric(999,10)}};
+      profile={competitive:{pc:{[hero.role]:{division:'diamond'},season:25}}};
+      data={quickplay:{at:Date.now(),source:'OWAPI.EU',stats:{heroes:{benchmark:stats}}}};
+      combinedHero=()=>stats;personalRates=()=>({[primary]:13,deaths:5,finals:12});
+      const record={state:'ready',version:2,at:Date.now(),current:exact,broader:{...exact,scope:'mixed-rank',coreN:1200},
+       benchmark:{division:'diamond'},own:{division:'diamond',season:25}};
+      referenceCache[referenceKey(hero.key)]=record;
+      const pending=performanceAssessment(hero),pendingRows=comparisonRows(hero,pending),label=coachingReport(hero).strength.label;
+      exact.coreN=1000;
+      const ready=performanceAssessment(hero),readyRows=comparisonRows(hero,ready);
+      return {pending,hidden:pendingRows.every(row=>row.baseline===null),label,ready,
+       shown:readyRows.find(row=>row.key===primary).baseline,
+       optionalHidden:readyRows.find(row=>row.key==='finals').baseline===null};
+    })()`);
+    assert.equal(result.pending.cohortPeers,999);
+    assert.equal(result.pending.referenceGap,true);
+    assert.equal(result.hidden,true);
+    assert.equal(result.label,'Winning record');
+    assert.equal(result.ready.referenceGap,undefined);
+    assert.equal(result.shown,10);
+    assert.equal(result.optionalHidden,true);
+  }
 });
 
 test('a rank change during reference loading schedules a fresh comparison immediately', async () => {
@@ -74,8 +106,8 @@ test('four independent strengths outrank two comparable strengths in the actual 
   const result=run(`(()=>{
     const heroes=['two','four','neutral','weak'].map(key=>({key,name:key,role:'support'}));
     profile={competitive:{pc:{season:25,support:{division:'gold'}}}};
-    const metrics=Object.fromEntries(['healing','damage','assists','deaths','finals','elims'].map(k=>[k,{n:40,median:10,q25:6,q75:14}]));
-    const group={division:'gold',scope:'same-rank',metrics,n:40};
+    const metrics=Object.fromEntries(['healing','damage','assists','deaths','finals','elims'].map(k=>[k,{n:1200,median:10,q25:6,q75:14}]));
+    const group={division:'gold',scope:'same-rank',metrics,n:1200};
     for(const h of heroes)referenceCache[referenceKey(h.key)]={version:2,state:'ready',at:Date.now(),own:{division:'gold',season:25},benchmark:{division:'gold'},current:group};
     const stats={games_played:100,time_played:90000,games_won:50};combinedHero=()=>stats;
     personalRates=h=>({healing:10,damage:10,deaths:10,assists:10,finals:10,elims:10,...({
@@ -169,7 +201,7 @@ test('fewer games or peers cannot improve otherwise identical rankings in any ro
     const result=run(`(()=>{
       const role='${role}',primary='${primary}';
       const keys=['mature','fewer games','fewer peers','provisional veteran','provisional newcomer'];
-      const careers=[150,45,150,151,9],references=[40,40,15,8,5];
+      const careers=[150,45,150,151,9],references=[1200,1200,1000,8,5];
       const stats=Object.fromEntries(keys.map((key,i)=>[key,{games_played:careers[i],games_won:careers[i]*.4,time_played:careers[i]*500}]));
       profile={competitive:{pc:{[role]:{division:'gold'}}}};
       data={quickplay:{at:Date.now(),source:'OWAPI.EU',stats:{heroes:stats}}};
@@ -210,8 +242,8 @@ test('proven all-round performance wins a main slot over a higher index with a c
       rounded:{damage:13,finals:13,deaths:7},uneven:{damage:20,finals:20,deaths:13},
       missing:{damage:20,deaths:1},average:{damage:10,finals:10,deaths:10}
     };
-    const group={scope:'same-rank',division:'gold',n:40,metrics:Object.fromEntries(
-      ['damage','finals','deaths'].map(k=>[k,{n:40,median:10,q25:6,q75:14}]))};
+    const group={scope:'same-rank',division:'gold',n:1200,metrics:Object.fromEntries(
+      ['damage','finals','deaths'].map(k=>[k,{n:1200,median:10,q25:6,q75:14}]))};
     for(const key of keys)referenceCache[referenceKey(key)]={version:2,state:'ready',at:Date.now(),own:{division:'gold',season:25},benchmark:{division:'gold'},current:group};
     combinedHero=()=>stats;personalRates=h=>own[h.key];
     candidates=()=>heroes.map(hero=>({hero,stats,fit:{eligible:true}}));

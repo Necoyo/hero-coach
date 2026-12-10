@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),crypto=require('node:crypto');
-const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup} = require('../assets/js/00-peer-profiles.js');
-const HOUR=3600000,COHORT_CAP=500,TANK_TARGET=24;
+const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup, referenceTarget} = require('../assets/js/00-peer-profiles.js');
+const HOUR=3600000,COHORT_CAP=1500,TANK_TARGET=referenceTarget;
 const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
 const normalizeId=id=>{try{return decodeURIComponent(String(id)).trim();}catch{return '';}};
@@ -49,8 +49,9 @@ function groupSummary(rows,platform,partition,meta={}){
   latestSeason[r.hero]=Math.max(latestSeason[r.hero]||0,r.season);
   for(const division of r.division?[r.division,'all']:['all']){
    const key=[r.hero,division,r.season].join('|');
-   if(!byGroup.has(key))byGroup.set(key,{n:0,values:{}});
+   if(!byGroup.has(key))byGroup.set(key,{n:0,coreN:0,values:{}});
    const group=byGroup.get(key);group.n++;
+   if(Number.isFinite(r.metrics.deaths)&&Number.isFinite(r.metrics[r.role==='support'?'healing':'damage']))group.coreN++;
    for(const [metric,v] of Object.entries(r.metrics)){
     if(Number.isFinite(v))(group.values[metric]??=[]).push(v);
    }
@@ -66,7 +67,7 @@ function groupSummary(rows,platform,partition,meta={}){
    const quantile=q=>{const x=(values.length-1)*q,i=Math.floor(x);return +(values[i]+(values[Math.ceil(x)]-values[i])*(x-i)).toFixed(4)};
    metrics[metric]={n:values.length,median:quantile(.5),q25:quantile(.25),q75:quantile(.75)};
   }
-  if(Object.keys(metrics).length)groups[key]={n:group.n,metrics};
+  if(Object.keys(metrics).length)groups[key]={n:group.n,coreN:group.coreN,metrics};
  }
  return {version:3,platform,partition,at:Date.now(),latestSeason,groups,poolPlayers:uniquePlayers.size,cohortCap:COHORT_CAP,...meta};
 }
@@ -92,21 +93,27 @@ function tankQueue(eligible,counts,budget,now){
   const unspecific=[platform,group.hero,group.division].join('|');
   current.set(unspecific,Math.max(current.get(unspecific)||0,group.core));
  }
+ // Keep widening thin cohorts while preserving an incentive to grow beyond
+ // the first milestone. Scheduling milestones do not qualify a benchmark.
+ const milestones=[24,100,250,500,TANK_TARGET];
  const buckets=new Map();
  for(const entry of eligible){
   let best=null;
   for(const hint of Object.values(entry.tankHints||{})){
    if(now-hint.at>28*24*HOUR||!tankHeroes.has(hint.hero)||!validDivisions.has(hint.division))continue;
-   const key=[hint.platform,hint.hero,hint.division,hint.season].filter(value=>value!=null).join('|'),need=TANK_TARGET-(current.get(key)||0);
-   if(need>0&&(!best||need>best.need))best={key,need};
+   const key=[hint.platform,hint.hero,hint.division,hint.season].filter(value=>value!=null).join('|');
+   const count=current.get(key)||0,stage=milestones.findIndex(target=>target>count);
+   if(stage<0)continue;
+   const need=milestones[stage]-count,priority=milestones.length-stage+need/milestones[stage];
+   if(!best||priority>best.priority)best={key,need,priority,stage};
   }
   if(!best)continue;
-  if(!buckets.has(best.key))buckets.set(best.key,{need:best.need,entries:[]});
+  if(!buckets.has(best.key))buckets.set(best.key,{need:best.need,stage:best.stage,entries:[]});
   buckets.get(best.key).entries.push(entry);
  }
  const selected=[],limit=Math.floor(budget*.6);
  while(selected.length<limit){
-  const bucket=[...buckets.values()].filter(b=>b.need>0&&b.entries.length).sort((a,b)=>b.need-a.need)[0];
+  const bucket=[...buckets.values()].filter(b=>b.need>0&&b.entries.length).sort((a,b)=>a.stage-b.stage||b.need-a.need)[0];
   if(!bucket)break;
   selected.push(bucket.entries.shift());
   bucket.need-=.5; // A hint does not guarantee a current ranked sample.
