@@ -108,10 +108,9 @@ function contributionContext(hero,rows){
  const credit=Boolean(primary)&&!weakPrimary&&effect!==null&&effect>=-.12;
  // Survival is meaningful when the hero's role-critical output is at peer level;
  // requiring a second unrelated output metric wrongly rejected damage + survival.
- const otherWeakness=output.find(r=>r!==primary&&r.effect<0&&meaningfulMetric(r));
  const clamp=value=>Math.max(0,Math.min(1,value));
  const survivalFactor=primary&&effect!==null?clamp((effect+.12)/.40)*clamp((primary.effect+.45)/.45):0;
- return {credit:survivalFactor>0,survivalFactor,canPraiseSurvival:credit&&!otherWeakness,effect,primary,otherWeakness,outputs:output};
+ return {credit:survivalFactor>0,survivalFactor,canPraiseSurvival:credit,effect,primary,outputs:output};
 }
 function comparisonRows(hero,a=performanceAssessment(hero)){
  const orders={support:['healing','damage','deaths','assists','finals','elims'],tank:['damage','mitigation','deaths','finals','elims'],damage:['damage','finals','deaths','elims']};
@@ -231,7 +230,7 @@ function coachingReport(hero){
   weakLabels['utility:damage_amplified_avg_per_10_min']='Use Discord on the target your team is attacking';
  }
  const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
- const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':context.otherWeakness?metricName(context.otherWeakness.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
+ const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
  const strength=strong?signal(paired?(hero.role==='support'?'Higher healing and fewer deaths':'Higher damage and fewer deaths'):strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
  const balancedFocus=a.wellRounded&&e.level==='supported'
   ?signal('Keep this up','You beat peers in '+a.areas.length+' areas, with no clear weakness in the measured stats.')
@@ -269,7 +268,7 @@ function pickExplanation(item){
  box.append(node('strong','Why this position'),node('p',a.state==='unavailable'?'Peer comparison unavailable. Any positive-results signal comes from your own record, not same-hero peers. Population context '+fmt(w.base-50)+'.':a.reason+'. Personal metrics contribute '+fmt(a.score)+' points; population context '+fmt(w.base-50)+'.'));
  if(adviceEvidence(item.hero).level==='supported'){
   const roleStats={support:'healing and survival',damage:'damage, finishing and survival',tank:'survival, damage and mitigation'};
-  box.append(node('p','The top three favor more areas where you beat peers and fewer shortfalls. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
+  box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
   if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
  }

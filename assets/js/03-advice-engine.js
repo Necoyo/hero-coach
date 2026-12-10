@@ -34,7 +34,6 @@ function transferSources(){
   .filter(i=>i.assessment.areas?.length&&i.assessment.effect>0)
   .map(i=>({...i,strength:1+i.assessment.score}));
 }
-function practiceCandidates(role){return candidates(role).filter(i=>i.fit.kind==='practice'&&!ignoredHeroes.has(i.hero.key)).sort((a,b)=>(b.stats?.time_played||0)-(a.stats?.time_played||0));}
 function trialShortfall(item,assessment){
  const core=new Set(['deaths',item.hero.role==='support'?'healing':'damage']);
  if(item.hero.role==='tank')core.add('mitigation');

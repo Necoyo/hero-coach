@@ -52,47 +52,36 @@ function scoreParts(item){
  return {base,meta,metaConfidence:metaDetail.confidence,results,comfort,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+comfort+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
 }
 function mainScore(item){return scoreParts(item)?.total ?? -Infinity;}
-function rankedCandidates(role){
-  return candidates(role).filter(item=>item.fit.eligible).sort((a,b)=>mainScore(b)-mainScore(a)||(b.stats?.games_played||0)-(a.stats?.games_played||0)||a.hero.name.localeCompare(b.hero.name));
-}
 function learningScore(item){
   const parts=scoreParts(item);if(!parts)return -Infinity;
   return parts.base+parts.results+parts.comfort+parts.hours.novelty*model.learningPoints;
 }
-function recommendationQueue(role){
- const all=rankedCandidates(role).filter(i=>!ignoredHeroes.has(i.hero.key));
- const playedOptions=all.filter(i=>played(i.stats));
- const established=playedOptions.filter(i=>i.stats.games_played>=5&&i.stats.time_played>=1800);
- if(established.length>=3)return established;
- // The main list answers "what have my own results supported?". Meta-only
- // discoveries belong in the separate fourth trial slot, never among mains.
- return established.concat(playedOptions.filter(i=>!established.includes(i)));
+function roleRanking(role){
+ const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
+  const {level}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
+  const balance=parts?.assessment.areaBalance||0;
+  const group=level==='unassessed'?0:!item.fit.eligible?1:level==='limited'?2:3;
+  const experience=played(item.stats)?item.stats.games_played>=5&&item.stats.time_played>=1800?2:1:0;
+  // Keep the neutral band exclusive to a balanced result. A small net
+  // shortfall must still rank below a genuinely neutral comparison.
+  const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
+  return {...item,level,group,experience,band,parts};
+ });
+ return pool.sort((a,b)=>
+  b.group-a.group
+  ||(a.group>0&&(b.band-a.band||b.parts.total-a.parts.total))
+  ||(a.group===0&&b.experience-a.experience)
+  ||a.hero.name.localeCompare(b.hero.name));
 }
 function recommendations(role){
- const queue=recommendationQueue(role);
- const evidenceOrder={supported:2,limited:1,unassessed:0};
- const rankKeys=new Map(queue.map(item=>{
-  const level=adviceEvidence(item.hero).level;
-  const parts=scoreParts(item);
-  // Let the index settle close comparisons, including modest differences
-  // between role weights. Only supported comparisons can set this priority.
-  const performanceBand=level==='supported'?Math.round(4*(parts.assessment.areaBalance||0)):0;
-  return [item,{level,performanceBand,parts}];
- }));
- const ranked=queue.sort((a,b)=>{
-  const left=rankKeys.get(a),right=rankKeys.get(b);
-  return evidenceOrder[right.level]-evidenceOrder[left.level]||right.performanceBand-left.performanceBand
-   ||Math.round(10*right.parts.total)-Math.round(10*left.parts.total)
-   ||right.parts.peerAdjustment-left.parts.peerAdjustment||right.parts.total-left.parts.total
-   ||a.hero.name.localeCompare(b.hero.name);
- });
- const picks=ranked.slice(0,3), runnerUp=ranked[3];
- if(runnerUp&&rankKeys.get(runnerUp).level==='supported'&&rankKeys.get(picks[2]).performanceBand===rankKeys.get(runnerUp).performanceBand){
-  const gap=Math.abs(rankKeys.get(picks[2]).parts.total-rankKeys.get(runnerUp).parts.total);
+ const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
+ const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
+ if(runnerUp?.level==='supported'&&runnerUp.band===third.band){
+  const gap=third.parts.total-runnerUp.parts.total;
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
  return picks.map((item,index)=>{
-  const level=rankKeys.get(ranked[index]).level;
+  const {level}=item;
   return {...item,provisional:level!=='supported',label:(index+1)+'. '+(level==='unassessed'?'Unassessed option':level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')};
  });
 }
@@ -289,6 +278,31 @@ function emptyTrialPanel(trial){
   }
   return panel;
 }
+function fullRoleRanking(role,label){
+ const disclosure=node('details','','full-role-ranking');
+ disclosure.id='full-ranking-'+role;
+ disclosure.open=byId(disclosure.id)?.open??false;
+ disclosure.append(node('summary','Full '+label+' ranking'));
+ const pool=roleRanking(role),ranked=pool.filter(item=>item.group>0);
+ if(ranked.length){
+  const list=node('ol');
+  for(const item of ranked){
+   const {hero,level,fit,parts}=item;
+   const {areas,shortfalls}=parts.assessment;
+   const status=!fit.eligible?'Practice first':level==='limited'?'Provisional':null;
+   const balance=areas.length||shortfalls.length?[areas.length+' ahead',shortfalls.length+' behind'].join(' · ')
+    :'No clear difference in compared stats';
+   const line=node('li');
+   line.append(node('strong',hero.name),node('small',' · '+[balance,status].filter(Boolean).join(' · ')));
+   if(!fit.eligible)line.title=fit.reason;
+   list.append(line);
+  }
+  disclosure.append(list);
+ }else disclosure.append(node('p','No heroes have enough data for a peer comparison.'));
+ const unassessed=pool.filter(item=>item.level==='unassessed').map(item=>item.hero.name);
+ if(unassessed.length)disclosure.append(node('small','Unranked · '+unassessed.join(', ')));
+ return disclosure;
+}
 function renderAdvice() {
   syncControls();
   byId('resetSuggestions').disabled=ignoredHeroes.size===0;
@@ -365,7 +379,7 @@ function renderAdvice() {
     }
 
     const trial=trialSelection(role),flex=trial.pick,flexPanel=node('aside','','flex-choice');
-    flexPanel.append(node('small',"04 / TRY FOR FUN",'flex-label'));
+    flexPanel.append(node('small',"TRY FOR FUN",'flex-label'));
     if(flex){
       const top=node('div','','trial-heading');
       const dismiss=node('button','×','flex-dismiss');dismiss.type='button';dismiss.setAttribute('aria-label',"Ignore flex "+flex.hero.name);dismiss.onclick=()=>setIgnored(flex.hero.key,true);
@@ -381,18 +395,9 @@ function renderAdvice() {
       top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero,{name:flex.hero.name,label:''}),dismiss);
     }else flexPanel.append(emptyTrialPanel(trial));
     card.append(flexPanel);
-    const practice=practiceCandidates(role);
-    if(practice.length){const warnings=node('details','','practice-warnings');warnings.append(node('summary',"Improve first · "+practice.map(x=>x.hero.name).join(', ')));for(const item of practice)warnings.append(node('p',item.hero.name+' · '+item.fit.reason));card.append(warnings);}
     const ignored=catalog.filter(hero=>hero.role===role&&ignoredHeroes.has(hero.key));
     if(ignored.length)card.append(node('small',"Ignored: "+ignored.map(hero=>hero.name).join(', ')+". Use Restore all suggestions above to bring them back."));
-    const ranked=rankedCandidates(role).filter(item=>!ignoredHeroes.has(item.hero.key));
-    const shown=new Set(picks.map(item=>item.hero.key));
-    const lower=ranked.filter(item=>!shown.has(item.hero.key)&&played(item.stats)).reverse().slice(0,3);
-    if(lower.length){
-      const disclosure=node('details');disclosure.append(node('summary',"Currently less suitable"));
-      for(const item of lower)disclosure.append(node('p',item.hero.name+' · index '+fmt(mainScore(item))+" · relatively lower based on loaded stats, not a permanent rejection"));
-      card.append(disclosure);
-    }
+    card.append(fullRoleRanking(role,label));
 
     const advanced = node("div","","rank-override");
     const override = node("select");

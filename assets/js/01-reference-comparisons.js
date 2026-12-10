@@ -60,7 +60,11 @@ function performanceAreas(rows,canPraiseSurvival){
    :['finals','elims'].includes(row.key)?'Finishing':row.key==='deaths'?'Survival':metricName(row.key);
   const group=groups.get(area)||{weight:0,votes:0};
   group.weight+=row.weight;
-  group.votes+=peerMetricDirection(row,canPraiseSurvival)*row.weight;
+  const direction=peerMetricDirection(row,canPraiseSurvival);
+  // Serious shortfalls cost more, especially in high-weight role areas.
+  const core=area!=='Hero utility'&&row.key!=='assists';
+  const penalty=direction<0&&core?1+.8*Math.max(0,-row.effect-.5):1;
+  group.votes+=direction*penalty*row.weight;
   groups.set(area,group);
  }
  // Each area earns part of its credit for breadth and part for role importance.

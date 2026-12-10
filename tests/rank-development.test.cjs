@@ -81,8 +81,8 @@ test('four independent strengths outrank two comparable strengths in the actual 
     personalRates=h=>({healing:10,damage:10,deaths:10,assists:10,finals:10,elims:10,...({
      four:{healing:14,damage:14,assists:14,deaths:6},two:{healing:16.125,deaths:3.875},weak:{healing:6,deaths:14}
     }[h.key]||{})});
-    const items=heroes.map(hero=>({hero,stats}));
-    recommendationQueue=()=>[...items];adviceEvidence=()=>({level:'supported'});
+    candidates=()=>heroes.map(hero=>({hero,stats,fit:{eligible:true}}));
+    adviceEvidence=()=>({level:'supported'});
     scoreParts=i=>{
       const assessment=performanceAssessment(i.hero);
       return {assessment,total:i.hero.key==='four'?48:52,peerAdjustment:assessment.score};
@@ -117,7 +117,8 @@ test('role priorities and the balance of green, neutral and red areas decide sup
         [mixed.key]:[row('${lighter}',.5),row('deaths',-.5)],
         [thin.key]:[row('${heavier}',1,5),row('deaths',1,5)]
       };
-      recommendationQueue=()=>[mixed,single,extra,supported,thin].map(hero=>({hero:{...hero,name:hero.key}}));
+      const sample={games_played:50,games_won:25,time_played:25000};
+      candidates=()=>[mixed,single,extra,supported,thin].map(hero=>({hero:{...hero,name:hero.key},stats:sample,fit:{eligible:true}}));
       adviceEvidence=h=>({level:h.key===thin.key?'limited':'supported'});
       scoreParts=i=>({total:i.hero.key===thin.key?99:50,peerAdjustment:0,
        assessment:{areaBalance:performanceAreas(stats[i.hero.key],true).reduce((sum,area)=>sum+area.balance,0)}});
@@ -127,6 +128,38 @@ test('role priorities and the balance of green, neutral and red areas decide sup
     })()`);
     assert.deepEqual([...result.picks],['role strengths','extra strength','one strength']);
     assert.equal(result.tied,0);
+  }
+});
+
+test('the full role list places neutral above a small red, and serious role deficits lower a pick', () => {
+  const run=dashboard();
+  for(const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]){
+    const result=run(`(()=>{
+      const role='${role}',primary='${primary}',weights=performanceWeights({role});
+      const sample={games_played:60,games_won:30,time_played:36000};
+      const names=['strong','steady','tiny red','utility and deaths','deaths only','needs practice','provisional','unranked','hidden'];
+      const row=(key,effect,weight=weights[key])=>({key,effect,n:30,weight,difference:effect*8,baseline:10});
+      const rates={
+        strong:[row(primary,.5),row('deaths',.5)],
+        steady:[row(primary,0),row('deaths',0)],
+        'tiny red':Array.from({length:10},(_,i)=>row('utility:'+i,i===0?-.3:0,weights.utility/10)),
+        'utility and deaths':[row('utility:a',.8,weights.utility),row('deaths',-1)],
+        'deaths only':[row('deaths',-1)],
+        'needs practice':[row('deaths',-1),row(primary,-1)],
+        provisional:[row(primary,1)],
+        unranked:[],hidden:[row(primary,1)]
+      };
+      ignoredHeroes=new Set(['hidden']);
+      candidates=()=>names.map(key=>({hero:{key,name:key,role},stats:sample,fit:{eligible:key!=='needs practice'}}));
+      adviceEvidence=h=>({level:h.key==='unranked'?'unassessed':h.key==='provisional'?'limited':'supported'});
+      scoreParts=i=>{
+        const areaBalance=performanceAreas(rates[i.hero.key],true).reduce((sum,area)=>sum+area.balance,0);
+        return {total:i.hero.key==='steady'?10:90,assessment:{areaBalance}};
+      };
+      return {order:roleRanking(role).map(i=>i.hero.key),picks:recommendations(role).map(i=>i.hero.key)};
+    })()`);
+    assert.deepEqual([...result.order],['strong','steady','tiny red','utility and deaths','deaths only','provisional','needs practice','unranked']);
+    assert.deepEqual([...result.picks],['strong','steady','tiny red']);
   }
 });
 
@@ -146,7 +179,7 @@ test('proven all-round performance wins a main slot over a higher index with a c
       ['damage','finals','deaths'].map(k=>[k,{n:40,median:10,q25:6,q75:14}]))};
     for(const key of keys)referenceCache[referenceKey(key)]={version:2,state:'ready',at:Date.now(),own:{division:'gold',season:25},benchmark:{division:'gold'},current:group};
     combinedHero=()=>stats;personalRates=h=>own[h.key];
-    recommendationQueue=()=>heroes.map(hero=>({hero,stats}));
+    candidates=()=>heroes.map(hero=>({hero,stats,fit:{eligible:true}}));
     metaScoreDetail=()=>({score:50,confidence:1});preference=()=>null;
     recentMetricTrend=()=>({score:0});hoursSignal=()=>({});recentSignal=()=>({});evidence=()=>[];
     const ranking=()=>recommendations('damage').map(p=>p.hero.key);

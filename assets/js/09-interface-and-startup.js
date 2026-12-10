@@ -14,6 +14,7 @@ recentMetricTrend=memoDerived('trend',recentMetricTrend,h=>h.key);
 performanceAssessment=memoDerived('assessment',performanceAssessment,h=>h.key);
 adviceEvidence=memoDerived('advice-evidence',adviceEvidence,h=>h.key);
 scoreParts=memoDerived('score',scoreParts,i=>i.hero.key);
+roleRanking=memoDerived('role-ranking',roleRanking,k=>k);
 recommendations=memoDerived('main',recommendations,k=>k);
 transferSources=memoDerived('transfer',transferSources,()=>0);
 function renderTransaction(fn){return function(...args){if(derivedCache)return fn(...args);derivedCache=new Map();try{return fn(...args);}finally{derivedCache=null;}};}
