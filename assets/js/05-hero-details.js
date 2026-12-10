@@ -76,7 +76,7 @@ function renderRoster() {
   comparison.append(node("small",meta ? "Pick rate " + percent(meta.pickrate) + " · Ban rate " + percent(meta.banrate) + " · population context only; win rate is the main population input" : "Population stats are missing for this hero and selection."));
   comparison.append(infoPopover("About this comparison",node("p","Career stats and meta may cover different periods and game variants. This difference does not assess your rank.")));
   detail.append(comparison);
-  detail.append(infoPopover("About the measurements",node('p',"Each scored stat must cover at least half the hero’s reported playtime across modes. Ability stats need "+fmt(referenceTarget)+" reports and coverage from at least half the matched group.")));
+  detail.append(infoPopover("About the measurements",node('p',"Each scored stat must cover at least half the hero’s reported playtime across modes. Ability stats count once at least 10 players and at least half the matched group report them. A missing measurement stays unknown.")));
 }
 function developmentPanel(hero){
  const division=developmentDivision(hero.role),rank=division==='champion'?'Champion':division==='grandmaster'?'Grandmaster':ranks[division];
@@ -85,8 +85,7 @@ function developmentPanel(hero){
  const seasonFits=!Number.isInteger(ownRank.season)||reference?.own?.season===ownRank.season;
  const own=personalRates(hero);
  const keys=hero.role==='support'?['healing','deaths','damage','assists','finals']:hero.role==='tank'?['mitigation','deaths','damage','finals']:['damage','deaths','finals','elims'];
- const peers=seasonFits&&group?.division===division?coreReferenceCount(group,hero.role):0;
- const rows=peers<referenceTarget?[]:keys.filter(key=>group.metrics?.[key]?.n>=referenceTarget&&Number.isFinite(group.metrics[key].median)&&Number.isFinite(own[key]));
+ const rows=keys.filter(key=>seasonFits&&group?.division===division&&group.metrics?.[key]?.n>=5&&Number.isFinite(group.metrics[key].median)&&Number.isFinite(own[key]));
  if(rows.length){
   const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table'),head=node('thead'),header=node('tr'),body=node('tbody');
   table.append(node('caption',hero.name+' · per 10 minutes'));
@@ -94,7 +93,7 @@ function developmentPanel(hero){
   head.append(header);table.append(head);
   for(const key of rows){const row=node('tr'),th=node('th',metricName(key,hero));th.setAttribute('scope','row');row.append(th,node('td',fmt(own[key])),node('td',fmt(group.metrics[key].median)),node('td',fmt(group.metrics[key].n)));body.append(row);}
   table.append(body);wrap.append(table);box.append(wrap,node('p','Use these typical values as practice benchmarks. No single stat determines promotion.'));
- }else box.append(node('p','No matching '+rank+' benchmark yet. '+fmt(peers)+' / '+fmt(referenceTarget)+' peers with core stats.'));
+ }else box.append(node('p','No matching '+rank+' benchmark yet. Each row needs your own measurement and at least five players on the same hero in that division.'));
  return infoPopover('Development towards '+rank,box);
 }
 function meaningfulMetric(m){
@@ -120,7 +119,7 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
  return [...orders[hero.role],...utilities].map(key=>{
   const measured=a.rows.find(r=>r.key===key),b=a.group?.metrics?.[key];
   const value=Number.isFinite(own[key])?own[key]:null;
-  const baseline=measured?measured.baseline:null;
+  const baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(b.median)?b.median:null;
   const n=measured?.n||b?.n||0,difference=value!==null&&baseline!==null?value-baseline:null;
   return {key,label:metricName(key,hero),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null};
  });
@@ -145,10 +144,10 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
  const canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
  for(const m of comparisonRows(hero,a)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
-  const ability=m.key.startsWith('utility:'),minimum=ability?abilityReferenceMinimum(a.group):referenceTarget;
+  const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:');
   const thinAbility=ability&&m.n>0&&m.n<minimum;
   const context=ability&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
-  label.append(node('small',m.n>0&&m.n<minimum?fmt(m.n)+' / '+fmt(minimum)+' reference players':m.n?fmt(m.n)+' reference players':context));
+  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
   const rare=ability&&[m.value,m.baseline].some(v=>v>0&&v<1);
   const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
   const format=rare||needsDetail?rareRateFormat.format:fmt;
@@ -172,11 +171,11 @@ function nextRankGuidance(hero){
  const ownIndex=rankOrder.indexOf(result.own?.division),targetIndex=rankOrder.indexOf(group.division);
  if(ownIndex>=0&&targetIndex<=ownIndex){body.append(node('p','A higher-rank same-hero cohort is not available for this role rank.'));details.append(body);return details;}
  const keys=hero.role==='support'?['healing','damage','deaths']:hero.role==='tank'?['damage','mitigation','deaths']:['damage','finals','deaths'];
- const rows=keys.map(key=>{const b=group.metrics?.[key],value=values[key];return {key,b,value,ready:Number.isFinite(value)&&Number.isFinite(b?.median)&&b.n>=referenceTarget};});
+ const rows=keys.map(key=>{const b=group.metrics?.[key],value=values[key];return {key,b,value,ready:Number.isFinite(value)&&Number.isFinite(b?.median)&&b.n>=10};});
  const required=hero.role==='support'?['healing','deaths']:['damage','deaths'];
- if(coreReferenceCount(group,hero.role)<referenceTarget||required.some(key=>!rows.some(r=>r.key===key&&r.ready))){
+ if(required.some(key=>!rows.some(r=>r.key===key&&r.ready))){
   const missing=required.filter(key=>!rows.some(r=>r.key===key&&r.ready)).map(metricName);
-  body.append(node('p','Next-rank benchmark pending. '+fmt(coreReferenceCount(group,hero.role))+' / '+fmt(referenceTarget)+' peers with core stats.'+(missing.length?' Required measurements: '+missing.join(', ')+'.':'')));
+  body.append(node('p','Not enough next-rank references yet for '+missing.join(' and ')+'. Each core comparison needs at least 10 same-hero players.'));
   details.append(body);return details;
  }
  const targetName=group.division==='champion'?'Champion':ranks[group.division]||group.division||'the next rank';
@@ -209,9 +208,6 @@ function coachingReport(hero){
   const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
   return {evidence:e,strength:personal||signal('Too early to tell','There isn’t enough data to identify a strength on this hero.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Play a few more games':'Check the missing stats',e.reason)};
  }
- if(a.referenceGap)return {evidence:e,
-  strength:personalOutcomeStrength(hero)||signal('Peer benchmark pending','Your career stats are available. Peer strengths appear when the benchmark reaches '+fmt(referenceTarget)+' players.'),
-  focus:signal('Building the peer sample',a.reason)};
  const context=contributionContext(hero,a.rows),weak=a.weaknesses.find(meaningfulMetric);
  const strong=a.strengths.find(m=>meaningfulMetric(m)&&(m.key!=='deaths'||context.canPraiseSurvival));
  const personal=personalOutcomeStrength(hero);
@@ -277,7 +273,7 @@ function pickExplanation(item){
   box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
   if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
- }else if(level==='limited')box.append(node('p',a.referenceGap?a.reason+' This provisional ranking uses your career record, playtime, current meta and Less Aim setting.':'This pick is provisional. The index uses your match record, current meta and Less Aim setting.'));
+ }else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
  else box.append(node('p','A usable same-hero comparison is still pending. Any visible winning record comes from your own matches.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));

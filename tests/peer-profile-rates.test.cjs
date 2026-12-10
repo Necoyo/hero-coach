@@ -50,9 +50,8 @@ test('tank collection uses sparse exact cohorts and leaves room for broad discov
   assert.deepEqual(queue.slice(0,3).map(e=>e.id),['different-season','console','sparse']);
   assert.ok(queue.slice(3).some(e=>e.id==='well-covered'));
   counts.pc[0].core=1000;
-  assert.equal(tankQueue([eligible[0]],counts,5,now).targeted,1,'keep collecting to allow for viewer exclusions');
-  counts.pc[0].core=1200;
-  assert.equal(tankQueue([eligible[0]],counts,5,now).targeted,0);
+  assert.equal(tankQueue([eligible[0]],counts,5,now).targeted,1,'a large cohort can still grow');
+  assert.equal(tankQueue([eligible[0]],counts,5,now,()=>true).targeted,0,'fresh retained measurements defer rechecks to the general queue');
 });
 
 test('rolling measurements preserve peer exclusion and drop expired rows', () => {
@@ -71,5 +70,8 @@ test('rolling measurements preserve peer exclusion and drop expired rows', () =>
   assert.deepEqual(groupSummary(restored,'pc',partition).groups,groupSummary(first,'pc',partition).groups);
   assert.equal(groupSummary(restored,'pc',partition).groups['reinhardt|diamond|25'].n,others.length);
   assert.equal(capRows([...restored,row],now).length,restored.length);
-  assert.equal(capRows(restored,now+8*86400000).length,0);
+  assert.equal(capRows(restored,now+8*86400000).length,restored.length);
+  assert.equal(capRows(restored,now+22*86400000).length,0);
+  const large=Array.from({length:1650},(_,i)=>({...row,tag:'Independent-'+(10000+i),displayName:'Independent'+i}));
+  assert.equal(capRows(large,now).length,1650);
 });

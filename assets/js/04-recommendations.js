@@ -70,9 +70,7 @@ function roleRanking(role){
   const group=level==='unassessed'?0:!item.fit.eligible?1:level==='limited'?2:3;
   // Compare provisional heroes by evidence in coarse bands. A small peer
   // sample may hide a weakness, so zero measured points is not a clean record.
-  const careerSample=parts?parts.evidenceN/(parts.evidenceN+30):0;
-  const provisionalBand=parts?.assessment.referenceGap?Math.floor(4*careerSample):Math.floor(10*(parts?.assessment.confidence??0));
-  const evidenceBand=level==='supported'?4:level==='limited'?Math.min(3,provisionalBand):0;
+  const evidenceBand=level==='supported'?4:level==='limited'?Math.min(3,Math.floor(10*(parts.assessment.confidence??0))):0;
   const experience=played(item.stats)?item.stats.games_played>=5&&item.stats.time_played>=1800?2:1:0;
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
@@ -303,7 +301,7 @@ function fullRoleRanking(role,label){
    const {areas,shortfalls}=parts.assessment;
    const status=!fit.eligible?'Practice first':level==='limited'?'Provisional':null;
    const balance=areas.length||shortfalls.length?[areas.length+' ahead',shortfalls.length+' behind'].join(' · ')
-    :parts.assessment.referenceGap?fmt(parts.assessment.cohortPeers)+' / '+fmt(referenceTarget)+' peers':'No clear difference in compared stats';
+    :!parts.assessment.rows.some(row=>row.n>=10)?'Peer sample too small':'No clear difference in compared stats';
    const line=node('li');
    line.append(node('strong',hero.name),node('small',' · '+[balance,status].filter(Boolean).join(' · ')));
    if(!fit.eligible)line.title=fit.reason;

@@ -1,8 +1,7 @@
 'use strict';
 const fs=require('node:fs'),crypto=require('node:crypto');
-const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup, referenceTarget} = require('../assets/js/00-peer-profiles.js');
-const HOUR=3600000,COHORT_CAP=1500;
-const TANK_TARGET=Math.ceil(referenceTarget*1.2);
+const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup} = require('../assets/js/00-peer-profiles.js');
+const HOUR=3600000;
 const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
 const normalizeId=id=>{try{return decodeURIComponent(String(id)).trim();}catch{return '';}};
@@ -10,7 +9,12 @@ const isBlizzardId=id=>/^[a-f0-9]{16,64}\|[a-f0-9]{16,64}$/i.test(normalizeId(id
 const validTag=id=>/^.{1,40}-\d{3,12}$/u.test(id);
 const identity=id=>isBlizzardId(id)?normalizeId(id).toLowerCase():String(id).toLowerCase();
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
-const rowIdentity=row=>row.playerHash??=hash(identity(row.playerId||row.tag));
+const hashes=new WeakMap();
+function rowIdentity(row){
+ if(row.playerHash)return row.playerHash;
+ if(!hashes.has(row))hashes.set(row,hash(identity(row.playerId||row.tag)));
+ return hashes.get(row);
+}
 const platforms=['pc','console'];
 const tankHeroes=new Set(heroes.filter(h=>h.role==='tank').map(h=>h.key));
 function cacheRows(rows){
@@ -34,8 +38,7 @@ function capRows(rows,now=Date.now()){
  // A named legacy row and a discovered opaque ID can identify the same player.
  // Drop the legacy name whenever canonical rows of that name exist; never count both.
  const canonicalNames=new Set([...latest.values()].filter(r=>isBlizzardId(r.tag)).map(r=>(r.displayName||'').toLowerCase()).filter(Boolean));
- const groups=new Map();for(const r of latest.values()){if(validTag(r.tag)&&canonicalNames.has(r.tag.replace(/-\d+$/,'').toLowerCase()))continue;const k=[r.platform,r.hero,r.division||'unranked',r.season??'unknown'].join('|');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
- return [...groups.values()].flatMap(a=>a.sort((x,y)=>rowIdentity(x).localeCompare(rowIdentity(y))).slice(0,COHORT_CAP));
+ return [...latest.values()].filter(r=>!validTag(r.tag)||!canonicalNames.has(r.tag.replace(/-\d+$/,'').toLowerCase()));
 }
 // Publish counts and quartiles only. No account names, identifiers or individual
 // stat lines are written to the public benchmark. A visitor downloads one group.
@@ -70,7 +73,7 @@ function groupSummary(rows,platform,partition,meta={}){
   }
   if(Object.keys(metrics).length)groups[key]={n:group.n,coreN:group.coreN,metrics};
  }
- return {version:3,platform,partition,at:Date.now(),latestSeason,groups,poolPlayers:uniquePlayers.size,cohortCap:COHORT_CAP,...meta};
+ return {version:3,platform,partition,at:Date.now(),latestSeason,groups,poolPlayers:uniquePlayers.size,...meta};
 }
 function coverage(rows){const groups={};for(const r of rows){const k=[r.hero,r.division||'unranked',r.season??'unknown'].join('|');const g=groups[k]??={hero:r.hero,role:r.role,division:r.division,season:r.season,players:0,core:0,mitigation:0};g.players++;const primary=r.role==='support'?'healing':'damage';if(Number.isFinite(r.metrics?.deaths)&&Number.isFinite(r.metrics?.[primary]))g.core++;if(Number.isFinite(r.metrics?.mitigation))g.mitigation++;}return Object.values(groups);}
 function decode(s){return s.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
@@ -85,7 +88,7 @@ function addTankHint(entry,hint){
  const key=[hint.platform,hint.hero].join('|');
  if(!entry.tankHints[key]?.verified||hint.verified)entry.tankHints[key]=hint;
 }
-function tankQueue(eligible,counts,budget,now){
+function tankQueue(eligible,counts,budget,now,retained=()=>false){
  const current=new Map();
  for(const platform of platforms)for(const group of counts[platform]){
   if(group.role!=='tank'||!validDivisions.has(group.division)||!Number.isInteger(group.season))continue;
@@ -94,30 +97,26 @@ function tankQueue(eligible,counts,budget,now){
   const unspecific=[platform,group.hero,group.division].join('|');
   current.set(unspecific,Math.max(current.get(unspecific)||0,group.core));
  }
- // Keep widening thin cohorts while preserving an incentive to grow beyond
- // the first milestone. Scheduling milestones do not qualify a benchmark.
- const milestones=[24,100,250,500,TANK_TARGET];
  const buckets=new Map();
  for(const entry of eligible){
+  if(retained(entry))continue;
   let best=null;
   for(const hint of Object.values(entry.tankHints||{})){
    if(now-hint.at>28*24*HOUR||!tankHeroes.has(hint.hero)||!validDivisions.has(hint.division))continue;
    const key=[hint.platform,hint.hero,hint.division,hint.season].filter(value=>value!=null).join('|');
-   const count=current.get(key)||0,stage=milestones.findIndex(target=>target>count);
-   if(stage<0)continue;
-   const need=milestones[stage]-count,priority=milestones.length-stage+need/milestones[stage];
-   if(!best||priority>best.priority)best={key,need,priority,stage};
+   const count=current.get(key)||0;
+   if(!best||count<best.count)best={key,count};
   }
   if(!best)continue;
-  if(!buckets.has(best.key))buckets.set(best.key,{need:best.need,stage:best.stage,entries:[]});
+  if(!buckets.has(best.key))buckets.set(best.key,{count:best.count,entries:[]});
   buckets.get(best.key).entries.push(entry);
  }
  const selected=[],limit=Math.floor(budget*.6);
  while(selected.length<limit){
-  const bucket=[...buckets.values()].filter(b=>b.need>0&&b.entries.length).sort((a,b)=>a.stage-b.stage||b.need-a.need)[0];
+  const bucket=[...buckets.values()].filter(b=>b.entries.length).sort((a,b)=>a.count-b.count)[0];
   if(!bucket)break;
   selected.push(bucket.entries.shift());
-  bucket.need-=.5; // A hint does not guarantee a current ranked sample.
+  bucket.count+=.5; // A hint does not guarantee a current ranked sample.
  }
  const seen=new Set(selected);
  return {targeted:selected.length,queue:[...selected,...eligible.filter(e=>!seen.has(e))].slice(0,budget)};
@@ -130,7 +129,11 @@ async function main(){
  state.run=(previousReport.run||state.run||0)+1;state.names??={};state.players??={};
  const now=Date.now(),deadline=now+38*60000,budget=Number(process.env.PROFILE_BUDGET||1400);
  const saved=cachePath?readJSON(cachePath,null):null;
- const old=Object.fromEntries(platforms.map(platform=>[platform,saved?.[platform]??unpack(readJSON('references/'+platform+'.json',null))]));
+ const old=Object.fromEntries(platforms.map(platform=>{
+  const legacy=unpack(readJSON('references/'+platform+'.json',null));
+  const unread=legacy.filter(row=>isBlizzardId(row.tag)&&!(state.players[identity(row.tag)]?.checkedAt>row.at));
+  return [platform,saved?.[platform]?[...saved[platform],...unread]:legacy];
+ }));
  const rows={pc:[...old.pc],console:[...old.console]};let lastStart=0,gate=Promise.resolve(),stop=false,requests=0,errors=0,publicProfiles=0,added=0,checked=0;
  const rankedIds={pc:new Set(),console:new Set()},measuredIds={pc:new Set(),console:new Set()};
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -201,10 +204,11 @@ async function main(){
  for(const e of Object.values(state.players))if(observedAt(e))e.usable=true;
  const eligible=Object.values(state.players).filter(e=>!e.retryAt||e.retryAt<=now).filter(e=>now-(e.checkedAt||observedAt(e))>(saved?24:3)*HOUR);
  // Fetch unseen profiles first; rotate old successful profiles before their rows expire.
- const priority=e=>{const at=e.checkedAt||observedAt(e);if(!saved&&at&&e.usable&&now-at<4*24*HOUR)return 6;if(at&&now-at>5*24*HOUR&&e.usable)return 5;if(!at&&e.observed)return 4;if(!at&&e.sourceUpdatedAt&&now-e.sourceUpdatedAt<90*24*HOUR)return 3;if(!at)return 2;return 1;};
+ const retained=e=>observedAt(e)>0&&now-observedAt(e)<peerMaxAge-4*24*HOUR;
+ const priority=e=>{const at=e.checkedAt||observedAt(e);if(!saved&&at&&e.usable&&now-at<4*24*HOUR)return 6;if(!retained(e)&&e.usable&&observedAt(e))return 5;if(!at&&e.observed)return 4;if(!at&&e.sourceUpdatedAt&&now-e.sourceUpdatedAt<90*24*HOUR)return 3;if(!at)return 2;return retained(e)?0:1;};
  eligible.sort((a,b)=>priority(b)-priority(a)||hash(a.id+state.run).localeCompare(hash(b.id+state.run)));
  const coverageBefore=Object.fromEntries(platforms.map(platform=>[platform,saved?coverage(capRows(old[platform],now)):previousReport.platforms?.[platform]?.groups||[]]));
- const {queue,targeted}=tankQueue(eligible,coverageBefore,budget,now);
+ const {queue,targeted}=tankQueue(eligible,coverageBefore,budget,now,retained);
  console.log('Tank cohort queue: '+targeted+' targeted profile checks, '+(queue.length-targeted)+' general checks.');
  let next=0,targetedChecked=0;
  async function worker(){while(next<queue.length&&!stop&&Date.now()<deadline){const index=next++,entry=queue[index],id=entry.id;try{
@@ -235,7 +239,7 @@ async function main(){
  }}
  await Promise.all([worker(),worker(),worker()]);
  fs.mkdirSync('references',{recursive:true});
- const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,qualityThisRun:{roleRankedProfiles:Object.fromEntries(Object.entries(rankedIds).map(([k,v])=>[k,v.size])),profilesWithHeroMeasurements:Object.fromEntries(Object.entries(measuredIds).map(([k,v])=>[k,v.size]))},requests,errors,rateLimited:stop,cohortCap:COHORT_CAP,targetedTankChecks:targetedChecked,tankCohortTarget:referenceTarget,tankCollectionTarget:TANK_TARGET,platforms:{}};
+ const report={version:1,at:Date.now(),run:state.run,candidates:Object.keys(state.players).length,newlyDiscovered:added,attempted:checked,publicFetched:publicProfiles,qualityThisRun:{roleRankedProfiles:Object.fromEntries(Object.entries(rankedIds).map(([k,v])=>[k,v.size])),profilesWithHeroMeasurements:Object.fromEntries(Object.entries(measuredIds).map(([k,v])=>[k,v.size]))},requests,errors,rateLimited:stop,targetedTankChecks:targetedChecked,retentionDays:peerMaxAge/(24*HOUR),platforms:{}};
  const nextCache={};
  for(const platform of ['pc','console']){
   const final=capRows(rows[platform]),groups=coverage(final),players=new Set(final.map(rowIdentity)).size;
