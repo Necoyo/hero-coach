@@ -5,6 +5,37 @@ const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUt
 // Reference data are account/platform/hero scoped; missing data never becomes a zero statistic.
 const referenceCache={},referenceBatch={},referencePending=new Set(),referencePendingInputs=new Map();
 const referenceLabels={damage:'Hero damage',healing:'Healing',deaths:'Deaths',finals:'Final blows',elims:'Eliminations',assists:'Assists',mitigation:'Mitigation'};
+const referenceBase='https://raw.githubusercontent.com/Necoyo/hero-coach/main/references/';
+const counterwatchMinimum=100, counterwatchMaxAge=4*86400000;
+let counterwatchLoad;
+function loadCounterwatch(platform){
+ if(platform!=='pc')return Promise.resolve(null);
+ if(counterwatchLoad&&Date.now()-counterwatchLoad.at<15*60000)return counterwatchLoad.promise;
+ const promise=(async()=>{try{
+   const response=await fetch(referenceBase+'counterwatch.json',{credentials:'omit',signal:AbortSignal.timeout(4500)});
+   if(!response.ok)return null;
+   const value=await response.json();
+   return value?.version===1&&value.queue==='5v5-ranked'&&value.divisions&&Number.isFinite(value.at)
+     &&value.at<=Date.now()&&Date.now()-value.at<counterwatchMaxAge?value:null;
+ }catch{return null;}})();
+ counterwatchLoad={at:Date.now(),promise};return promise;
+}
+function benchmarkValue(metric){return metric?.source==='counterwatch'?metric.average:metric?.median;}
+function mergeCounterwatch(fallback,snapshot,hero,division){
+ const pool=snapshot?.divisions?.[division],entry=pool?.heroes?.[hero.key];
+ if(!entry||!Number.isFinite(pool.date)||pool.date>Date.now()||Date.now()-pool.date>=counterwatchMaxAge
+  ||!Number.isSafeInteger(entry.matches)||entry.matches<counterwatchMinimum)return fallback;
+ const stats=entry.stats,primary=hero.role==='support'?'healing':'damage';
+ const observed=key=>Number.isFinite(stats?.[key])&&stats[key]>=0;
+ if(!observed('deaths')||!observed(primary)||stats[primary]===0)return fallback;
+ const metrics={...fallback?.metrics};
+ // The match scoreboard does not expose final blows or hero-specific utility.
+ // Keep matched career stats for those fields and label their provenance.
+ for(const key of ['damage','healing','deaths','elims','assists','mitigation']){
+  if(observed(key))metrics[key]={n:entry.matches,average:stats[key],source:'counterwatch'};
+ }
+ return {...fallback,division,metrics,source:'counterwatch',matches:entry.matches,sourceDate:pool.date};
+}
 function mergeRankSummary(previous,incoming,platform){
  const merged={...(previous||{}),...(incoming||{}),_fetchedAt:Date.now()},oldComp=previous?.competitive||{},newComp=incoming?.competitive||{},oldBucket=oldComp?.[platform]||{},newBucket=newComp?.[platform]||{},oldRanks=competitiveRankSet(previous,platform),newRanks=competitiveRankSet(incoming,platform),sameSeason=oldRanks.season===null||newRanks.season===null||oldRanks.season===newRanks.season,bucket={...(sameSeason?oldBucket:{}),...newBucket};
  // Public profile providers can refresh at different times around a season change.
@@ -104,15 +135,21 @@ function performanceAssessment(hero){
  // Ability counters can appear mid-season. Keep thin comparisons visible until
  // both a minimum sample and half the matched group report the counter.
  const minimum=abilityReferenceMinimum(group);
- const utilityKeys=Object.keys(values).filter(k=>k.startsWith('utility:')&&group.metrics[k]?.n>=minimum&&Number.isFinite(group.metrics[k]?.median));
- const finishingKeys=['finals','elims'].filter(k=>Number.isFinite(values[k])&&group.metrics[k]?.n>=3&&Number.isFinite(group.metrics[k]?.median));
+ const usableBenchmark=b=>b&&b.n>=(group.source==='counterwatch'&&b.source!=='counterwatch'?10:3)&&Number.isFinite(benchmarkValue(b));
+ const utilityKeys=Object.keys(values).filter(k=>k.startsWith('utility:')&&group.metrics[k]?.n>=minimum&&usableBenchmark(group.metrics[k]));
+ const finishingKeys=['finals','elims'].filter(k=>Number.isFinite(values[k])&&usableBenchmark(group.metrics[k]));
  for(const [key,value]of Object.entries(values)){
   if(key.startsWith('utility:')&&!utilityKeys.includes(key))continue;
   const b=group.metrics[key],weight=key.startsWith('utility:')?(weights.utility||0)/Math.max(1,utilityKeys.length):(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
-  if(!weight||!b||b.n<3||!Number.isFinite(b.median))continue;
-  const scale=Math.max(b.q75-b.q25,Math.abs(b.median)*.25,key==='deaths'?.5:key.startsWith('utility:')?.1:.5),direction=key==='deaths'?-1:1;
-  const effect=Math.max(-1,Math.min(1,direction*(value-b.median)/scale));
-  rows.push({key,label:metricName(key,hero),value,baseline:b.median,n:b.n,effect,weight,confidence:b.n/(b.n+8),difference:value-b.median});
+  if(!weight||!usableBenchmark(b))continue;
+  const baseline=benchmarkValue(b),community=b.source==='counterwatch';
+  // The provider publishes averages and match counts. Use a relative scale
+  // and discount repeated or differently scoped match observations.
+  const spread=community?Math.abs(baseline)*.40:b.q75-b.q25;
+  const scale=Math.max(spread,Math.abs(baseline)*.25,key==='deaths'?.5:key.startsWith('utility:')?.1:.5),direction=key==='deaths'?-1:1;
+  const effect=Math.max(-1,Math.min(1,direction*(value-baseline)/scale));
+  const confidence=community?.86*b.n/(b.n+100):b.n/(b.n+8);
+  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline});
  }
  if(!rows.some(r=>r.key==='deaths')||!rows.some(r=>r.key===primary))return {...empty,rows,group,scope:group.scope,reason:'Survival and '+primary+' need compatible comparisons before personal fit can be scored.'};
  const coverage=rows.reduce((n,r)=>n+r.weight,0),sample=Math.min(n/(n+15),seconds/(seconds+5400));
@@ -145,10 +182,13 @@ function performanceAssessment(hero){
   &&wellRoundedPerformance(weights,rows,areas,weaknesses);
  const scopeLabel=scope==='same-rank'?'Same role rank':scope==='target-rank'?((r.benchmark.division==='champion'?'Champion':ranks[r.benchmark.division])+' comparison target · '+r.benchmark.label):'Mixed ranks; not a rank benchmark';
  const minReferences=Math.min(...rows.map(r=>r.n)),sampleLabel=minReferences>=30?'strong reference sample':minReferences>=10?'directional reference sample':'small reference sample · treat as tentative';
+ const sampleSummary=group.source==='counterwatch'
+  ?'Counterwatch · '+fmt(group.matches)+' tracked 5v5 Ranked matches'
+  :minReferences+' references per scored metric · '+sampleLabel;
  return {state,score,rankingScore,confidence,effect,rows,areas,shortfalls,areaBalance,coverage,scope,group,risk,wellRounded,survivalCredit:contribution.credit,
  strengths:rows.filter(r=>r.effect>.12).sort((a,b)=>b.effect*b.weight-a.effect*a.weight),
  weaknesses,
-  reason:scopeLabel+' · '+minReferences+' references per scored metric · '+sampleLabel+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial?' · collection still in progress':'')};
+  reason:scopeLabel+' · '+sampleSummary+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial&&!group.source?' · collection still in progress':'')};
 }
 function earlySample(stats){
  const {games_played:games,time_played:seconds}=stats||{};
@@ -191,8 +231,9 @@ function adviceEvidence(hero){
  if(stale)return make('limited','Using saved personal stats; the latest data is missing or stale.','Refresh when the source is available. More games will not resolve an API delay.');
  if(modesWithHero.some(([,e])=>!Number.isFinite(e.at)))return make('limited','The age of your personal stats cannot be confirmed.','Refresh online to check the source. Imported or undated stats remain useful, but cannot confirm current form.');
  if(a.scope==='mixed-rank')return make('limited','Same-rank coverage is still thin. '+references+' compatible references per metric are available across ranks.','Mixed-rank figures are context. They do not decide your role ranking.');
- if(references<10||a.confidence<.25)return make('limited',references+' compatible references per metric. Your playtime, peer counts and metric coverage set the strength of the comparison.','The peer stats are visible. Provisional rankings rely on your career evidence while this cohort grows.');
- return make('supported','Core metrics available · '+references+'+ compatible references per metric.',a.scope==='same-rank'?'Compared with the same hero at your role rank. Supported means assessable, not necessarily a good pick.':a.scope==='target-rank'?'Compared against an estimated rank target. Your actual role rank is still unknown.':'Mixed-rank comparison with reduced weight. Supported means assessable, not proven rank readiness.');
+ const sampleLabel=a.group?.source==='counterwatch'?fmt(a.group.matches)+' Counterwatch ranked matches':references+'+ compatible reference players per metric';
+ if(references<10||a.confidence<.25)return make('limited',sampleLabel+'. Your playtime and metric coverage set the strength of the comparison.','The peer stats are visible. Provisional rankings rely on your career evidence while this comparison builds.');
+ return make('supported','Core metrics available · '+sampleLabel+'.',a.scope==='same-rank'?'Compared with the same hero at your role rank.':a.scope==='target-rank'?'Compared against an estimated rank target. Your actual role rank is still unknown.':'Mixed-rank comparison with reduced weight.');
 }
 function evidencePanel(hero){
  const e=adviceEvidence(hero),panel=node('div','','evidence-panel evidence-'+e.level);
@@ -266,7 +307,7 @@ async function sharedPool(platform,heroes,tag){
  const partition=peerGroup(tag),loadKey=platform+'|'+partition;
  const cached=sharedLoads.get(loadKey);if(cached&&Date.now()-cached.at<15*60000)return cached.task;
  const task=(async()=>{try{
-  const base='https://raw.githubusercontent.com/Necoyo/hero-coach/main/references/';
+  const base=referenceBase;
   try{
    const summary=await fetch(base+'groups/'+partition+'/'+platform+'.json',{credentials:'omit',signal:AbortSignal.timeout(10000)});
    if(summary.ok){
@@ -282,15 +323,18 @@ async function sharedPool(platform,heroes,tag){
   if(!p.rows.length)return null;p.shared=true;return p;
  }catch{return null;}})();sharedLoads.set(loadKey,{at:Date.now(),task});return task;
 }
-async function pool(platform,heroes,progress,tag){
+async function pool(platform,heroes,progress,tag,communityTask){
  let old=pools.get(platform)||read(platform);
  const shared=await sharedPool(platform,heroes,tag);
  if(shared?.version===3)return shared;
  if(shared&&(!old||Date.now()-shared.at<MAX_AGE||shared.at>old.at)){old=shared;pools.set(platform,old);try{localStorage.setItem('hero-coach-direct-pool-v3-'+platform,JSON.stringify(old));}catch{}}
  if(old?.shared&&Date.now()-old.at<MAX_AGE)return old;
+ // A valid shared benchmark lets the page avoid live lookups of third-party
+ // accounts when the optional public career fallback is unavailable.
+ if(await communityTask)return old&&Date.now()-old.at<MAX_AGE?old:null;
  const tags=[...new Map([...encountered].map(tag=>[tag.toLowerCase(),tag])).values()];
  if(old&&Date.now()-old.at<6*3600000&&tags.every(t=>old.tags?.includes(t.toLowerCase())))return old;
- if(pending.has(platform)){await pending.get(platform);return pool(platform,heroes,progress,tag);}
+ if(pending.has(platform)){await pending.get(platform);return pool(platform,heroes,progress,tag,communityTask);}
  const task=(async()=>{
   const reuse=old&&Date.now()-old.at<6*3600000&&Array.isArray(old.tags);
   const todo=reuse?tags.filter(t=>!old.tags.includes(t.toLowerCase())):tags;
@@ -312,30 +356,48 @@ async function pool(platform,heroes,progress,tag){
 }
 async function collect(tag,platform,heroes,progress,subject=null){
  remember(tag);
+ const communityTask=loadCounterwatch(platform);
  const src=subject?{body:{summary:subject.summary},at:Date.now()}:await getProfile(tag,platform);
 
  const goals=Object.fromEntries(['support','damage','tank'].map(role=>[role,developmentDivision(role,src.body.summary,platform)]));
  const ownRows=heroes.map(hero=>({hero,own:subject?(subject.rows[hero.key]||{reject:'No personal hero sample'}):extract(src.body,tag.replace(/#(\d+)$/,'-$1'),platform,hero.key,hero.role,src.at)}));
+ let community=null;
  function batch(p,partial=false){
   const result={state:'ready',partial,at:Date.now(),heroes:{}};
-  const byHero=new Map();for(const row of p.rows||[]){if(!byHero.has(row.hero))byHero.set(row.hero,[]);byHero.get(row.hero).push(row);}const poolPlayers=p.version===3?p.poolPlayers:new Set(p.rows.map(r=>r.playerId||r.tag.toLowerCase())).size;
+  const byHero=new Map();for(const row of p?.rows||[]){if(!byHero.has(row.hero))byHero.set(row.hero,[]);byHero.get(row.hero).push(row);}
+  const poolPlayers=p?.version===3?p.poolPlayers:new Set((p?.rows||[]).map(r=>r.playerId||r.tag.toLowerCase())).size;
   for(const {hero,own}of ownRows){
    if(own.reject){result.heroes[hero.key]={state:'unavailable',message:own.reject};continue;}
    const benchmark=benchmarkRank(src.body.summary,platform,hero.role);
    const target=goals[hero.role];
    const candidates=byHero.get(hero.key)||[];
    const group=division=>{
-    if(p.version!==3)return summarize(candidates,own,division);
+    if(p?.version!==3)return summarize(candidates,own,division);
     const season=own.season??p.latestSeason[hero.key];
     const g=p.groups[[hero.key,division||'all',season].join('|')];
     return {division,scope:division?'same-rank':'mixed-rank',n:g?.n||0,coreN:g?.coreN,metrics:g?.metrics||{},players:[]};
    };
-   const current=group(benchmark.division);current.scope=benchmark.source==='role'?'same-rank':'target-rank';
-   result.heroes[hero.key]={version:2,state:'ready',partial,own,benchmark,current,broader:group(null),target:group(target),at:p.at,poolAt:p.at,checked:p.checked,discovered:p.discovered,errors:p.errors,shared:Boolean(p.shared),anonymous:p.version===3,poolPlayers,cohortCap:p.cohortCap||null};
+   const current=mergeCounterwatch(group(benchmark.division),community,hero,benchmark.division);
+   current.scope=benchmark.source==='role'?'same-rank':'target-rank';
+   const targetGroup=mergeCounterwatch(group(target),community,hero,target);
+   const at=current.source==='counterwatch'||targetGroup.source==='counterwatch'?Math.max(p?.at||0,community.at):p?.at||result.at;
+   result.heroes[hero.key]={version:2,state:'ready',partial,own,benchmark,current,broader:group(null),target:targetGroup,at,poolAt:p?.at,checked:p?.checked,discovered:p?.discovered,errors:p?.errors,shared:Boolean(p?.shared),anonymous:p?.version===3,poolPlayers,cohortCap:p?.cohortCap||null};
   }return result;
  }
- const cached=pools.get(platform)||read(platform);if(cached&&Date.now()-cached.at<MAX_AGE)progress(batch(cached,true));
- const p=await pool(platform,heroes,status=>{if(status.rows)progress(batch(status,true));else progress(status);},tag);return batch(p);
+ const cached=pools.get(platform)||read(platform);
+ let fallback=cached&&Date.now()-cached.at<MAX_AGE?cached:null;
+ if(fallback)progress(batch(fallback,true));
+ const fallbackTask=pool(platform,heroes,status=>{
+   if(status.rows){fallback=status;progress(batch(fallback,true));}
+   else progress(status);
+ },tag,communityTask).then(value=>{fallback=value;},error=>error);
+ const loadingCommunity=communityTask.then(value=>{
+   community=value;
+   if(value&&!fallback)progress(batch(null,true));
+ });
+ const [fallbackError]=await Promise.all([fallbackTask,loadingCommunity]);
+ if(fallbackError&&!community)throw fallbackError;
+ return batch(fallback);
 }
 
 return {collect};
@@ -379,7 +441,12 @@ function renderReferences(hero){
  const a=performanceAssessment(hero);panel.append(node('p',a.reason));
  panel.append(comparisonTable(hero,a));
  
- const details=node('details');details.append(node('summary','Sources and assessment limits'));details.append(node('p','Each public reference player counts once. Profiles checked within 21 days can count when their season matches. The public hero meta endpoint supplies win, pick and ban rates, not role-rank healing, damage or deaths percentiles, so per-10 peer comparisons use collected public career profiles. Quick Play and Competitive are combined into one per-10 profile; mode mix does not filter out otherwise comparable players. Unknown role ranks use the highest available competitive rank, then Platinum 5 as a default target. Reference players keep their actual role ranks. Averages cover a division, not an exact tier. Mixed-rank figures appear as context when the exact rank is sparse. No official promotion targets.'));details.append(node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Population context is capped at ±2 points; personal metrics at ±12 before confidence adjustment. Each stat uses its same-hero peer median, spread and sample size. Larger shortfalls reduce the score in proportion to the importance of the stat. These are coaching heuristics, not a validated prediction model.'));
+ const details=node('details');details.append(node('summary','Sources and assessment limits'));
+ const source=node('a','Counterwatch ranked benchmarks');
+ source.href='https://www.counterwatch.gg/stats/overwatch/tier-list?type=Ranked&view=stats';
+ source.target='_blank';source.rel='noopener noreferrer';
+ const sourceLine=node('p','Primary PC reference: ');sourceLine.append(source,document.createTextNode('. Each row identifies a 5v5 Ranked match average or a public-profile career median. Match counts can include repeat players. Console and unavailable comparisons use the public-profile pool.'));
+ details.append(sourceLine,node('p','Your profile combines Quick Play and Competitive. A ranked benchmark provides a target for that combined experience. Unknown role ranks use the highest available competitive rank, then Platinum 5 as a default. Mixed-rank career comparisons provide context.'),node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Larger gaps in role-critical stats count more.'));
  const r=referenceResult(hero.key);if(r?.poolPlayers)details.append(node('p','Shared pool: '+r.poolPlayers+' unique public profiles. Your comparison uses only compatible same-hero measurements; the total pool is not your sample size.'+(r.cohortCap?' A maximum of '+r.cohortCap+' players per hero/rank/season is retained.':'')));if(r)details.append(node('p',(r.shared?'Shared GitHub reference cache. ':'Direct browser reference collection. ')+'Reference check: '+date(r.poolAt||r.at)+'. Known current role rank does not establish historical rank or Quick Play MMR. Reference players are a collected sample, not the whole player population.'));
  if(r?.anonymous)details.append(node('p','Published benchmarks contain group statistics. Your comparison excludes your entire name group so your own results cannot enter the median.'));
  for(const p of a.group?.players||[]){const link=node('a',(p.name||p.tag.replace(/-(\d+)$/,'#$1'))+' · '+fmt(p.hours)+' h');link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';const line=node('p');line.append(link);details.append(line);}panel.append(details);return panel;

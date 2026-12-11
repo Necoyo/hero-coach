@@ -10,6 +10,13 @@ This is a static site: GitHub Pages serves the files directly. There is no serve
 - `assets/js/01-...09-*.js` split the existing app into ordered areas: comparison data, profile normalization, advice scoring, recommendations, hero detail views, data sources, account controls, progress tracking, and interface/startup.
 
 The JavaScript sections intentionally keep their existing shared browser state to avoid changing advice or refresh behavior during this extraction. Load them in numeric order; startup is last. This keeps the site build-free on GitHub Pages while making each area easier to locate and edit.
+
+## Ranked benchmarks
+
+The Counterwatch workflow collects the public **Stats per 10** table for 5v5 Ranked once a day. It publishes only hero averages, rank divisions, match counts and the source date. One small snapshot supplies all supported PC divisions. The public-profile workflow provides career medians for console, divisions or heroes without a compatible match sample, and metrics absent from the Counterwatch table.
+
+The dashboard labels Counterwatch averages and career medians for each metric. Counterwatch reports matches, which may include repeat players. The public 5v5 format groups Grandmaster and Champion, so exact comparisons for those ranks use public-profile references. Quick Play and Competitive still contribute to one personal hero pool, with ranked figures serving as the benchmark for Competitive advice. A peer-only figure such as mitigation contributes to the score once the player's profile reports the corresponding measurement.
+
 ## Seasonal scenery
 
 Style 1 uses the original night and winter wallpapers. Style 2 uses a subdued King’s Row scene. The wallpaper selector and Christmas switch are saved independently, with the original wallpaper selected on first visit. The base artwork, mobile framing, lighting, glass panels and atmosphere are defined in `assets/css/lobby.css`. To add a season, start with the base image and retain its camera and landmarks. Supply its registered wide and phone artwork through `--street-dressing`, and override only the needed lighting, material and weather values in a `body[data-season]` rule for that season. Register the scene caption and trim setting in `assets/js/08-world.js`. Selection is independent of the current player. Verify both viewport crops, reduced motion, and the return from street view.

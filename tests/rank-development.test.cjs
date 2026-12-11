@@ -412,3 +412,40 @@ test('Tank mitigation distinguishes an unreported value from a measured zero', (
   })()`);
   assert.deepEqual([...cells], ['Not reported','Not scored','0']);
 });
+
+test('Counterwatch takes precedence for matched scores and retains career-only metrics', () => {
+  const run = dashboard();
+  const result = run(`(() => {
+    const hero={key:'sigma',name:'Sigma',role:'tank'};
+    const stats={games_played:100,time_played:60000};
+    profile={competitive:{pc:{season:25,tank:{division:'diamond'}}}};
+    data={quickplay:{at:Date.now(),source:'OWAPI.EU',stats:{heroes:{sigma:stats}}}};
+    combinedHero=()=>stats;
+    personalRates=()=>({damage:11000,deaths:5,finals:7});
+    const median=(value)=>({median:value,q25:value*.8,q75:value*1.2,n:20});
+    const old={scope:'same-rank',division:'diamond',n:20,metrics:{damage:median(9000),deaths:median(7),finals:median(5)}};
+    const entry={matches:2000,stats:{damage:11500,deaths:5.5,mitigation:14000}};
+    const snapshot={divisions:{diamond:{date:Date.now(),heroes:{sigma:entry}}}};
+    const current=mergeCounterwatch(old,snapshot,hero,'diamond');
+    referenceCache[referenceKey(hero.key)]={state:'ready',version:2,at:Date.now(),benchmark:{division:'diamond'},own:{season:25,division:'diamond'},current};
+    const assessment=performanceAssessment(hero);
+    const rows=comparisonRows(hero,assessment);
+    const damage=rows.find(row=>row.key==='damage');
+    const mitigation=rows.find(row=>row.key==='mitigation');
+    const finals=rows.find(row=>row.key==='finals');
+    entry.matches=3;
+    return {damage,mitigation,finals,reason:assessment.reason,thin:mergeCounterwatch(old,snapshot,hero,'diamond')===old,
+      wrongDivision:mergeCounterwatch(old,snapshot,hero,'platinum')===old};
+  })()`);
+  assert.equal(result.damage.baseline,11500);
+  assert.equal(result.damage.source,'counterwatch');
+  assert.ok(result.damage.scored);
+  assert.equal(result.mitigation.baseline,14000);
+  assert.equal(result.mitigation.value,null);
+  assert.equal(result.mitigation.scored,false);
+  assert.equal(result.finals.baseline,5);
+  assert.equal(result.finals.source,undefined);
+  assert.equal(result.thin,true);
+  assert.equal(result.wrongDivision,true);
+  assert.match(result.reason,/2,000 tracked 5v5 Ranked matches/);
+});

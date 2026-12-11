@@ -90,13 +90,13 @@ function developmentPanel(hero){
  const seasonFits=!Number.isInteger(ownRank.season)||reference?.own?.season===ownRank.season;
  const own=personalRates(hero);
  const keys=hero.role==='support'?['healing','deaths','damage','assists','finals']:hero.role==='tank'?['mitigation','deaths','damage','finals']:['damage','deaths','finals','elims'];
- const rows=keys.filter(key=>seasonFits&&group?.division===division&&group.metrics?.[key]?.n>=5&&Number.isFinite(group.metrics[key].median)&&Number.isFinite(own[key]));
+ const rows=keys.filter(key=>seasonFits&&group?.division===division&&group.metrics?.[key]?.n>=5&&Number.isFinite(benchmarkValue(group.metrics[key]))&&Number.isFinite(own[key]));
  if(rows.length){
   const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table'),head=node('thead'),header=node('tr'),body=node('tbody');
   table.append(node('caption',hero.name+' · per 10 minutes'));
-  for(const label of ['Metric','You',rank+' median','Players']){const th=node('th',label);th.setAttribute('scope','col');header.append(th);}
+  for(const label of ['Metric','You',rank+(group.source==='counterwatch'?' benchmark':' median'),'Sample']){const th=node('th',label);th.setAttribute('scope','col');header.append(th);}
   head.append(header);table.append(head);
-  for(const key of rows){const row=node('tr'),th=node('th',metricName(key,hero));th.setAttribute('scope','row');row.append(th,node('td',fmt(own[key])),node('td',fmt(group.metrics[key].median)),node('td',fmt(group.metrics[key].n)));body.append(row);}
+  for(const key of rows){const row=node('tr'),metric=group.metrics[key],th=node('th',metricName(key,hero));th.setAttribute('scope','row');row.append(th,node('td',fmt(own[key])),node('td',fmt(benchmarkValue(metric))),node('td',benchmarkSample(metric)));body.append(row);}
   table.append(body);wrap.append(table);box.append(wrap,node('p','Use these typical values as practice benchmarks. No single stat determines promotion.'));
  }else box.append(node('p','No matching '+rank+' benchmark yet. Each row needs your own measurement and at least five players on the same hero in that division.'));
  return infoPopover('Development towards '+rank,box);
@@ -104,6 +104,9 @@ function developmentPanel(hero){
 function meaningfulMetric(m){
  const floor=m?.key==='deaths'?.5:m?.key?.startsWith('utility:')?.1:.5;
  return Number.isFinite(m?.difference)&&Math.abs(m.difference)>=Math.max(floor,Math.abs(m.baseline)*.05)&&Math.abs(m.effect)>=.25;
+}
+function benchmarkSample(metric){
+ return fmt(metric.n)+(metric.source==='counterwatch'?' matches':' players');
 }
 function contributionContext(hero,rows){
  const primary=rows.find(r=>r.key===(hero.role==='support'?'healing':'damage'));
@@ -124,9 +127,9 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
  return [...orders[hero.role],...utilities].map(key=>{
   const measured=a.rows.find(r=>r.key===key),b=a.group?.metrics?.[key];
   const value=Number.isFinite(own[key])?own[key]:null;
-  const baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(b.median)?b.median:null;
+  const peer=benchmarkValue(b),baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(peer)?peer:null;
   const n=measured?.n||b?.n||0,difference=value!==null&&baseline!==null?value-baseline:null;
-  return {key,label:metricName(key,hero),value,baseline,n,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null};
+  return {key,label:metricName(key,hero),value,baseline,n,source:b?.source||measured?.source,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null};
  });
 }
 const rareRateFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
@@ -136,7 +139,7 @@ function comparisonVerdict(m,canPraiseSurvival){
  if(m.n<10)return {label:'Small peer sample',tone:'tentative'};
  if(m.key==='deaths'&&m.difference<0&&!canPraiseSurvival)return {label:'Fewer deaths',tone:'neutral'};
  const direction=peerMetricDirection(m,canPraiseSurvival);
- if(!direction)return {label:Math.abs(m.percent??0)<5?'Near median':'No clear edge',tone:'neutral'};
+ if(!direction)return {label:Math.abs(m.percent??0)<5?(m.source==='counterwatch'?'Near average':'Near median'):'No clear edge',tone:'neutral'};
  return direction>0?{label:'Advantage',tone:'favourable'}:{label:'Behind peers',tone:'lower'};
 }
 function comparisonTable(hero,a=performanceAssessment(hero)){
@@ -146,7 +149,8 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
  const cohort=a.scope==='mixed-rank'?'Mixed ranks':rankLabel?rankLabel+(a.scope==='target-rank'?' comparison target':' peers'):null;
  const caption=node('caption',['Per 10 minutes',hero.name,cohort].filter(Boolean).join(' · '));table.append(caption);
  if(early)caption.append(node('span','Early sample · Observed gaps are tentative','comparison-observation'));
- const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
+ const community=a.group?.source==='counterwatch';
+ const head=node('thead'),headers=node('tr');for(const label of ['Metric','You',community?'Benchmark':'Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
  const body=node('tbody');
  const canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
  for(const m of comparisonRows(hero,a)){
@@ -156,7 +160,9 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
   const missingMitigation=m.key==='mitigation'&&m.value===null;
   const context=missingMitigation&&m.n===0?'Damage mitigation is absent from the loaded public stats'
     :(ability||m.key==='mitigation')&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
-  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
+  const sample=m.source==='counterwatch'?'Counterwatch avg · '+benchmarkSample(m)
+    :(community?'Career median · ':'')+benchmarkSample(m);
+  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
   const rare=ability&&[m.value,m.baseline].some(v=>v>0&&v<1);
   const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
   const format=rare||needsDetail?rareRateFormat.format:fmt;
@@ -165,9 +171,10 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
    const roundedEqual=format(m.value)===format(m.baseline);
    gap.append(node('strong',roundedEqual&&m.difference!==0?'≈ 0':(m.difference>0?'+':'')+format(m.difference)));
    if(!thinAbility&&m.percent!==null&&Math.abs(m.percent)>=.5)gap.append(node('small',fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
-   const relation=roundedEqual?'Near peer median':m.key==='deaths'
+   const baselineKind=m.source==='counterwatch'?'ranked average':'peer median';
+   const relation=roundedEqual?'Near '+baselineKind:m.key==='deaths'
     ?(m.difference>0?'More deaths':'Fewer deaths')
-    :(m.difference>0?'Above peer median':'Below peer median');
+    :(m.difference>0?'Above ':'Below ')+baselineKind;
    const verdict=early?{label:relation,tone:'tentative'}:comparisonVerdict(m,canPraiseSurvival);
    gap.className+=' metric-'+verdict.tone;
    gap.append(node('span',verdict.label,'metric-verdict'));
@@ -183,7 +190,7 @@ function nextRankGuidance(hero){
  const ownIndex=rankOrder.indexOf(result.own?.division),targetIndex=rankOrder.indexOf(group.division);
  if(ownIndex>=0&&targetIndex<=ownIndex){body.append(node('p','A higher-rank same-hero cohort is not available for this role rank.'));details.append(body);return details;}
  const keys=hero.role==='support'?['healing','damage','deaths']:hero.role==='tank'?['damage','mitigation','deaths']:['damage','finals','deaths'];
- const rows=keys.map(key=>{const b=group.metrics?.[key],value=values[key];return {key,b,value,ready:Number.isFinite(value)&&Number.isFinite(b?.median)&&b.n>=10};});
+ const rows=keys.map(key=>{const b=group.metrics?.[key],value=values[key],baseline=benchmarkValue(b);return {key,b,value,baseline,ready:Number.isFinite(value)&&Number.isFinite(baseline)&&b.n>=10};});
  const required=hero.role==='support'?['healing','deaths']:['damage','deaths'];
  if(required.some(key=>!rows.some(r=>r.key===key&&r.ready))){
   const missing=required.filter(key=>!rows.some(r=>r.key===key&&r.ready)).map(metricName);
@@ -191,15 +198,16 @@ function nextRankGuidance(hero){
   details.append(body);return details;
  }
  const targetName=group.division==='champion'?'Champion':ranks[group.division]||group.division||'the next rank';
- body.append(node('p','Same hero · '+targetName+' · '+fmt(group.n||0)+' reference players. Compare your current per-10 output with their median:'));
+ body.append(node('p','Same hero · '+targetName+' benchmark. Compare your current numbers per 10 minutes.'));
  for(const row of rows.filter(r=>r.ready)){
-  const lower=row.key==='deaths',gap=lower?row.value-row.b.median:row.b.median-row.value,label=metricName(row.key),direction=lower?'fewer':'more';
-  body.append(node('p',label+': '+(gap>.05?'about '+fmt(gap)+' '+direction+' / 10 min to match the median': 'at or above the median')+' ('+fmt(row.b.median)+'; '+row.b.n+' references).'));
+  const lower=row.key==='deaths',gap=lower?row.value-row.baseline:row.baseline-row.value,label=metricName(row.key),direction=lower?'fewer':'more';
+  const source=row.b.source==='counterwatch'?'Counterwatch average':'Career median';
+  body.append(node('p',label+' · '+(gap>.05?'About '+fmt(gap)+' '+direction+' per 10 min to match the benchmark':'Meeting the benchmark')+' ('+source+' '+fmt(row.baseline)+' · '+benchmarkSample(row.b)+').'));
  }
  const missing=rows.filter(r=>!r.ready).map(r=>metricName(r.key));
  if(missing.length)body.append(node('small','No reliable next-rank reference yet for '+missing.join(', ')+'.'));
  if(Number.isFinite(group.mixGap)&&group.mixGap>.25)body.append(node('small','Caution: your Quick Play share differs from this cohort by '+fmt(group.mixGap*100)+' percentage points, so the per-10 comparison may reflect a different mode mix.'));
- body.append(node('small','These are next-rank peer medians, not promotion requirements. Output stats alone cannot prove fight impact.'));
+ body.append(node('small','These benchmarks give you a practice target. Promotion depends on match results.'));
  details.append(body);return details;
 }
 function personalOutcomeStrength(hero){
@@ -232,7 +240,7 @@ function coachingReport(hero){
    return '+'+fmt(output.difference)+' '+metricName(output.key).toLowerCase()+' and '+fmt(-deaths.difference)+' fewer deaths per 10 min than peers'+(e.level==='limited'?' · tentative':'')+'.';
   }
   let text=m.label+' per 10 min · '+fmt(m.value)+' vs '+fmt(m.baseline)+' for peers';
-  if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs median '+fmt(context.primary.baseline)+' per 10 min';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs median '+fmt(mitigation.baseline)+' per 10 min';}
+  if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs '+fmt(context.primary.baseline)+' benchmark';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs '+fmt(mitigation.baseline)+' benchmark';}
   return text+(e.level==='limited'?' · tentative':'');
  };
  const strongLabels={deaths:'Fewer deaths, output on track',healing:'Healing above median',damage:'Damage above median',finals:'Final blows above median',elims:'Eliminations above median',mitigation:'Mitigation above median',assists:'Assists above median','utility:damage_amplified_avg_per_10_min':'More damage amplified','utility:players_saved_avg_per_10_min':'More allies saved','utility:enemies_slept_avg_per_10_min':'More enemies slept','utility:negative_effects_cleansed_avg_per_10_min':'More effects cleansed'};
@@ -243,8 +251,9 @@ function coachingReport(hero){
   weakLabels['utility:damage_amplified_avg_per_10_min']='Use Discord on the target your team is attacking';
  }
  const survivalLabel=hero.role==='support'?'Fewer deaths, healing on track':hero.role==='tank'&&context.outputs.some(m=>m.key==='mitigation')?'Fewer deaths, damage & mitigation on track':'Fewer deaths, damage on track';
- const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the comparison median, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
- const strength=strong?signal(paired?(hero.role==='support'?'Higher healing and fewer deaths':'Higher damage and fewer deaths'):strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strongLabels[strong.key]||metricName(strong.key),detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
+ const survivalBlock=!context.primary?'No reliable role-output comparison is available.':context.primary.effect<0&&meaningfulMetric(context.primary)?metricName(context.primary.key)+' is below the benchmark, so fewer deaths do not offset it.':'Combined role output is below the level needed to credit lower deaths.';
+ const strengthLabel=strong&&(strongLabels[strong.key]||metricName(strong.key));
+ const strength=strong?signal(paired?(hero.role==='support'?'Higher healing and fewer deaths':'Higher damage and fewer deaths'):strong.key==='deaths'&&context.canPraiseSurvival?survivalLabel:strong.source==='counterwatch'?strengthLabel.replace(/above median$/,'above ranked average'):strengthLabel,detail(strong),strong):personal||signal('No clear strength yet',survivalOnly?survivalBlock:'None of the measured stats clearly outperform the comparison group.');
  const balancedFocus=a.wellRounded&&e.level==='supported'
   ?signal('Keep this up','You beat peers in '+a.areas.length+' areas, with no clear weakness in the measured stats.')
   :a.state==='above'
