@@ -255,7 +255,7 @@ test('Less Aim changes main order across roles without overriding strong results
   }
 });
 
-test('Less Aim lets a smaller usable sample earn a tentative placement across roles', () => {
+test('smaller usable samples can earn tentative placements across roles in both aim modes', () => {
   for(const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]){
     const run=dashboard();
     const result=run(`(()=>{
@@ -288,18 +288,22 @@ test('Less Aim lets a smaller usable sample earn a tentative placement across ro
       adviceEvidence=hero=>pool[hero.key];
       scoreParts=item=>pool[item.hero.key];
       const order=()=>roleRanking('${role}');
-      const off=order().map(item=>item.hero.key);
+      const off=order();
+      const pickedOff=recommendations('${role}').find(i=>i.hero.key==='promising');
       personal=true;
       const on=order();
-      const picked=recommendations('${role}').find(i=>i.hero.key==='promising');
+      const pickedOn=recommendations('${role}').find(i=>i.hero.key==='promising');
+      const keys=items=>items.map(item=>item.hero.key);
+      const moved=items=>items.filter(item=>item.smallerSample).map(item=>[item.hero.key,item.smallerSample.hero,item.smallerSample.key]);
       personal=false;
-      return {off,on:on.map(item=>item.hero.key),reset:order().map(item=>item.hero.key),provisional:picked.provisional,
-        moved:on.filter(item=>item.smallerSample).map(item=>[item.hero.key,item.smallerSample.hero,item.smallerSample.key])};
+      return {off:keys(off),on:keys(on),reset:keys(order()),provisional:[pickedOff.provisional,pickedOn.provisional],
+        movedOff:moved(off),movedOn:moved(on)};
     })()`);
-    assert.deepEqual([...result.off.slice(0,2)],['strong','established']);
+    assert.deepEqual([...result.off.slice(0,4)],['strong','demanding','promising','established']);
     assert.deepEqual([...result.on.slice(0,3)],['strong','promising','established']);
-    assert.equal(result.provisional,true);
-    assert.deepEqual(Array.from(result.moved,row=>Array.from(row)),[['promising','established',primary]]);
+    assert.deepEqual([...result.provisional],[true,true]);
+    assert.deepEqual(Array.from(result.movedOff,row=>Array.from(row)),[['demanding','established',primary],['promising','established',primary]]);
+    assert.deepEqual(Array.from(result.movedOn,row=>Array.from(row)),[['promising','established',primary]]);
     assert.deepEqual([...result.reset],[...result.off]);
   }
 });

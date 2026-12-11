@@ -102,9 +102,9 @@ function compareLessAim(a,b){
  if(!a||!b)return 0;
  return b.order-a.order;
 }
-function lessAimSampleEdge(candidate,established){
+function smallerSampleEdge(candidate,established){
  const own=candidate.parts.assessment,other=established.parts.assessment;
- if(other.state!=='below'||candidate.parts.aim<Math.max(2,established.parts.aim))return null;
+ if(other.state!=='below'||(personal&&candidate.parts.aim<Math.max(2,established.parts.aim)))return null;
  // Apply the same core shortfall check as the main-pick safeguard before
  // moving a small sample forward. It can still appear in its usual place.
  if(own.severeCore>=2&&own.effect<-.35)return null;
@@ -143,7 +143,7 @@ function compareSmallerSamples(ranked){
   // established pick it passes rather than skipping a better measured pick.
   let position=supported.length,edge=null;
   while(position>0){
-   const next=lessAimSampleEdge(item,supported[position-1]);
+   const next=smallerSampleEdge(item,supported[position-1]);
    if(!next)break;
    edge=next;
    position--;
@@ -175,7 +175,7 @@ function roleRanking(role){
   ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.band-a.band||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
- return personal?compareSmallerSamples(ranked):ranked;
+ return compareSmallerSamples(ranked);
 }
 function recommendations(role){
  const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));

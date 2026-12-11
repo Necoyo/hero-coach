@@ -299,7 +299,7 @@ function pickExplanation(item){
  }else if(early)box.append(node('p','Peer ranking is pending while your personal sample builds. The table shows what happened during the time played so far.'));
  else if(item.smallerSample){
   const {hero,key,difference}=item.smallerSample;
-  box.append(node('p','This pick moves ahead of '+hero+' on shared role stats in Less Aim. '+metricName(key,item.hero)+' is '+fmt(100*difference)+' percentage points stronger versus each hero’s benchmark. Your smaller sample makes the placement tentative.'));
+  box.append(node('p','This pick moves ahead of '+hero+' on shared role stats. '+metricName(key,item.hero)+' is '+fmt(100*difference)+' percentage points stronger versus each hero’s benchmark. Your smaller sample makes the placement tentative.'));
  }
  else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
  else box.append(node('p','A usable same-hero comparison is still pending. Any visible winning record comes from your own matches.'));
