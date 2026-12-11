@@ -33,6 +33,7 @@ header:before, .christmas header:before {
 #stamp, .freshness-disclosure summary { font-size: 11px; }
 .advice-intro { color: #d3e2ef; font-size: 13px; line-height: 1.5; }
 #pickStatus {display:block;}
+#pickStatus:empty {display:none;}
 .recommendations:has(#recommendations[aria-busy=true]) #pickStatus {color:#ffd69a;}
 .role-advice {margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #a1bad339;}
 .role-advice-cell {
@@ -450,7 +451,6 @@ header .profile-console {background:#101d2cf0;box-shadow:none;border:1px solid #
 }
 .main-pick-heading img {width:clamp(58px,5.4vw,78px);height:clamp(63px,5.7vw,82px);object-fit:cover;border-radius:4px;background:#23384a;border-bottom:2px solid var(--role);}
 .main-pick-title {min-width:0;display:grid;gap:3px;}
-.main-pick-label {font:700 10px/1.3 Inter,Arial,sans-serif;color:var(--role);letter-spacing:.12em;text-transform:uppercase;}
 #recommendations .pick.is-first .pick-name {margin:0;font:italic 800 clamp(26px,2.55vw,39px)/1.07 'Barlow Condensed',Arial,sans-serif;text-shadow:none;text-align:left;overflow-wrap:anywhere;}
 #recommendations .pick.is-first>.pick-info {padding:10px 14px;}
 .pick-info .coach-pair {margin:0 0 8px;gap:7px;}
@@ -458,7 +458,6 @@ header .profile-console {background:#101d2cf0;box-shadow:none;border:1px solid #
 .pick-info .coach-signal small {color:#cbd6e3;}
 .pick-info .pick-footer {margin:0;}
 #recommendations .role-tail>details {background:#13202e;}
-#recommendations .role-tail>small {display:block;margin-top:10px;}
 #recommendations .flex-choice {border-style:dashed;margin-top:13px;}
 footer .street-button {position:static;margin-right:10px;padding:5px 9px;min-height:28px;}
 .portrait-stats.info-popover {flex:none;margin:0!important;vertical-align:middle;}

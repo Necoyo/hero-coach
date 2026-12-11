@@ -365,7 +365,16 @@ function pickReadiness(){
   if(Object.keys(modes).every(mode=>errors[mode]))return {text:'Saved profile · The refresh failed. Picks use the last available stats.'};
   if(batch?.state!=='ready')return {text:'Peer check unavailable · Picks use the data on hand. Refresh to retry.'};
   if(kitsLoading)return {text:personal?'Peer check complete · Less Aim picks may change as hero abilities update.':'Top three ready · Checking hero abilities for trial picks.'};
-  return {text:'Picks ready · Select a portrait to see the evidence.'};
+  return {text:''};
+}
+function pickSampleNotice(evidence,smallerSample=false,lead=false){
+  if(smallerSample)return 'Smaller sample · '+fmt(evidence.games)+' games';
+  if(evidence.early){
+    const games=evidence.games;
+    return 'Early sample'+(games>0?' · '+fmt(games)+(games===1?' game':' games'):'');
+  }
+  if(evidence.level==='limited')return lead?'Tentative main':'Limited data';
+  return evidence.label==='Personal signal only'?'Career record only':'';
 }
 function trialExclusion({item,reason,metric}){
   if(reason==='ignored')return 'Hidden for this profile. Use Restore all suggestions to include this hero.';
@@ -387,21 +396,14 @@ function trialExclusion({item,reason,metric}){
 function emptyTrialPanel(trial){
   const panel=node('div','','trial-empty'),excluded=trial.excluded;
   if(!excluded.length){panel.append(node('p','Every available hero in this role is already a main pick.'));return panel;}
-  const alternatives=excluded.filter(x=>x.reason!=='ignored');
-  if(!alternatives.length){panel.append(node('p','You hid every remaining hero in this role. Use Restore all suggestions to see them again.'));return panel;}
-  const byTime=(a,b)=>(b.item.stats?.time_played||0)-(a.item.stats?.time_played||0);
-  const measured=alternatives.filter(x=>x.reason==='noMatch').sort(byTime);
-  const example=measured[0]||[...alternatives].sort(byTime)[0];
-  const intro=measured.length?(trial.hasSource?'No remaining hero showed a clear personal strength or a close enough match to a proven main.':'No verified playstyle match from your top picks. The other heroes also need a clearer personal strength.'):'No remaining hero clears the trial checks.';
-  panel.append(node('p',intro),node('p',example.item.hero.name+' · '+trialExclusion(example)));
-  if(excluded.length>1){
-    const more=node('details'),list=node('ul');
-    more.append(node('summary','Why each hero was passed over ('+excluded.length+')'));
-    for(const entry of excluded){
-      const line=node('li');line.append(node('strong',entry.item.hero.name+' · '),document.createTextNode(trialExclusion(entry)));list.append(line);
-    }
-    more.append(list);panel.append(more);
+  if(excluded.every(x=>x.reason==='ignored')){panel.append(node('p','You hid every remaining hero in this role. Use Restore all suggestions to see them again.'));return panel;}
+  panel.append(node('p','No trial pick yet.'));
+  const more=node('details'),list=node('ul');
+  more.append(node('summary','Why heroes were passed over ('+excluded.length+')'));
+  for(const entry of excluded){
+    const line=node('li');line.append(node('strong',entry.item.hero.name+' · '),document.createTextNode(trialExclusion(entry)));list.append(line);
   }
+  more.append(list);panel.append(more);
   return panel;
 }
 function fullRoleRanking(role,label){
@@ -429,6 +431,8 @@ function fullRoleRanking(role,label){
  if(early.length)disclosure.append(node('p','Early stats · Peer ranking pending · '+early.join(', ')));
  const unassessed=pool.filter(item=>item.level==='unassessed').map(item=>item.hero.name);
  if(unassessed.length)disclosure.append(node('small','Unranked · '+unassessed.join(', ')));
+ const ignored=catalog.filter(hero=>hero.role===role&&ignoredHeroes.has(hero.key));
+ if(ignored.length)disclosure.append(node('p','Ignored: '+ignored.map(hero=>hero.name).join(', ')+'. Use Restore all suggestions to bring them back.'));
  return disclosure;
 }
 function profileRoleAdvice(roles){
@@ -559,19 +563,15 @@ function renderAdvice() {
       dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('#recommendations .'+role+' .hero-stats-entry>summary')?.focus({preventScroll:true});};
       row.append(dismiss);
       const info=node("div","","pick-info");
-      const topLabels={
-        unassessed:confidence.label==='Personal signal only'?'Career record':'Early pick',
-        limited:'Tentative main',
-        supported:item.parts?.assessment.state==='below'?'Below benchmark':'Top main'
-      };
-      const label=index===0?topLabels[confidence.level]:'';
-      row.append(infoPopover(hero.name+' · Full stats',pickExplanation(item),hero,{name:(index+1)+'. '+hero.name,label}));
-      const own=coachingSignals(hero);
-      const badgeText=item.smallerSample?'Smaller sample · '+fmt(confidence.games)+' games'
-        :confidence.early?'Early sample':confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
-      const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
-      const footer=node('div','','pick-footer');footer.append(badge);
-      info.append(own,footer);
+      const belowBenchmark=index===0&&confidence.level==='supported'&&item.parts?.assessment.state==='below';
+      row.append(infoPopover(hero.name+' · Full stats',pickExplanation(item),hero,{name:(index+1)+'. '+hero.name}));
+      info.append(coachingSignals(hero,false));
+      const badgeText=belowBenchmark?'Below benchmark':pickSampleNotice(confidence,Boolean(item.smallerSample),index===0);
+      if(badgeText){
+        const footer=node('div','','pick-footer');
+        footer.append(node('span',badgeText,'advice-confidence'));
+        info.append(footer);
+      }
       row.append(info);
       (index<sharedPicks?card:tail).append(row);
     }
@@ -582,19 +582,19 @@ function renderAdvice() {
       const top=node('div','','trial-heading');
       const dismiss=node('button','×','flex-dismiss');dismiss.type='button';dismiss.setAttribute('aria-label',"Ignore flex "+flex.hero.name);dismiss.onclick=()=>setIgnored(flex.hero.key,true);
       const e=adviceEvidence(flex.hero);flexPanel.className+=' evidence-'+e.level;
-      flexPanel.append(top,node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Unassessed','advice-confidence'));
-      const explanation=flex.reason==='transfer'?'Shares '+flex.similarity.shared.map(x=>x.label).join(' and ')+' with your '+flex.source.hero.name+'.':flex.reason==='comfort'?'Fits your Less Aim setting. '+flex.assessment.note:'You already outperform peers in '+performanceAssessment(flex.hero).areas.join(', ').toLowerCase()+'.';
-      flexPanel.append(coachingSignals(flex.hero),node('p',explanation));
+      flexPanel.append(top,coachingSignals(flex.hero,false));
+      const badgeText=pickSampleNotice(e);
+      if(badgeText)flexPanel.append(node('small',badgeText,'advice-confidence'));
+      const explanation=flex.reason==='transfer'?'Shares '+flex.similarity.shared.map(x=>x.label).join(' and ')+' with your '+flex.source.hero.name+'.':flex.reason==='comfort'?'Fits your Less Aim setting.':'You already outperform peers in '+performanceAssessment(flex.hero).areas.join(', ').toLowerCase()+'.';
 
-      const details=node('div');details.append(comparisonTable(flex.hero),node('p',explanation),coachingSignals(flex.hero),evidencePanel(flex.hero));
+      const details=node('div');
+      details.append(comparisonTable(flex.hero),coachingSignals(flex.hero),node('strong','Why this trial'),node('p',explanation),evidencePanel(flex.hero));
       details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
       if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
-      top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero,{name:flex.hero.name,label:''}),dismiss);
+      top.append(infoPopover(flex.hero.name+' · Full stats',details,flex.hero,{name:flex.hero.name}),dismiss);
     }else flexPanel.append(emptyTrialPanel(trial));
     tail.append(flexPanel);
-    const ignored=catalog.filter(hero=>hero.role===role&&ignoredHeroes.has(hero.key));
-    if(ignored.length)tail.append(node('small',"Ignored: "+ignored.map(hero=>hero.name).join(', ')+". Use Restore all suggestions above to bring them back."));
     tail.append(fullRoleRanking(role,label));
 
     const advanced = node("div","","rank-override");
@@ -610,7 +610,7 @@ function renderAdvice() {
     advanced.append(comparisonLabel,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));
     const source = node("a","Open role win-rate data");source.href=metaURL("competitive",roleRank(role));source.target="_blank";source.rel="noopener";advanced.append(source);
     context.append(advanced);
-    if (picks.length < 3) tail.append(node("p",picks.length ? "Fewer than three main candidates have a reported match record." : "No main candidate yet. Open Hero stats to see any measurements your profile has reported.","role-empty"));
+    if(!picks.length)tail.append(node("p","No main pick yet.","role-empty"));
     card.append(tail);
     return card;
   }));

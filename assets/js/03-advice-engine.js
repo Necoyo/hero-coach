@@ -76,7 +76,7 @@ function trialSelection(role){
     choices.push({...item,...transfer,reason,assessment,flexIndex:50+signal*2+performance.score+.75*part.aim+(part.base-50)*.5+hours.novelty*2-part.uncertainty});
   }
   const pick=choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
-  return {pick,excluded,hasSource:sources.length>0};
+  return {pick,excluded};
 }
 function flexChoice(role){return trialSelection(role).pick;}
 function validKit(value){return value && Array.isArray(value.abilities)&&value.abilities.length>0&&value.abilities.every(a=>typeof a.name==='string'&&typeof a.description==='string')&&Number.isFinite(value.at)&&value.at<=Date.now();}

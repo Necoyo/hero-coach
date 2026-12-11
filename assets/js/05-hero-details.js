@@ -224,7 +224,7 @@ function personalOutcomeStrength(hero){
 function coachingReport(hero){
  const a=performanceAssessment(hero),e=adviceEvidence(hero);
  const signal=(label,detail,metric=null)=>({label,detail,metric});
- if(e.early)return {evidence:e,strength:signal('Early stats available',e.reason),focus:signal('Build a steadier sample',e.action)};
+ if(e.early)return {evidence:e,strength:signal('Still assessing',e.reason),focus:signal('Build a steadier sample',e.action)};
  if(e.level==='unassessed'){
   const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
   return {evidence:e,strength:personal||signal('Too early to tell','There isn’t enough data to identify a strength on this hero.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Play a few more games':'Check the missing stats',e.reason)};
@@ -266,11 +266,13 @@ function coachingReport(hero){
  const focus=weak?signal(weakLabels[weak.key]||'Review '+metricName(weak.key),detail(weak),weak):balancedFocus;
  return {evidence:e,strength,focus};
 }
-function coachingSignals(hero){
+function coachingSignals(hero,showDetails=true){
  const report=coachingReport(hero),pair=node('div','','coach-pair');
  for(const type of ['strength','focus']){
   const signal=report[type],emphasized=Boolean(signal.metric)||signal.kind==='personal',cell=node('div','','coach-signal '+type+(emphasized?'':' neutral')+(signal.kind?' '+signal.kind:''));
-  cell.append(node('span',type==='strength'?'Strength':'Focus','coach-label'),node('strong',signal.label),node('small',signal.detail));pair.append(cell);
+  cell.append(node('span',type==='strength'?'Strength':'Focus','coach-label'),node('strong',signal.label));
+  if(showDetails)cell.append(node('small',signal.detail));
+  pair.append(cell);
  }
  return pair;
 }
@@ -336,7 +338,6 @@ function infoPopover(label,content,hero=null,heading=null){
     trigger.setAttribute('aria-label',label);
     trigger.setAttribute('aria-haspopup','dialog');
     const copy=node('span','','hero-stats-title');
-    if(heading?.label)copy.append(node('small',heading.label,'main-pick-label'));
     copy.append(node('span',heading?.name||hero.name,'pick-name'),node('span','Full stats','hero-stats-action'));
     const art=node('span','','hero-stats-art');art.setAttribute('aria-hidden','true');art.append(portrait(hero));
     trigger.append(copy,art);

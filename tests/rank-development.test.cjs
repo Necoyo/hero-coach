@@ -611,7 +611,7 @@ test('withholds rankings until the active profile and its complete comparison ha
   run("referenceBatch[k].partial=false");
   assert.equal(run('pickReadiness().hold'),true);
   run("referencePending.delete(k);referencePending.add('another-player|pc')");
-  assert.match(run('pickReadiness().text'),/Picks ready/);
+  assert.equal(run('pickReadiness().text'),'');
   run("referenceBatch[k]={state:'error'}");
   assert.match(run('pickReadiness().text'),/unavailable/);
   run("errors.quickplay=errors.competitive='offline'");

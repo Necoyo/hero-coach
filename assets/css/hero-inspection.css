@@ -29,7 +29,6 @@
   letter-spacing:.01em;text-shadow:0 2px 6px #091321;overflow-wrap:anywhere;
 }
 #recommendations .is-first .hero-stats-title .pick-name {font-size:clamp(28px,2.7vw,39px);}
-.hero-stats-title .main-pick-label {line-height:1.15;}
 .hero-stats-action {
   display:inline-flex;align-items:center;gap:7px;margin-top:3px;padding:3px 7px;
   border:1px solid #95aabb88;border-radius:3px;background:#102032;color:#eff8ff;
