@@ -291,6 +291,7 @@ function pickExplanation(item){
  box.append(node('strong','Why this position'));
  if(level==='supported'){
   box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
+  if(a.state==='below')box.append(node('p','Your measured performance trails the benchmark overall. This comparison has enough data for ranking and appears ahead of tentative results.'));
   const roleStats={support:'healing and survival',damage:'damage, finishing and survival',tank:'survival, damage and mitigation'};
   box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role.'));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
@@ -301,9 +302,9 @@ function pickExplanation(item){
  if(item.hero.role==='tank'&&w.assessment.rows.length)box.append(node('small','Close Tank picks favor fewer clear gaps in survival and damage, followed by the measured strength of those stats and mitigation where available.'));
  if(item.aimFit){
   const {shortfall,credit}=item.aimFit;
-  const note=shortfall?'Your peer comparison shows a clear performance gap, so this hero gets no Less Aim boost.'
+  const note=credit<0?'This kit requires more precision and receives a Less Aim penalty. '+kitAssessment(item.hero.key).note
+   :shortfall?'Your peer comparison shows a clear performance gap, so this hero gets no Less Aim boost.'
    :credit>0?'Forgiving mechanics move this hero up among comparable picks. '+kitAssessment(item.hero.key).note
-   :credit<0?'This kit requires more precision, so comparable heroes with more forgiving mechanics get priority. '+kitAssessment(item.hero.key).note
    :w.aim<0?'Your strong results on this hero offset the precision usually required.'
    :'This hero gets no Less Aim adjustment.';
   box.append(node('p','Less Aim · '+note));

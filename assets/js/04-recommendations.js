@@ -441,7 +441,12 @@ function renderAdvice() {
       dismiss.onclick=()=>{setIgnored(hero.key,true);document.querySelector?.('#recommendations .'+role+' .hero-stats-entry>summary')?.focus({preventScroll:true});};
       row.append(dismiss);
       const info=node("div","","pick-info");
-      const label=index===0?(confidence.label==='Personal signal only'?'Career record':confidence.level==='unassessed'?'Early pick':confidence.level==='limited'?'Tentative main':'Top main'):'';
+      const topLabels={
+        unassessed:confidence.label==='Personal signal only'?'Career record':'Early pick',
+        limited:'Tentative main',
+        supported:item.parts?.assessment.state==='below'?'Below benchmark':'Top main'
+      };
+      const label=index===0?topLabels[confidence.level]:'';
       row.append(infoPopover(hero.name+' · Full stats',pickExplanation(item),hero,{name:(index+1)+'. '+hero.name,label}));
       const own=coachingSignals(hero);
       const badgeText=confidence.early?'Early sample':confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
