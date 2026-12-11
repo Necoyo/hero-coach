@@ -62,6 +62,7 @@ header:before, .christmas header:before {
 .role-header .current-rank small { display: none; }
 .role-header .rank-icon { width: 18px; height: 18px; }
 .role-header .goal-settings summary { font-size: 11px; }
+.role-header .goal-settings[open] {padding:0!important;background:none!important;}
 .rank-menu { max-height: 48vh; overflow-y: auto; overscroll-behavior: contain; }
 .rank-override { padding-top: 12px; margin-top: 12px; border-top: 1px solid #ffffff30; }
 .rank-override p, .rank-override a { font-size: 12px; }
@@ -372,7 +373,7 @@ header .profile-console :is(.profile-bar,.header-status,.freshness-disclosure) {
 .lobby-heading .lobby-title span,.christmas .lobby-heading .lobby-title span {
   color:var(--street-accent);background:none;text-shadow:0 2px 6px #050a15a8;
 }
-#recommendations article>details {background:var(--street-glass);border-radius:4px;}
+#recommendations .role-tail>details {background:var(--street-glass);border-radius:4px;}
 @media (max-width:700px){.profile-console .freshness-disclosure {margin-inline:8px;}}
 
 /* Wallpaper and holiday are independent choices. Keep the scene behind one
@@ -426,7 +427,7 @@ header .profile-console {background:#101d2cf0;box-shadow:none;border:1px solid #
 .recommendations>.row:first-child h2 {font-size:clamp(28px,2.4vw,36px);letter-spacing:.3px;}
 .recommendations .advice-controls {margin-block:2px 8px;min-height:20px;}
 .role-header,.christmas .role-header {background:transparent;border:0;border-bottom:2px solid var(--role);padding:5px 2px 8px;margin-bottom:8px;}
-#recommendations {gap:clamp(10px,1.4vw,20px);}
+#recommendations {gap:clamp(10px,1.4vw,20px);container-type:inline-size;}
 #recommendations .pick,#recommendations .flex-choice {border:1px solid #8496ac40;box-shadow:none;backdrop-filter:none;}
 #recommendations .pick:not(.is-first),#recommendations .flex-choice {background:#172536;}
 #recommendations .pick.is-first {
@@ -448,7 +449,8 @@ header .profile-console {background:#101d2cf0;box-shadow:none;border:1px solid #
 .pick-info .coach-signal,.pick-info .coach-signal.focus {margin:0;padding:3px 0 3px 10px;}
 .pick-info .coach-signal small {color:#cbd6e3;}
 .pick-info .pick-footer {margin:0;}
-#recommendations article>details {background:#13202e;}
+#recommendations .role-tail>details {background:#13202e;}
+#recommendations .role-tail>small {display:block;margin-top:10px;}
 #recommendations .flex-choice {border-style:dashed;margin-top:13px;}
 footer .street-button {position:static;margin-right:10px;padding:5px 9px;min-height:28px;}
 .portrait-stats.info-popover {flex:none;margin:0!important;vertical-align:middle;}
@@ -500,6 +502,29 @@ footer .street-button {position:static;margin-right:10px;padding:5px 9px;min-hei
   .recommendations {padding:12px 10px;margin-top:16px;}
   .recommendations h2 {line-height:1.05;}
   .role-header .rank-flow {gap:3px;}
+}
+
+@media (width > 800px) {
+  /* Stack all three rank controls together when one title would wrap. */
+  @container (max-width: 1030px) {
+    .role-header .role-intro {flex:0 0 100%;min-width:0;margin-inline-start:0;}
+    .role-header .rank-flow {min-height:24px;}
+    .role-header .goal-settings {position:static;}
+    .role-header .rank-menu {top:100%;max-width:100%;}
+  }
+  @container (width > 1030px) {
+    .role-header {flex-wrap:nowrap;}
+    .role-header .role-heading {flex:none;}
+    .role-header .role-intro,.role-header .current-rank {min-width:0;}
+    .role-header .current-rank strong {overflow-wrap:anywhere;}
+  }
+  @supports (grid-template-rows:subgrid) {
+    #recommendations.aligned-picks {row-gap:0;}
+    #recommendations.aligned-picks>article {
+      display:grid;grid-template-rows:subgrid;grid-row:1 / span var(--shared-rows);
+      align-self:stretch;
+    }
+  }
 }
 
 /* The location sets the palette. Holiday lighting changes the materials while

@@ -458,15 +458,20 @@ function renderAdvice() {
   const board=byId('recommendations');
   board.setAttribute('aria-busy',String(Boolean(busy||(readiness.hold&&loaded.length))));
   if(readiness.hold){board.replaceChildren();return;}
-  byId("recommendations").replaceChildren(...Object.entries({support:"Support",damage:"DPS",tank:"Tank"}).map(([role,label]) => {
+  const roles=Object.entries({support:"Support",damage:"DPS",tank:"Tank"})
+    .map(([role,label])=>({role,label,picks:recommendations(role)}));
+  const sharedPicks=Math.min(...roles.map(({picks})=>picks.length));
+  board.style.setProperty('--shared-rows',String(sharedPicks+2));
+  board.classList.add('aligned-picks');
+  board.replaceChildren(...roles.map(({role,label,picks}) => {
     const card = node("article","",role);
+    const tail = node("div","","role-tail");
     const heading = node("h3","","role-heading");
     const mark = node("span",{support:"+",damage:"⚔",tank:"⬡"}[role],"role-mark");
     mark.setAttribute("aria-hidden","true");
     heading.append(mark,node("span",label));
     const roleHeader = node("div", "", "role-header");
     roleHeader.append(heading);
-    const picks = recommendations(role);
     const intro=node("div","","role-intro");
     const rankBlock=rankControls(role);intro.append(rankBlock);
     const context=rankBlock.context;
@@ -508,7 +513,7 @@ function renderAdvice() {
       const footer=node('div','','pick-footer');footer.append(badge);
       info.append(own,footer);
       row.append(info);
-      card.append(row);
+      (index<sharedPicks?card:tail).append(row);
     }
 
     const trial=trialSelection(role),flex=trial.pick,flexPanel=node('aside','','flex-choice');
@@ -527,10 +532,10 @@ function renderAdvice() {
       if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
       top.append(infoPopover(flex.hero.name+' · Trial stats',details,flex.hero,{name:flex.hero.name,label:''}),dismiss);
     }else flexPanel.append(emptyTrialPanel(trial));
-    card.append(flexPanel);
+    tail.append(flexPanel);
     const ignored=catalog.filter(hero=>hero.role===role&&ignoredHeroes.has(hero.key));
-    if(ignored.length)card.append(node('small',"Ignored: "+ignored.map(hero=>hero.name).join(', ')+". Use Restore all suggestions above to bring them back."));
-    card.append(fullRoleRanking(role,label));
+    if(ignored.length)tail.append(node('small',"Ignored: "+ignored.map(hero=>hero.name).join(', ')+". Use Restore all suggestions above to bring them back."));
+    tail.append(fullRoleRanking(role,label));
 
     const advanced = node("div","","rank-override");
     const override = node("select");
@@ -545,7 +550,8 @@ function renderAdvice() {
     advanced.append(comparisonLabel,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));
     const source = node("a","Open role win-rate data");source.href=metaURL("competitive",roleRank(role));source.target="_blank";source.rel="noopener";advanced.append(source);
     context.append(advanced);
-    if (picks.length < 3) card.append(node("p",picks.length ? "Fewer than three main candidates have a reported match record." : "No main candidate yet. Open Hero stats to see any measurements your profile has reported.","role-empty"));
+    if (picks.length < 3) tail.append(node("p",picks.length ? "Fewer than three main candidates have a reported match record." : "No main candidate yet. Open Hero stats to see any measurements your profile has reported.","role-empty"));
+    card.append(tail);
     return card;
   }));
   byId("recommendations").scrollLeft = recommendationScroll;

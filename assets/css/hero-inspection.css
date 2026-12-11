@@ -6,6 +6,13 @@
 }
 #recommendations .pick:not(.is-first) {padding:0;overflow:hidden;}
 #recommendations .pick:not(.is-first)>.pick-info {padding:11px 14px;}
+@media (width > 800px) {
+  @supports (grid-template-rows:subgrid) {
+    #recommendations.aligned-picks>article>.pick {display:flex;flex-direction:column;align-items:stretch;gap:0;}
+    #recommendations.aligned-picks>article>.pick>.pick-info {display:flex;flex:1;flex-direction:column;}
+    #recommendations.aligned-picks>article>.pick>.pick-info .pick-footer {margin-block-start:auto;}
+  }
+}
 #recommendations .hero-stats-entry {display:block;width:100%;margin:0!important;}
 #recommendations .hero-stats-entry>summary {
   position:relative;isolation:isolate;display:grid;align-items:center;
