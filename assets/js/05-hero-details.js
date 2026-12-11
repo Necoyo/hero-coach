@@ -29,7 +29,7 @@ function renderRoster() {
   if (!hero) return;
   const heading = node("div","","detail-heading");
   heading.append(portrait(hero),node("h3",hero.name));
-  const assessment=kitAssessment(hero.key);heading.append(infoPopover("Playstyle and aim requirements",node('p',assessment.note+" Aim preference "+(assessment.aim>0?'+':'')+assessment.aim+" points, only while the mode is enabled. "+(assessment.reviewed?"Reviewed kit; changed ability text invalidates this assessment.":"Limited automatic assessment."))));
+  const assessment=kitAssessment(hero.key);heading.append(infoPopover("Playstyle and aim requirements",node('p',assessment.note+" Less Aim also considers what your stats show on this hero.")));
   detail.append(heading,evidencePanel(hero));
   const summary = node("div","","stat-strip");
   for (const [label,value] of [["Win rate",percent(winrate(stats))],["Games",fmt(stats?.games_played)],["Playtime",heroPlaytime(stats?.time_played)],["KDA",fmt(stats?.kda)]]) {
@@ -299,10 +299,19 @@ function pickExplanation(item){
  else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
  else box.append(node('p','A usable same-hero comparison is still pending. Any visible winning record comes from your own matches.'));
  if(item.hero.role==='tank'&&w.assessment.rows.length)box.append(node('small','Close Tank picks favor fewer clear gaps in survival and damage, followed by the measured strength of those stats and mitigation where available.'));
+ if(item.aimFit){
+  const {shortfall,credit}=item.aimFit;
+  const note=shortfall?'Your peer comparison shows a clear performance gap, so this hero gets no Less Aim boost.'
+   :credit>0?'Forgiving mechanics move this hero up among comparable picks. '+kitAssessment(item.hero.key).note
+   :credit<0?'This kit requires more precision, so comparable heroes with more forgiving mechanics get priority. '+kitAssessment(item.hero.key).note
+   :w.aim<0?'Your strong results on this hero offset the precision usually required.'
+   :'This hero gets no Less Aim adjustment.';
+  box.append(node('p','Less Aim · '+note));
+ }
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
- for(const [label,value]of [['Same-hero performance',level==='supported'?w.peerAdjustment:null],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Less Aim preference',w.comfort],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Pending':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
+ for(const [label,value]of [['Same-hero performance',level==='supported'?w.peerAdjustment:null],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Pending':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
  if(level==='supported'){
   calculation.append(node('strong','Points from each measured stat'));
   for(const metric of a.rows.filter(row=>Number.isFinite(row.rankingPoints))){

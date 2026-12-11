@@ -7,11 +7,12 @@ let kitError = '';
 // Traits describe kit requirements, not a ranking. Reworks invalidate the reviewed mapping.
 const traitLabels={"aimed-shot":"precise individual shots",poke:"ranged pressure",tracking:"tracking",projectile:"projectile trajectories",burst:"burst weapons",spread:"weapon spread",melee:"melee attacks",area:"area pressure",brawl:"close-range combat",dive:"engaging",barrier:"barriers",control:"disruption",peel:"peeling for allies","ally-heal":"healing target selection",deploy:"deployable support",save:"saves",boost:"amplifying team pressure",air:"aerial movement",escape:"escape",sustain:"self-sustain",speed:"team tempo"};
 const traitWeight=key=>['aimed-shot','tracking','projectile','burst','spread','melee'].includes(key)?3:['poke','brawl','area','dive','barrier'].includes(key)?2:1;
-const kitSignature=kit=>kit?.abilities?.map(a=>a.name.trim().toLowerCase()+':'+a.description.replace(/\s+/g,' ').trim().toLowerCase()).sort().join('|');
+const kitSignature=kit=>kit?.abilities?.map(a=>[a.name,a.description].map(text=>text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')||'').join(':')).sort().join('|');
+const reviewedKitSignatures=Object.fromEntries(Object.entries(reviewedKits).map(([key,kit])=>[key,kitSignature(kit)]));
 function kitAssessment(key){
   const kit=heroKits[key],review=heroReview[key];
   if(!kit)return {aim:0,traits:[],note:"Kit data unavailable.",reviewed:false};
-  if(review && kitSignature(kit)===kitSignature(reviewedKits[key]) && Date.now()-reviewedKits[key].at<90*86400000)
+  if(review && kitSignature(kit)===reviewedKitSignatures[key])
     return {aim:review[0],traits:review[1].split(','),note:review[2],reviewed:true};
   // New/reworked heroes are not assigned obsolete curated bonuses. Conservative primary-weapon inference only.
   const text=kit.abilities[0]?.description||'',traits=[];let aim=0;
@@ -68,10 +69,10 @@ function trialSelection(role){
     const assessment=kitAssessment(item.hero.key),hours=hoursSignal(item.hero);
     const transfer=best&&best.signal>=.5?best:null;
     const hasStrength=performance.areas?.length>0&&performance.effect>0&&performance.confidence>=.25;
-    const reason=transfer?'transfer':hasStrength?'strength':personal&&assessment.aim>=2?'comfort':null;
+    const reason=transfer?'transfer':hasStrength?'strength':part.aim>=2?'comfort':null;
     if(!reason){reject('noMatch');continue;}
     const signal=transfer?.signal||0;
-    choices.push({...item,...transfer,reason,assessment,flexIndex:50+signal*2+performance.score+part.comfort+(part.base-50)*.5+hours.novelty*2-part.uncertainty});
+    choices.push({...item,...transfer,reason,assessment,flexIndex:50+signal*2+performance.score+.75*part.aim+(part.base-50)*.5+hours.novelty*2-part.uncertainty});
   }
   const pick=choices.sort((a,b)=>b.flexIndex-a.flexIndex||a.hero.name.localeCompare(b.hero.name))[0]||null;
   return {pick,excluded,hasSource:sources.length>0};
@@ -103,8 +104,6 @@ function applyPreferences(value){
   if(!value || typeof value!=='object' || Array.isArray(value))return;
   playerPreferences=Object.fromEntries(Object.entries(value).filter(([key,item])=>/^[a-z0-9-]+$/.test(key)&&item&&[-1,0,1].includes(item.value)).map(([key,item])=>[key,{value:item.value,note:typeof item.note==='string'?item.note.slice(0,500):''}]));
 }
-function preference(hero){if(!personal)return null;const a=kitAssessment(hero);return a.aim?[a.aim,"Less aim: "+a.note+" This is a playstyle preference, not a measured aim score."]:null;}
-
 function evidence(hero) {
   return Object.entries(data).map(([mode,entry])=>({mode,stats:entry.stats.heroes[hero]})).filter(x=>played(x.stats));
 }

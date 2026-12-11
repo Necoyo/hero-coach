@@ -54,14 +54,15 @@ function scoreParts(item){
   results+=share*(row.mode==='competitive'?1.5:.5)*signal*(signal>0?units/(units+50):.35);
  }
  const supported=adviceEvidence(item.hero).level==='supported';
- const comfort=(preference(item.hero.key)?.[0]||0)*.35,peerAdjustment=supported?(assessment.rankingScore??0):0,trend=recentMetricTrend(item.hero);
+ const aim=personal?kitAssessment(item.hero.key).aim:0;
+ const peerAdjustment=supported?(assessment.rankingScore??0):0,trend=recentMetricTrend(item.hero);
  const uncertainty=.6/Math.sqrt(1+evidenceN/15)+.8*(1-assessment.confidence),recentAdjustment=trend.score/3;
- return {base,meta,metaConfidence:metaDetail.confidence,results,comfort,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+comfort+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
+ return {base,meta,metaConfidence:metaDetail.confidence,results,aim,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
 }
 function mainScore(item){return scoreParts(item)?.total ?? -Infinity;}
 function learningScore(item){
   const parts=scoreParts(item);if(!parts)return -Infinity;
-  return parts.base+parts.results+parts.comfort+parts.hours.novelty*model.learningPoints;
+  return parts.base+parts.results+.75*parts.aim+parts.hours.novelty*model.learningPoints;
 }
 function tankTiebreak(assessment){
  if(!['same-rank','target-rank'].includes(assessment.scope))return null;
@@ -80,6 +81,27 @@ function compareTankTiebreak(a,b){
  if(!a||!b)return Number(Boolean(b))-Number(Boolean(a));
  return a.gaps-b.gaps||a.survivalGap-b.survivalGap||b.impactBand-a.impactBand;
 }
+function lessAimRanking(parts,group,band,evidenceBand){
+ if(!personal||group<2)return null;
+ const {assessment,aim}=parts;
+ const comparable=['same-rank','target-rank'].includes(assessment.scope);
+ const effect=comparable&&assessment.confidence>=.25?assessment.effect:0;
+ // A large role-defining shortfall or weak results across the kit cannot be
+ // offset by easier mechanics. Thin or mixed-rank gaps cannot trigger this.
+ const shortfall=comparable&&(effect<=-.4||assessment.rows.some(row=>
+  row.n>=10&&row.weight>=.18&&row.effect<=-.6&&meaningfulMetric(row)&&Math.abs(row.difference)>=.25*row.baseline));
+ // Weaker stats shrink the boost. Strong observed results on a precise
+ // hero reduce the penalty because the player already makes the kit work.
+ const synergy=aim>0?(shortfall?0:Math.min(1,Math.max(0,1+2.5*effect))):Math.max(0,1-2.5*Math.max(0,effect));
+ // One aim rating step is worth two performance bands with a supported
+ // comparison, or one provisional point when peer evidence is thinner.
+ const credit=aim*synergy*(group===3?2:1);
+ return {shortfall,credit,order:(group===3?band:3*evidenceBand)+credit};
+}
+function compareLessAim(a,b){
+ if(!a||!b)return 0;
+ return Number(a.shortfall)-Number(b.shortfall)||b.order-a.order;
+}
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
   const {level,early}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
@@ -92,19 +114,20 @@ function roleRanking(role){
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
+  const aimFit=lessAimRanking(parts,group,band,evidenceBand);
   const tankCore=role==='tank'&&group>=2?tankTiebreak(parts.assessment):null;
-  return {...item,level,early,group,experience,evidenceBand,band,parts,tankCore};
+  return {...item,level,early,group,experience,evidenceBand,band,parts,tankCore,aimFit};
  });
  return pool.sort((a,b)=>
   b.group-a.group
-  ||(a.group>0&&(b.evidenceBand-a.evidenceBand||b.band-a.band||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
+  ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.band-a.band||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
 }
 function recommendations(role){
  const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
  const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
- if(runnerUp?.level==='supported'&&runnerUp.band===third.band&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
+ if(runnerUp?.level==='supported'&&runnerUp.band===third.band&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
   const gap=third.parts.total-runnerUp.parts.total;
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
@@ -220,7 +243,7 @@ function syncControls() {
   byId("preset4").setAttribute("aria-pressed",String(account.player.toLowerCase()==="rheonry-2804"));byId("preset4").disabled=busy;
   byId("personalToggle").setAttribute("aria-checked",String(personal));
   byId("personalToggle").textContent = "Less Aim";
-  byId("personalToggle").title = "Less aim: "+(personal?"on":"off")+" · preference, not a conclusion drawn from your accuracy";
+  byId("personalToggle").title = personal?"Less Aim prioritizes forgiving kits where your results support the pick.":"Favor heroes with forgiving aim requirements.";
   for (const button of document.querySelectorAll("[data-role]")) button.setAttribute("aria-pressed",String(button.dataset.role === selectedRole));
   byId("modeExplanation").textContent = personal ? "Your results + role win-rate data · preference for heroes that rely less on precision." : "The loaded player's results + role win-rate data.";
 }

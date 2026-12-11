@@ -199,6 +199,66 @@ test('close Tank picks use comparable survival and damage before the general ind
   assert.equal(result.close,undefined);
 });
 
+test('Less Aim changes main order across roles without overriding strong results or boosting a clear gap', () => {
+  for (const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]) {
+    const run=dashboard();
+    const result=run(`(()=>{
+      const sample={games_played:50,games_won:25,time_played:30000};
+      const gap={key:'${primary}',weight:.24,n:50,effect:-.85,difference:-3000,baseline:8000};
+      const entry=(aim,areaBalance,effect,level='supported',rows=[],confidence=.6)=>({
+        aim,level,total:50,assessment:{areaBalance,effect,rows,confidence,scope:'same-rank'}
+      });
+      const entries={
+        exceptional:entry(-3,3.5,.65),
+        precise:entry(-2,1.5,.25),
+        forgiving:entry(6,.25,.08),
+        weak:entry(6,-1.25,-.45,'supported',[gap]),
+        provisionalGap:entry(6,0,-.8,'limited',[gap],.15),
+        provisionalFit:entry(4,0,.2,'limited',[],.15),
+        early:{...entry(6,1,.7,'limited'),early:true},
+        blocked:{...entry(6,1,.7),blocked:true},
+        unplayed:entry(6,0,0,'unassessed')
+      };
+      candidates=()=>Object.entries(entries).map(([key,{blocked}])=>({
+        hero:{key,name:key,role:'${role}'},stats:key==='unplayed'?null:key==='early'?{games_played:1,games_won:1,time_played:600}:sample,
+        fit:{eligible:!blocked}
+      }));
+      adviceEvidence=hero=>entries[hero.key];
+      scoreParts=item=>entries[item.hero.key];
+      const take=()=>recommendations('${role}').map(item=>item.hero.key);
+      const off=take();
+      personal=true;
+      const on=take(), list=roleRanking('${role}');
+      personal=false;
+      return {off,on,reset:take(),guards:Object.fromEntries(list.map(i=>[i.hero.key,i.aimFit]))};
+    })()`);
+    assert.deepEqual([...result.off],['exceptional','precise','forgiving']);
+    assert.deepEqual([...result.on],['exceptional','forgiving','precise']);
+    assert.deepEqual([...result.reset],[...result.off]);
+    assert.equal(result.guards.weak.shortfall,true);
+    assert.equal(result.guards.provisionalGap.shortfall,true);
+    assert.equal(result.guards.provisionalGap.credit,0);
+    assert.equal(result.guards.provisionalFit.credit,4);
+    assert.equal(result.guards.early,null);
+    assert.equal(result.guards.blocked,null);
+    assert.equal(result.guards.unplayed,null);
+  }
+});
+
+test('six verified forgiving kits retain their rating across copy edits and defer to a reworked weapon', () => {
+  const run=dashboard();
+  for(const key of ['reinhardt','winston','mei','moira','brigitte','vendetta']){
+    const kit=run(`kitAssessment('${key}')`);
+    assert.ok(kit.aim>=4,key);
+    assert.equal(kit.reviewed,true,key);
+  }
+  run("heroKits.mei.abilities[0].description=heroKits.mei.abilities[0].description.replace(/-/g,' ').replace(/\\./g,'!')");
+  assert.equal(run("kitAssessment('mei').reviewed"),true);
+  run("heroKits.mei.abilities[0].description='Precision sniper rifle.'");
+  assert.equal(run("kitAssessment('mei').reviewed"),false);
+  assert.equal(run("kitAssessment('mei').aim"),-2);
+});
+
 test('role priorities and the balance of green, neutral and red areas decide supported picks', () => {
   const run=dashboard();
   for(const [role,heavier,lighter] of [
