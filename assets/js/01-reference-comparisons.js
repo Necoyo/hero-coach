@@ -150,13 +150,32 @@ function performanceAssessment(hero){
  weaknesses,
   reason:scopeLabel+' · '+minReferences+' references per scored metric · '+sampleLabel+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial?' · collection still in progress':'')};
 }
+function earlySample(stats){
+ const {games_played:games,time_played:seconds}=stats||{};
+ if(!(games>0||seconds>0))return null;
+ const gamesLeft=Number.isFinite(games)?Math.max(0,Math.ceil(5-games)):null;
+ const minutesLeft=Number.isFinite(seconds)?Math.max(0,Math.ceil((1800-seconds)/60)):null;
+ const targets=[gamesLeft?gamesLeft+' more '+(gamesLeft===1?'game':'games'):null,minutesLeft?minutesLeft+' more '+(minutesLeft===1?'minute':'minutes')+' on this hero':null].filter(Boolean);
+ if(!targets.length&&gamesLeft!==null&&minutesLeft!==null)return null;
+ return {
+  reason:'Early results. A few games or brief hero swaps can move these numbers a lot.',
+  action:targets.length?'For a steadier early baseline, aim for '+targets.join(' and ')+'.'+(targets.length>1?' The same games count toward both.':'')+' Quick Play and Competitive both count.'
+   :'More games or playtime will help. The public profile is still missing part of the sample.'
+ };
+}
+function heroPlaytime(seconds){
+ if(!Number.isFinite(seconds))return '—';
+ if(seconds<60)return fmt(seconds)+' sec';
+ return seconds<3600?fmt(Math.floor(seconds/60))+' min':duration(seconds);
+}
 function adviceEvidence(hero){
  const a=performanceAssessment(hero),stats=combinedHero(hero.key),values=personalRates(hero);
  const n=stats?.games_played,seconds=stats?.time_played,primary=hero.role==='support'?'healing':'damage';
  const make=(level,reason,action)=>({level,label:level==='supported'?'Supported assessment':level==='limited'?'Limited evidence':'Unassessed',reason,action,games:Number.isFinite(n)?n:null,minutes:Number.isFinite(seconds)?Math.floor(seconds/60):null});
  if(!Object.keys(data).length)return make('unassessed','Your profile data is not available.','Load or refresh your public profile. Playing more is not the remedy for a connection failure.');
- if(!Number.isFinite(n)||!Number.isFinite(seconds))return make('unassessed','The source has not supplied your hero sample.','Refresh the profile. If this hero is unplayed, Quick Play or Competitive can build an initial sample.');
- if(n<5||seconds<1800){const games=Math.max(0,Math.ceil(5-n)),minutes=Math.max(0,Math.ceil((1800-seconds)/60));const needs=[games?games+' more '+(games===1?'game':'games'):null,minutes?minutes+' more minutes on this hero':null].filter(Boolean).join(' and ');return make('unassessed',needs+' for an initial sample.','Quick Play and Competitive both count. Meeting this minimum does not guarantee usable comparison data.');}
+ const early=earlySample(stats);
+ if(early)return {...make('limited',early.reason,early.action),label:'Early sample',early:true};
+ if(!(n>0||seconds>0))return make('unassessed','No play on this hero is visible yet.','Quick Play and Competitive both count when your public profile reports them.');
  const missing=['deaths',primary].filter(k=>!Number.isFinite(values[k]));
  if(missing.length)return make('unassessed','Missing your '+missing.map(metricName).join(' and ')+' statistics.','Refresh later; playing more games alone will not fix missing API measurements.');
  const modesWithHero=Object.entries(data).filter(([,e])=>e.stats?.heroes?.[hero.key]?.time_played>0);
@@ -178,7 +197,8 @@ function adviceEvidence(hero){
 function evidencePanel(hero){
  const e=adviceEvidence(hero),panel=node('div','','evidence-panel evidence-'+e.level);
  panel.append(node('strong','Advice confidence · '+e.label),node('p',e.reason),node('small',e.action));
- if(e.games!==null)panel.append(node('small','Your sample: '+fmt(e.games)+' games'+(e.minutes!==null?' · '+fmt(e.minutes)+' minutes on this hero':'')+'. Quick Play + Competitive.'));
+ const stats=combinedHero(hero.key),sample=[e.games!==null?fmt(e.games)+' '+(e.games===1?'game':'games'):null,Number.isFinite(stats?.time_played)?heroPlaytime(stats.time_played):null].filter(Boolean);
+ if(sample.length)panel.append(node('small','Your sample: '+sample.join(' · ')+'. Quick Play + Competitive.'));
  return panel;
 }
 

@@ -65,17 +65,17 @@ function learningScore(item){
 }
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
-  const {level}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
+  const {level,early}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
   const balance=level==='supported'?(parts.assessment.areaBalance||0):0;
-  const group=level==='unassessed'?0:!item.fit.eligible?1:level==='limited'?2:3;
+  const group=early||level==='unassessed'?0:!item.fit.eligible?1:level==='limited'?2:3;
   // Compare provisional heroes by evidence in coarse bands. A small peer
   // sample may hide a weakness, so zero measured points is not a clean record.
   const evidenceBand=level==='supported'?4:level==='limited'?Math.min(3,Math.floor(10*(parts.assessment.confidence??0))):0;
-  const experience=played(item.stats)?item.stats.games_played>=5&&item.stats.time_played>=1800?2:1:0;
+  const experience=early?1:played(item.stats)?2:0;
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
-  return {...item,level,group,experience,evidenceBand,band,parts};
+  return {...item,level,early,group,experience,evidenceBand,band,parts};
  });
  return pool.sort((a,b)=>
   b.group-a.group
@@ -255,12 +255,9 @@ function trialExclusion({item,reason,metric}){
   if(reason==='metric')return (metric.label||metricName(metric.key,item.hero))+' per 10 min: '+fmt(metric.value)+' for you, '+fmt(metric.baseline)+' for peers.';
   if(reason==='performance')return 'Your overall performance is below the same-hero benchmark.';
   const stats=item.stats,hero=item.hero;
+  const early=earlySample(stats);
+  if(early)return early.action;
   if(!stats?.games_played)return 'No recorded games. Quick Play or Competitive can establish a personal sample.';
-  const games=Math.max(0,5-stats.games_played),minutes=Math.max(0,Math.ceil((1800-(stats.time_played||0))/60));
-  if(games||minutes){
-    const needed=[games?games+' more '+(games===1?'game':'games'):'',minutes?minutes+' more '+(minutes===1?'minute':'minutes'):''].filter(Boolean).join(' and ');
-    return 'For an initial personal comparison, play '+needed+' on this hero. Quick Play counts.';
-  }
   const a=performanceAssessment(hero),values=personalRates(hero);
   if(!Number.isFinite(values.deaths)||!Number.isFinite(values[hero.role==='support'?'healing':'damage']))
     return 'The profile is missing core hero stats. Refresh when the source updates.';
@@ -309,6 +306,8 @@ function fullRoleRanking(role,label){
   }
   disclosure.append(list);
  }else disclosure.append(node('p','No heroes have enough data for a peer comparison.'));
+ const early=pool.filter(item=>item.early).map(item=>item.hero.name);
+ if(early.length)disclosure.append(node('p','Early stats available in Hero stats · '+early.join(', ')));
  const unassessed=pool.filter(item=>item.level==='unassessed').map(item=>item.hero.name);
  if(unassessed.length)disclosure.append(node('small','Unranked · '+unassessed.join(', ')));
  return disclosure;
@@ -380,7 +379,7 @@ function renderAdvice() {
       const label=index===0?(confidence.label==='Personal signal only'?'Career record':confidence.level==='unassessed'?'Early pick':confidence.level==='limited'?'Tentative main':'Top main'):'';
       row.append(infoPopover(hero.name+' · Full stats',pickExplanation(item),hero,{name:(index+1)+'. '+hero.name,label}));
       const own=coachingSignals(hero);
-      const badgeText=confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
+      const badgeText=confidence.early?'Early sample':confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge);
       info.append(own,footer);
@@ -422,7 +421,7 @@ function renderAdvice() {
     advanced.append(comparisonLabel,node("p","Profile rank refers to the latest visible season. Profile fetched " + date(profile?._fetchedAt) + ". Meta fetched " + date(roleEntry?.at) + "."));
     const source = node("a","Open role win-rate data");source.href=metaURL("competitive",roleRank(role));source.target="_blank";source.rel="noopener";advanced.append(source);
     context.append(advanced);
-    if (picks.length < 3) card.append(node("p",picks.length ? "Fewer than three heroes have personal play data. Meta-only ideas stay in the separate trial slot." : "No main candidate yet: play a hero on this role to build personal evidence. A separate trial may still be available.","role-empty"));
+    if (picks.length < 3) card.append(node("p",picks.length ? "Fewer than three main candidates have a reported match record." : "No main candidate yet. Open Hero stats to see any measurements your profile has reported.","role-empty"));
     return card;
   }));
   byId("recommendations").scrollLeft = recommendationScroll;

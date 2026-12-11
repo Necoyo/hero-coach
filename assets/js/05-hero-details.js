@@ -17,7 +17,7 @@ function renderRoster() {
     button.setAttribute("aria-label",hero.name);
     button.setAttribute("aria-pressed",String(hero.key === selectedHero));
     const e=adviceEvidence(hero);button.className+=' evidence-'+e.level;button.title=e.label+': '+e.reason+' '+e.action;button.setAttribute('aria-description',button.title);
-    button.append(portrait(hero),node("span",hero.name),node('small',e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Awaiting data','roster-evidence'));
+    button.append(portrait(hero),node("span",hero.name),node('small',e.early?'Early sample':e.level==='supported'?'Compared':e.level==='limited'?'Limited data':'Awaiting data','roster-evidence'));
     button.onclick = () => { selectedHero = hero.key; renderRoster(); void loadReference(hero.key); };
     return button;
   }));
@@ -32,7 +32,7 @@ function renderRoster() {
   const assessment=kitAssessment(hero.key);heading.append(infoPopover("Playstyle and aim requirements",node('p',assessment.note+" Aim preference "+(assessment.aim>0?'+':'')+assessment.aim+" points, only while the mode is enabled. "+(assessment.reviewed?"Reviewed kit; changed ability text invalidates this assessment.":"Limited automatic assessment."))));
   detail.append(heading,evidencePanel(hero));
   const summary = node("div","","stat-strip");
-  for (const [label,value] of [["Win rate",percent(winrate(stats))],["Games",fmt(stats?.games_played)],["Playtime",duration(stats?.time_played)],["KDA",fmt(stats?.kda)]]) {
+  for (const [label,value] of [["Win rate",percent(winrate(stats))],["Games",fmt(stats?.games_played)],["Playtime",heroPlaytime(stats?.time_played)],["KDA",fmt(stats?.kda)]]) {
     const cell = node("div");
     cell.append(node("strong",value),node("small",label));
     summary.append(cell);
@@ -42,8 +42,13 @@ function renderRoster() {
   detail.append(developmentPanel(hero));
   const report=contribution(hero), panel=node('div','','contribution');
   panel.append(node('h4',report.title),infoPopover("Assessment criteria",node('p',report.text)));
-  const evidenceList=evidence(hero.key);
-  for(const item of evidenceList)panel.append(node('small',modes[item.mode]+' · '+percent(winrate(item.stats))+" wins · "+fmt(item.stats.games_played)+" games · "+duration(item.stats.time_played)));
+  for(const [mode,entry]of Object.entries(data)){
+    const stats=entry.stats?.heroes?.[hero.key];
+    if(!(stats?.games_played>0||stats?.time_played>0))continue;
+    const match=stats.games_played===1?'1 game':Number.isFinite(stats.games_played)?fmt(stats.games_played)+' games':null;
+    const line=[modes[mode],match,Number.isFinite(stats.time_played)?heroPlaytime(stats.time_played):null,played(stats)?fmt(stats.games_won)+' '+(stats.games_won===1?'win':'wins'):null];
+    panel.append(node('small',line.filter(Boolean).join(' · ')));
+  }
   if(hero.role==='tank'&&mitigationMetric(hero.key)===null)panel.append(node('small',"Mitigation: not supplied by the public source. Not zero, and not replaced with shield damage blocked."));
   const list=node('div','','metric-grid');
   for(const m of report.metrics.filter(m=>m.core)){const cell=node('div');cell.append(node('strong',fmt(m.value)),node('small',m.label));list.append(cell);}panel.append(list);
@@ -141,7 +146,7 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
  const caption=node('caption',['Per 10 minutes',hero.name,cohort].filter(Boolean).join(' · '));table.append(caption);
  const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
  const body=node('tbody');
- const canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
+ const early=earlySample(combinedHero(hero.key)),canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
  for(const m of comparisonRows(hero,a)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
   const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:');
@@ -156,7 +161,7 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
    const roundedEqual=format(m.value)===format(m.baseline);
    gap.append(node('strong',roundedEqual&&m.difference!==0?'≈ 0':(m.difference>0?'+':'')+format(m.difference)));
    if(!thinAbility&&m.percent!==null&&Math.abs(m.percent)>=.5)gap.append(node('small',fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
-   const verdict=comparisonVerdict(m,canPraiseSurvival);
+   const verdict=early?{label:'Early personal sample',tone:'neutral'}:comparisonVerdict(m,canPraiseSurvival);
    gap.className+=' metric-'+verdict.tone;
    gap.append(node('span',verdict.label,'metric-verdict'));
   }
@@ -204,6 +209,7 @@ function personalOutcomeStrength(hero){
 function coachingReport(hero){
  const a=performanceAssessment(hero),e=adviceEvidence(hero);
  const signal=(label,detail,metric=null)=>({label,detail,metric});
+ if(e.early)return {evidence:e,strength:signal('Early stats available',e.reason),focus:signal('Build a steadier sample',e.action)};
  if(e.level==='unassessed'){
   const personal=personalOutcomeStrength(hero),waiting=/same-hero|reference|comparison/i.test(e.reason);
   return {evidence:e,strength:personal||signal('Too early to tell','There isn’t enough data to identify a strength on this hero.'),focus:signal(personal&&waiting?'Peer comparison pending':/more game|more minute/.test(e.reason)?'Play a few more games':'Check the missing stats',e.reason)};

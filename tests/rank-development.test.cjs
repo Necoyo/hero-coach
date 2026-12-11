@@ -54,6 +54,59 @@ test('every measured core stat is present in the explanation for its role', () =
   for (const role of ['support','damage','tank']) assert.ok(run("comparisonRows({role:'"+role+"'},a).some(r=>r.key==='elims'&&r.scored)"));
 });
 
+test('one Quick Play game shows real hero rates and specific guidance without settling the pick', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const hero={key:'reinhardt',name:'Reinhardt',role:'tank'};
+    recentMetricTrend=()=>({score:0});
+    node=(tag,text='',cls='')=>({tag,text,className:cls,children:[],append(...items){this.children.push(...items)},setAttribute(){}});
+    profile={competitive:{pc:{season:25,tank:{division:'diamond'}}}};
+    const counters=(n,w,t)=>({games_played:n,games_won:w,time_played:t});
+    const setSample=(n,w,t,damage,deaths)=>{
+      data={quickplay:{at:Date.now(),source:'OWAPI.EU',stats:{heroes:{reinhardt:counters(n,w,t)}}}};
+      career.quickplay={source:'OWAPI.EU',stats:{reinhardt:{game:{time_played:t},combat:{hero_damage_done:damage,deaths}}}};
+    };
+    const peers={n:40,median:9000,q25:6000,q75:11000},deaths={n:40,median:6,q25:3,q75:8};
+    referenceCache[referenceKey(hero.key)]={state:'ready',version:2,at:Date.now(),benchmark:{division:'diamond'},own:{division:'diamond',season:25},
+      current:{scope:'same-rank',division:'diamond',n:40,metrics:{damage:peers,deaths}}};
+    setSample(1,1,480,4050,3);
+    candidates=()=>[{hero,stats:combinedHero(hero.key),fit:{eligible:true}}];
+    const first={evidence:adviceEvidence(hero),rows:comparisonRows(hero),rank:roleRanking('tank')[0],focus:coachingReport(hero).focus.label,table:JSON.stringify(comparisonTable(hero))};
+    setSample(2,1,960,9250,7);
+    const second={evidence:adviceEvidence(hero),rows:comparisonRows(hero)};
+    return {first,second};
+  })()`);
+  assert.equal(result.first.evidence.label,'Early sample');
+  assert.match(result.first.evidence.action,/4 more games and 22 more minutes/);
+  assert.equal(result.first.rows.find(row=>row.key==='damage').value,5062.5);
+  assert.equal(result.first.rows.find(row=>row.key==='damage').baseline,9000);
+  assert.equal(result.first.rank.group,0);
+  assert.equal(result.first.rank.parts.peerAdjustment,0);
+  assert.equal(result.first.focus,'Build a steadier sample');
+  assert.match(result.first.table,/Early personal sample/);
+  assert.doesNotMatch(result.first.table,/metric-lower|metric-favourable/);
+  assert.match(result.second.evidence.action,/3 more games and 14 more minutes/);
+  assert.equal(result.second.rows.find(row=>row.key==='damage').value,5781.25);
+});
+
+test('missing win counters preserve hero playtime and do not become losses', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const partial=sourceSummary({game:{games_played:1,time_played:55},combat:{hero_damage_done:600}},{},true);
+    return {
+      partial, combined:combineStats([partial,{games_played:2,games_won:1,time_played:850}]),
+      display:heroPlaytime(partial.time_played), guidance:earlySample(partial).action
+    };
+  })()`);
+  assert.equal(result.partial.games_played,1);
+  assert.equal(result.partial.games_won,null);
+  assert.equal(result.partial.total.damage,600);
+  assert.equal(result.combined.games_played,3);
+  assert.equal(result.combined.winrate,null);
+  assert.equal(result.display,'55 sec');
+  assert.match(result.guidance,/4 more games/);
+});
+
 test('a rank change during reference loading schedules a fresh comparison immediately', async () => {
   const run=dashboard();
   run(`globalThis.location={};let finish;let calls=0;

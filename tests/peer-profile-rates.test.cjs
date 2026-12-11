@@ -52,6 +52,26 @@ test('tank collection uses sparse exact cohorts and leaves room for broad discov
   counts.pc[0].core=1000;
   assert.equal(tankQueue([eligible[0]],counts,5,now).targeted,1,'a large cohort can still grow');
   assert.equal(tankQueue([eligible[0]],counts,5,now,()=>true).targeted,0,'fresh retained measurements defer rechecks to the general queue');
+  const differentHero={...eligible[0],tankHints:{first:eligible[0].tankHints.first,second:eligible[2].tankHints.first}};
+  assert.equal(tankQueue([differentHero],counts,5,now,(_entry,hint)=>hint.hero==='reinhardt').targeted,1,'an existing sample on one hero does not block a gap on another');
+});
+
+test('public Tank name lookups prefer unresolved leads from sparse hero and rank cohorts', () => {
+  const {targetedTankNames}=require('../scripts/collect-references.cjs');
+  const now=Date.now();
+  const hint=(hero,division)=>({platform:'pc',hero,division,at:now});
+  const names=[
+    ['covered',{atlasHints:{a:{one:hint('reinhardt','diamond')}}}],
+    ['resolved',{atlasHints:{a:{one:hint('ramattra','diamond')}},matchedAvatars:{a:now}}],
+    ['sparse',{atlasHints:{a:{one:hint('ramattra','diamond')}}}],
+    ['adjacent',{atlasHints:{a:{one:hint('ramattra','emerald')}}}]
+  ];
+  const counts={pc:[
+    {role:'tank',hero:'reinhardt',division:'diamond',season:25,core:27},
+    {role:'tank',hero:'ramattra',division:'diamond',season:25,core:4},
+    {role:'tank',hero:'ramattra',division:'emerald',season:25,core:14}
+  ],console:[]};
+  assert.deepEqual(targetedTankNames(names,counts,now,2).map(([name])=>name),['sparse','adjacent']);
 });
 
 test('rolling measurements preserve peer exclusion and drop expired rows', () => {

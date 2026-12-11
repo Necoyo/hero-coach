@@ -34,7 +34,8 @@ function combineStats(entries) {
     const values = validEntries.map(item => item[key]).filter(Number.isFinite);
     return values.length ? values.reduce((a,b)=>a+b,0) : null;
   };
-  const result = {games_played:sum("games_played"),games_won:sum("games_won"),time_played:sum("time_played"),total:{},average:{}};
+  const completeOutcomes=validEntries.every(item=>item.games_played===0||played(item));
+  const result = {games_played:sum("games_played"),games_won:completeOutcomes?sum("games_won"):null,time_played:sum("time_played"),total:{},average:{}};
   for (const key of ["eliminations","assists","deaths","damage","healing"]) {
     const totals = validEntries.map(item=>item.total?.[key]).filter(Number.isFinite);
     result.total[key] = totals.length ? totals.reduce((a,b)=>a+b,0) : null;
@@ -92,7 +93,7 @@ function normalizeCareer(raw){
   }
   return out;
 }
-function sourceSummary(raw,top={}){
+function sourceSummary(raw,top={},allowPartial=false){
   const choose=(...values)=>values.map(sourceNumber).find(value=>value!==null&&value>=0)??null;
   const game=raw?.game||{},combat=raw?.combat||{},assists=raw?.assists||{},avg=raw?.average||{};
   // The API's topHeroes game counters are preferred: legacy career heroWins may differ.
@@ -100,14 +101,16 @@ function sourceSummary(raw,top={}){
   // Some OWAPI profiles expose zero placeholder top-card wins despite positive career wins.
   const topWins=choose(top.gamesWon),careerWins=choose(game.games_won,game.game_won);
   const reportedPercent=choose(game.win_percentage,top.winPercentage);
-  const wins=topWins===0 && careerWins>0 && reportedPercent>0 ? careerWins : choose(topWins,careerWins);
-  if(n===null||wins===null||wins>n)return null;
-  const stats={games_played:n,games_won:wins,time_played:choose(top.timePlayed,game.time_played),total:{},average:{}};
+  const reportedWins=topWins===0 && careerWins>0 && reportedPercent>0 ? careerWins : choose(topWins,careerWins);
+  const wins=n!==null&&reportedWins!==null&&reportedWins<=n?reportedWins:null;
+  const seconds=choose(top.timePlayed,game.time_played);
+  if(allowPartial?!(n>0||seconds>0)&&wins===null:n===null||wins===null)return null;
+  const stats={games_played:n,games_won:wins,time_played:seconds,total:{},average:{}};
   for(const [key,total,average] of [
     ['eliminations',combat.eliminations,avg.eliminations_avg_per_10_min],['deaths',combat.deaths,avg.deaths_avg_per_10_min],
     ['assists',assists.assists,avg.assists_avg_per_10_min],['damage',combat.hero_damage_done,avg.hero_damage_done_avg_per_10_min],
     ['healing',assists.healing_done,avg.healing_done_avg_per_10_min]]){stats.total[key]=choose(total);stats.average[key]=choose(average);}
-  stats.winrate=n?wins/n*100:null;
+  stats.winrate=n>0&&wins!==null?wins/n*100:null;
   stats.kda=stats.total.deaths>0&&Number.isFinite(stats.total.eliminations)&&Number.isFinite(stats.total.assists)?(stats.total.eliminations+stats.total.assists)/stats.total.deaths:null;
   return stats;
 }
@@ -128,7 +131,7 @@ function adaptEU(payload){
     const general=sourceSummary(career['all-heroes']);if(!general)continue;
     const heroes={};
     for(const key of new Set([...Object.keys(career),...Object.keys(tops)]))if(key!=='all-heroes'){
-      const stats=sourceSummary(career[key],tops[key]);if(stats)heroes[key]=stats;
+      const stats=sourceSummary(career[key],tops[key],true);if(stats)heroes[key]=stats;
     }
     if(!Object.keys(heroes).length && general.games_played>0)continue;
     bundle.modes[mode]={general,heroes,_season:mode==='competitive'?(source.season??null):null};bundle.career[mode]=career;
