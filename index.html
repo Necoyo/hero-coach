@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overwatch · Hero Coach</title>
 <link rel="stylesheet" href="assets/css/site.css?v=401a20d39a0c">
-<link rel="stylesheet" href="assets/css/lobby.css?v=c8f10c51e564">
+<link rel="stylesheet" href="assets/css/lobby.css?v=356bba27f238">
 <link rel="stylesheet" href="assets/css/landmarks.css?v=9b3ee16fd577">
 <link rel="stylesheet" href="assets/css/hero-inspection.css?v=231b277490f0">
 <style>.coach-home{position:relative;z-index:1;margin:0 0 .65rem}.coach-home a{display:inline-flex;align-items:center;gap:.45rem;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.2em}.coach-home .home-icon{color:#ffb258;font-size:1.35rem}</style>
@@ -47,8 +47,7 @@
 <section class="recommendations" aria-labelledby="advice">
 <div class="row spread"><h2 id="advice">Your hero picks</h2><a href="#heroes" class="jump-link">Hero stats ↓</a></div>
 <p id="pickStatus" class="muted advice-intro" role="status" aria-live="polite" aria-atomic="true">Loading your hero picks…</p>
-<div id="roleAdvice" class="role-advice" role="group" aria-label="Queue and practice advice" hidden></div>
-<div class="row advice-controls"><details class="info-popover advice-basis"><summary>How picks work</summary><div class="info-content"><p id="modeExplanation" class="muted"></p><p id="adviceStatus" class="muted" role="status"></p><p>Not for you? Click × on a hero; the next pick moves up.</p></div></details><button type="button" id="resetSuggestions" disabled>Restore all suggestions</button></div><p id="metaStatus" class="muted" role="status"></p><div id="dismissalFeedback" class="dismissal-feedback" hidden><span id="dismissalNotice" role="status" aria-live="polite"></span><button id="undoDismissal" type="button">Undo</button></div><div class="advice-role-switch" role="group" aria-label="Show picks for a role">
+<div class="row advice-controls"><details class="info-popover advice-basis"><summary>How picks work</summary><div class="info-content"><div id="roleAdvice" class="role-advice" role="group" aria-label="Queue and practice advice" hidden></div><p id="modeExplanation" class="muted"></p><p id="adviceStatus" class="muted" role="status"></p><p>Not for you? Click × on a hero; the next pick moves up.</p></div></details><button type="button" id="resetSuggestions" disabled>Restore all suggestions</button></div><p id="metaStatus" class="muted" role="status"></p><div id="dismissalFeedback" class="dismissal-feedback" hidden><span id="dismissalNotice" role="status" aria-live="polite"></span><button id="undoDismissal" type="button">Undo</button></div><div class="advice-role-switch" role="group" aria-label="Show picks for a role">
 <button type="button" aria-controls="recommendations" data-pick-role="support" aria-pressed="true">Support</button>
 <button type="button" aria-controls="recommendations" data-pick-role="damage" aria-pressed="false">DPS</button>
 <button type="button" aria-controls="recommendations" data-pick-role="tank" aria-pressed="false">Tank</button>
@@ -61,7 +60,7 @@
 <div id="roster" class="roster" aria-label="Choose a hero"></div><p id="empty" class="muted"></p><div id="heroDetail" aria-live="polite"></div>
 </section>
 <details><summary>How do recommendations work?</summary>
-<p><strong>Queue and practice.</strong> Queue follows your strongest reliable hero comparison across roles. A strong main can carry a role while you learn the other heroes. Practice points to a role, a hero and the clearest stat to work on. Early games can guide where to practice while your queue recommendation builds.</p>
+<p><strong>Queue and practice.</strong> Queue follows your strongest reliable hero comparison across roles. A strong main can carry a role while you learn the other heroes. Practice points to a role and uses the Focus from its first hero pick. Early games can guide where to practice while your queue recommendation builds.</p>
 <p><strong>Your mains.</strong> Hero Coach ranks heroes you’ve played using your Competitive and Quick Play results. It compares role-specific stats per 10 minutes with other players on the same hero at your rank where possible. Less Aim prioritizes forgiving kits where your results support the pick.</p>
 <details><summary>Which heroes fit Less Aim?</summary><p>Ratings reflect how much aim a hero needs to do their job. The most forgiving kits have the biggest effect when your results support the pick.</p><div id="aimHeroTiers"></div></details>
 <p><strong>How much data is enough?</strong> Your first reported Quick Play or Competitive game can show stats. Select a portrait marked Early sample to see the numbers and how much more play would give you a steadier read. Stats update when your public profile reports new results.</p>
@@ -80,7 +79,7 @@
 <script defer src="assets/js/01-reference-comparisons.js?v=ad2cd51e2716"></script>
 <script defer src="assets/js/02-profile-data.js?v=d85dd4fc5507"></script>
 <script defer src="assets/js/03-advice-engine.js?v=4d4601f0984d"></script>
-<script defer src="assets/js/04-recommendations.js?v=225885197d44"></script>
+<script defer src="assets/js/04-recommendations.js?v=12b402858a35"></script>
 <script defer src="assets/js/05-hero-details.js?v=57e18159cb30"></script>
 <script defer src="assets/js/06-data-sources.js?v=d47514eab32d"></script>
 <script defer src="assets/js/07-account-controls.js?v=overwatch-export"></script>

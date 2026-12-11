@@ -433,7 +433,7 @@ function fullRoleRanking(role,label){
 }
 function profileRoleAdvice(roles){
  const bestFirst=(a,b)=>b.score-a.score;
- const summaries=roles.map(({role,label})=>{
+ const summaries=roles.map(({role,label,picks})=>{
   const played=roleRanking(role).filter(item=>item.stats?.time_played>0||item.stats?.games_played>0);
   const comparable=played.filter(item=>(item.level==='supported'||item.usableComparison)&&Number.isFinite(item.parts?.assessment.effect))
     .map(item=>{
@@ -448,8 +448,8 @@ function profileRoleAdvice(roles){
   });
   const repeatedGaps=!ready&&established.filter(({item})=>item.parts.assessment.state==='below'||!item.fit.eligible).length>=2;
   const mostPlayed=played.sort((a,b)=>(b.stats.time_played||0)-(a.stats.time_played||0))[0];
-  const forgiving=personal?comparable.find(({item})=>item.parts.aim>=2):null;
-  return {role,label,ready,starting:eligible[0],practice:forgiving||comparable[0],mostPlayed,repeatedGaps,hasEstablished:established.length>0};
+  return {role,label,lead:picks?.[0],ready,starting:eligible[0],comparison:comparable[0],
+   mostPlayed,repeatedGaps,hasEstablished:established.length>0};
  });
  // A role can be a good queue choice on the strength of a single reliable main.
  // Practice advice uses wider evidence before suggesting an entire role needs work.
@@ -458,54 +458,37 @@ function profileRoleAdvice(roles){
  const queue=ready||starting;
  const playedRoles=summaries.filter(role=>role.mostPlayed);
  const otherRoles=playedRoles.filter(role=>role!==queue);
- const practicePriority=role=>role.repeatedGaps?3:role.practice?.item.parts.assessment.state==='below'?2:role.practice?1:0;
+ const practicePriority=role=>role.repeatedGaps?3:role.comparison?.item.parts.assessment.state==='below'?2:role.comparison?1:0;
  const practice=(otherRoles.length?otherRoles:playedRoles).sort((a,b)=>
   practicePriority(b)-practicePriority(a)
-  ||(a.practice?.score??0)-(b.practice?.score??0)
+  ||(a.comparison?.score??0)-(b.comparison?.score??0)
   ||(b.mostPlayed.stats.time_played||0)-(a.mostPlayed.stats.time_played||0))[0];
  return {queue,practice,ready:Boolean(ready),hasEstablished:summaries.some(role=>role.hasEstablished)};
 }
 function renderProfileRoleAdvice(roles){
- const strip=byId('roleAdvice');
- if(!strip)return;
- strip.hidden=!roles;
- if(!roles){strip.replaceChildren();return;}
+ const panel=byId('roleAdvice');
+ if(!panel)return;
+ panel.hidden=!roles;
+ if(!roles){panel.replaceChildren();return;}
  const {queue,practice,ready,hasEstablished}=profileRoleAdvice(roles);
- const queueItem=queue?.[ready?'ready':'starting'].item;
- const cell=(label,role,hero,detail,fallback)=>{
+ const cell=(label,role,detail,fallback)=>{
   const box=node('div','','role-advice-cell '+(role?.role||''));
-  box.append(node('span',label,'role-advice-label'),
-   node('strong',role?role.label+' · '+hero.name:fallback),node('small',detail,'role-advice-note'));
+  box.append(node('span',label,'role-advice-label'),node('strong',role?.label||fallback));
+  if(detail)box.append(node('small',detail,'role-advice-note'));
   return box;
  };
- let queueNote=hasEstablished?'Work on the clearest stat gap first.':'A reliable peer comparison will help choose a role.';
- if(queueItem){
-  const {hero,parts}=queueItem;
-  const report=coachingReport(hero);
-  const division=parts.assessment.group?.division;
-  const rank=division==='champion'?'Champion':ranks[division];
-  const baseline=rank?rank+' benchmark':'peer benchmark';
-  queueNote=ready?(report.strength.metric?report.strength.label:'Near '+baseline)
-   :'Best starting point · '+(parts.assessment.state==='below'?'Below '+baseline:report.focus.label);
-  if(parts.assessment.scope==='target-rank'&&report.strength.metric&&ready)queueNote+=' · '+baseline;
+ let practiceNote='';
+ if(practice?.lead){
+  const {hero,level,stats,early}=practice.lead;
+  const {focus}=coachingReport(hero);
+  practiceNote=hero.name+' · '+(early?'Early sample':focus.label);
+  if(early&&stats.games_played>0)practiceNote+=' · '+fmt(stats.games_played)+(stats.games_played===1?' game':' games');
+  else if(level==='limited')practiceNote+=' · Tentative';
+ }else if(practice){
+  practiceNote='See Hero stats for this role.';
  }
- let practiceNote='Build a sample on a hero you want to learn.';
- const practiceItem=practice?.practice?.item||practice?.mostPlayed;
- if(practiceItem){
-  if(practice?.practice){
-   const focus=coachingReport(practiceItem.hero).focus;
-   if(focus.metric){
-    const {value,baseline}=focus.metric;
-    practiceNote=focus.label+' · '+fmt(value)+' vs '+fmt(baseline)+' / 10 min';
-   }else practiceNote=practiceItem===queueItem?'Keep building this sample':'Build a backup';
-   if(practiceItem.level==='limited')practiceNote+=' · Tentative';
-  }else if(practiceItem.early){
-   const games=practiceItem.stats.games_played;
-   practiceNote=Number.isFinite(games)&&games>0?'Early sample · '+fmt(games)+(games===1?' game':' games'):'Early sample';
-  }else practiceNote='Peer comparison pending';
- }
- strip.replaceChildren(cell('Queue',queue,queueItem?.hero,queueNote,hasEstablished?'Practice first':'Need more data'),
-  cell('Practice',practice,practiceItem?.hero,practiceNote,'Start in Quick Play'));
+ panel.replaceChildren(cell('Queue',queue,queue&&!ready?'Best starting point':'',hasEstablished?'Practice first':'Need more data'),
+  cell('Practice',practice,practiceNote,'Start in Quick Play'));
 }
 function renderAdvice() {
   syncControls();

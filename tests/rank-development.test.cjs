@@ -323,6 +323,7 @@ test('one proven main keeps a role viable and repeated gaps guide practice in an
       damage:[make('usual-dps','damage',-.45),make('strong-dps','damage',.42),make('other-dps','damage',-.5)],
       tank:[make('tank-main','tank',-.31),make('tank-alt','tank',-.56)]
     };
+    roles.find(role=>role.role==='tank').picks=[picks.tank[1],picks.tank[0]];
     roleRanking=role=>picks[role];
     const before=profileRoleAdvice(roles);
     picks.damage[1].parts.assessment.rows[0]={key:'deaths',effect:-1,baseline:6,difference:2.4};
@@ -333,13 +334,13 @@ test('one proven main keeps a role viable and repeated gaps guide practice in an
     picks.damage[1]=make('strong-dps','damage',-.4);
     const allBehind=profileRoleAdvice(roles);
     return {
-      queue:before.queue.ready.item.hero.key,practice:before.practice.practice.item.hero.key,
+      queue:before.queue.ready.item.hero.key,practice:before.practice.lead.hero.key,
       underPressure:withHighDeaths.queue.role,practiceDps:practiceDps.practice.role,start:allBehind.queue.starting.item.hero.key,
       allBehindReady:allBehind.ready
     };
   })()`);
   assert.equal(result.queue,'strong-dps');
-  assert.equal(result.practice,'tank-main');
+  assert.equal(result.practice,'tank-alt');
   assert.equal(result.underPressure,'support');
   assert.equal(result.practiceDps,'damage');
   assert.equal(result.start,'steady-support');
