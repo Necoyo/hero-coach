@@ -308,6 +308,69 @@ test('smaller usable samples can earn tentative placements across roles in both 
   }
 });
 
+test('one proven main keeps a role viable and repeated gaps guide practice in another role', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const roles=[{role:'support',label:'Support'},{role:'damage',label:'DPS'},{role:'tank',label:'Tank'}];
+    const make=(key,role,effect,level='supported',options={})=>({
+      hero:{key,role},level,stats:{games_played:options.games||40,time_played:options.time||24000},
+      fit:{eligible:!options.risk},usableComparison:options.usable||false,
+      parts:{assessment:{effect,confidence:.65,state:effect>.12?'above':effect<-.12?'below':'similar',
+        rows:[{key:'deaths',effect:options.deaths||0,baseline:6,difference:options.deaths?-1.5*options.deaths:0}]}}
+    });
+    const picks={
+      support:[make('steady-support','support',.27)],
+      damage:[make('usual-dps','damage',-.45),make('strong-dps','damage',.42),make('other-dps','damage',-.5)],
+      tank:[make('tank-main','tank',-.31),make('tank-alt','tank',-.56)]
+    };
+    roleRanking=role=>picks[role];
+    const before=profileRoleAdvice(roles);
+    picks.damage[1].parts.assessment.rows[0]={key:'deaths',effect:-1,baseline:6,difference:2.4};
+    const withHighDeaths=profileRoleAdvice(roles);
+    picks.tank=[];
+    const practiceDps=profileRoleAdvice(roles);
+    picks.support[0]=make('steady-support','support',-.24);
+    picks.damage[1]=make('strong-dps','damage',-.4);
+    const allBehind=profileRoleAdvice(roles);
+    return {
+      queue:before.queue.ready.item.hero.key,practice:before.practice.practice.item.hero.key,
+      underPressure:withHighDeaths.queue.role,practiceDps:practiceDps.practice.role,start:allBehind.queue.starting.item.hero.key,
+      allBehindReady:allBehind.ready
+    };
+  })()`);
+  assert.equal(result.queue,'strong-dps');
+  assert.equal(result.practice,'tank-main');
+  assert.equal(result.underPressure,'support');
+  assert.equal(result.practiceDps,'damage');
+  assert.equal(result.start,'steady-support');
+  assert.equal(result.allBehindReady,false);
+});
+
+test('role advice uses thin samples for practice and waits for dependable queue evidence', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const roles=[{role:'support',label:'Support'},{role:'damage',label:'DPS'},{role:'tank',label:'Tank'}];
+    const row=(role,games,time,usableComparison=false)=>({hero:{key:role,role},level:'limited',
+      early:games<5,usableComparison,stats:{games_played:games,time_played:time},fit:{eligible:true},
+      parts:{assessment:{effect:.9,confidence:.12,state:'limited',rows:[]}}});
+    const samples={support:[row('support',1,620)],damage:[row('damage',2,1250)],tank:[]};
+    roleRanking=role=>samples[role];
+    const early=profileRoleAdvice(roles);
+    samples.damage=[row('damage',12,6000,true)];
+    const tentative=profileRoleAdvice(roles);
+    samples.damage=[];
+    samples.support=[row('support',150,80000)];
+    const pending=profileRoleAdvice(roles);
+    return [early,tentative,pending].map(advice=>({queue:advice.queue?.role??null,
+      practice:advice.practice.role,hasEstablished:advice.hasEstablished}));
+  })()`);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[
+    {queue:null,practice:'damage',hasEstablished:false},
+    {queue:null,practice:'damage',hasEstablished:false},
+    {queue:null,practice:'support',hasEstablished:false}
+  ]);
+});
+
 test('the verified roster distinguishes forgiving core mechanics from occasional forgiving abilities', () => {
   const run=dashboard();
   const keys=run("Object.keys(reviewedKits)");

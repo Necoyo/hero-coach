@@ -34,6 +34,17 @@ header:before, .christmas header:before {
 .advice-intro { color: #d3e2ef; font-size: 13px; line-height: 1.5; }
 #pickStatus {display:block;}
 .recommendations:has(#recommendations[aria-busy=true]) #pickStatus {color:#ffd69a;}
+.role-advice[hidden] {display:none;}
+.role-advice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0;}
+.role-advice-cell {
+  display:grid;grid-template-columns:4.5rem minmax(0,1fr);align-content:center;align-items:baseline;
+  gap:2px 6px;padding:8px 10px;border:1px solid #a1bad339;border-inline-start:2px solid var(--role,var(--club-signal));
+  border-radius:4px;background:var(--club-panel);line-height:1.3;
+}
+.role-advice-label {color:var(--role,var(--club-signal));font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;}
+.role-advice-cell strong {font-size:14px;}
+.role-advice-note {grid-column:2;color:#c3d7e5;font-size:11px;}
+@media (max-width:530px) {.role-advice {grid-template-columns:minmax(0,1fr);}}
 .trial-empty details {margin-top:8px;}
 .trial-empty summary {cursor:pointer;color:var(--role,#cce2f8);}
 .trial-empty ul {padding-inline-start:18px;margin:9px 0;}
@@ -596,9 +607,9 @@ body .recommendations,body.christmas .recommendations,body .panel,body:not(.chri
   border:1px solid color-mix(in srgb,var(--club-edge) 75%,transparent);
 }
 .recommendations>.row:first-child h2,.panel>.row:first-child h2 {border-left:4px solid var(--club-signal);padding-left:11px;}
-#recommendations .support {--role:#6df0c0;--role-material:#07564d;}
-#recommendations .damage {--role:#ff937c;--role-material:#7a3547;}
-#recommendations .tank {--role:#83caff;--role-material:#1c5084;}
+#recommendations .support,.role-advice .support {--role:#6df0c0;--role-material:#07564d;}
+#recommendations .damage,.role-advice .damage {--role:#ff937c;--role-material:#7a3547;}
+#recommendations .tank,.role-advice .tank {--role:#83caff;--role-material:#1c5084;}
 #recommendations .role-heading {color:var(--role);}
 #recommendations .pick,#recommendations .pick:not(.is-first),#recommendations .flex-choice {background:var(--club-panel);}
 #recommendations .pick.is-first>.main-pick-heading {background:linear-gradient(105deg,var(--role-material),color-mix(in srgb,var(--role-material) 22%,var(--club-panel)) 92%);border-top:2px solid var(--role);}
