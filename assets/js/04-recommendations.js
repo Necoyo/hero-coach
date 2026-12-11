@@ -100,7 +100,7 @@ function lessAimRanking(parts,group,band,evidenceBand){
 }
 function compareLessAim(a,b){
  if(!a||!b)return 0;
- return Number(a.shortfall)-Number(b.shortfall)||b.order-a.order;
+ return b.order-a.order;
 }
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
@@ -234,6 +234,23 @@ function notice(message,error = false,detailsOnly = false) {
   if(help)help.hidden = !(error && /None of the selected profile sources|private profile|profile not found/i.test(message));
   if(status){status.textContent = message;status.classList.toggle("error",error);}
 }
+function renderAimHeroList() {
+  const list=byId('aimHeroTiers');
+  if(!list.parentElement.open)return;
+  const rows=[];
+  for(const [role,label] of [['support','Support'],['damage','DPS'],['tank','Tank']]){
+    const heroes=catalog.filter(hero=>hero.role===role).map(hero=>({name:hero.name,aim:kitAssessment(hero.key).aim}))
+      .sort((a,b)=>b.aim-a.aim||a.name.localeCompare(b.name));
+    const row=node('div');
+    row.append(node('strong',label));
+    for(const [label,min,max] of [['Most forgiving',5,6],['Forgiving',3,4],['Some leeway',2,2]]){
+      const names=heroes.filter(hero=>hero.aim>=min&&hero.aim<=max).map(hero=>hero.name);
+      if(names.length)row.append(node('p',label+' · '+names.join(', ')));
+    }
+    rows.push(row);
+  }
+  list.replaceChildren(...rows);
+}
 function syncControls() {
   byId("preset0").setAttribute("aria-pressed",String(account.player.toLowerCase()==="necoy-2548"));byId("preset0").disabled=busy;
   byId("preset1").setAttribute("aria-pressed",String(account.player.toLowerCase()==="johnnei-2958"));byId("preset1").disabled=busy;
@@ -244,6 +261,8 @@ function syncControls() {
   byId("personalToggle").setAttribute("aria-checked",String(personal));
   byId("personalToggle").textContent = "Less Aim";
   byId("personalToggle").title = personal?"Less Aim prioritizes forgiving kits where your results support the pick.":"Favor heroes with forgiving aim requirements.";
+  byId('aimHeroTiers').parentElement.ontoggle=renderAimHeroList;
+  renderAimHeroList();
   for (const button of document.querySelectorAll("[data-role]")) button.setAttribute("aria-pressed",String(button.dataset.role === selectedRole));
   byId("modeExplanation").textContent = personal ? "Your results + role win-rate data · preference for heroes that rely less on precision." : "The loaded player's results + role win-rate data.";
 }
@@ -270,7 +289,10 @@ function rankControls(role) {
   select.onchange = () => {goalRanks[role] = select.value;persist();render();loadAllMeta();queueReferences();};
   target.append(select);
   const settings=node("details","","goal-settings");
-  const menu=node('div','','rank-menu');menu.append(target,node('small',(()=>{const b=benchmarkRank(profile,account.platform,role);return 'Comparison: '+(b.division==='champion'?'Champion':ranks[b.division])+(b.tier?' '+b.tier:'')+' · '+b.label+'. Reference averages cover the division, not a precise tier. Actual role rank is unchanged.';})()),node('small',metaDisclosure(role)));
+  const b=benchmarkRank(profile,account.platform,role);
+  const division=b.division==='champion'?'Champion':ranks[b.division];
+  const comparison=b.source==='role'?'Compared with '+division+' players on the same hero.':'Platinum baseline until this role has a Competitive rank.';
+  const menu=node('div','','rank-menu');menu.append(target,node('small',comparison),node('small',metaDisclosure(role)));
   settings.append(node("summary","Rank & source"),menu);block.context=menu;
   block.append(current,settings);
   return block;
@@ -397,7 +419,6 @@ function renderAdvice() {
 
     if (profileError && profile) context.append(node("small","Rank from saved profile data."));
     const roleEntry = metaEntry(role);
-    if (!profile?.competitive?.[account.platform]?.[role] && rankOverrides[role] === "auto") context.append(node("small","The comparison target uses your highest available competitive rank, or Platinum 5 when none is available. This does not assign you a role rank."));
     if (!metaEntry(role)) context.append(node("small","No recent rank win-rate data (maximum age: 72 hours); refresh to calculate recommendations."));
     else if(Date.now()-metaEntry(role).at>86400000) context.append(node("small","Saved rank win-rate data is over 24 hours old; refreshing is recommended."));
     if (!usableMeta(metaCache[metaKey("competitive",goalFor(role))])) context.append(node("small","Target-rank win-rate data is missing; using your current rank as the baseline."));

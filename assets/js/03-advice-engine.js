@@ -14,11 +14,12 @@ function kitAssessment(key){
   if(!kit)return {aim:0,traits:[],note:"Kit data unavailable.",reviewed:false};
   if(review && kitSignature(kit)===reviewedKitSignatures[key])
     return {aim:review[0],traits:review[1].split(','),note:review[2],reviewed:true};
-  // New/reworked heroes are not assigned obsolete curated bonuses. Conservative primary-weapon inference only.
+  // A single ability can suggest shared traits. It cannot establish that the
+  // rest of a changed or unreviewed kit is forgiving.
   const text=kit.abilities[0]?.description||'',traits=[];let aim=0;
-  if(/melee|greatsword|frontal.cone/i.test(text)){traits.push('melee','brawl');aim=3;}
+  if(/melee|greatsword|frontal.cone/i.test(text))traits.push('melee','brawl');
   if(/projectile|launcher/i.test(text))traits.push('projectile');
-  if(/explosive|damage in an area|wide projectile/i.test(text)){traits.push('area');aim=Math.max(aim,2);}
+  if(/explosive|damage in an area|wide projectile/i.test(text))traits.push('area');
   if(/rifle|sniper|accurate/i.test(text)){traits.push('aimed-shot','poke');aim=-2;}
   if(/heals? allies|heal an ally/i.test(text))traits.push('ally-heal');
   return {aim,traits:[...new Set(traits)],note:"New or changed kit: cautious automatic assessment based on the primary weapon; not yet manually reviewed.",reviewed:false};

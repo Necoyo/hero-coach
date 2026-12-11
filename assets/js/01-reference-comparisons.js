@@ -48,9 +48,7 @@ function mergeRankSummary(previous,incoming,platform){
 function benchmarkRank(summary,platform,role){
  const {roles}=competitiveRankSet(summary,platform),known=roles[role];
  if(known)return {division:known.division,tier:known.tier??null,source:'role',label:'Known role rank'};
- const available=Object.entries(roles).filter(([key])=>['tank','damage','support','open'].includes(key)).sort((a,b)=>rankOrder.indexOf(b[1].division)-rankOrder.indexOf(a[1].division)||(a[1].tier??5)-(b[1].tier??5));
- if(available.length){const [from,r]=available[0];return {division:r.division,tier:r.tier??null,source:'highest',label:'Estimated target from highest available '+from.replaceAll('_',' ')+' rank'};}
- return {division:'platinum',tier:5,source:'default',label:'Default comparison target; role rank unknown'};
+ return {division:'platinum',tier:5,source:'default',label:'Default baseline for an unranked role'};
 }
 function referenceKey(hero){return [account.player.toLowerCase(),account.platform,hero].join('|');}
 function abilityReferenceMinimum(group){return Math.max(10,Math.ceil((group?.n||0)/2));}
@@ -183,7 +181,7 @@ function performanceAssessment(hero){
  const weaknesses=rows.filter(r=>r.effect<-.12).sort((a,b)=>a.effect*a.weight-b.effect*b.weight);
  const wellRounded=state==='above'&&['same-rank','target-rank'].includes(scope)
   &&wellRoundedPerformance(weights,rows,areas,weaknesses);
- const scopeLabel=scope==='same-rank'?'Same role rank':scope==='target-rank'?((r.benchmark.division==='champion'?'Champion':ranks[r.benchmark.division])+' comparison target · '+r.benchmark.label):'Mixed ranks; not a rank benchmark';
+ const scopeLabel=scope==='same-rank'?'Same role rank':scope==='target-rank'?(ranks[group.division]+' baseline · role rank unknown'):'Mixed ranks; not a rank benchmark';
  const minReferences=Math.min(...rows.map(r=>r.n)),sampleLabel=minReferences>=30?'strong reference sample':minReferences>=10?'directional reference sample':'small reference sample · treat as tentative';
  const sampleSummary=group.source==='counterwatch'
   ?'Counterwatch · '+fmt(group.matches)+' tracked 5v5 Ranked matches'
@@ -236,7 +234,7 @@ function adviceEvidence(hero){
  if(a.scope==='mixed-rank')return make('limited','Same-rank coverage is still thin. '+references+' compatible references per metric are available across ranks.','Mixed-rank figures are context. They do not decide your role ranking.');
  const sampleLabel=a.group?.source==='counterwatch'?fmt(a.group.matches)+' Counterwatch ranked matches':references+'+ compatible reference players per metric';
  if(references<10||a.confidence<.25)return make('limited',sampleLabel+'. Your playtime and metric coverage set the strength of the comparison.','The peer stats are visible. Provisional rankings rely on your career evidence while this comparison builds.');
- return make('supported','Core metrics available · '+sampleLabel+'.',a.scope==='same-rank'?'Compared with the same hero at your role rank.':a.scope==='target-rank'?'Compared against an estimated rank target. Your actual role rank is still unknown.':'Mixed-rank comparison with reduced weight.');
+ return make('supported','Core metrics available · '+sampleLabel+'.',a.scope==='same-rank'?'Compared with the same hero at your role rank.':a.scope==='target-rank'?'Compared against the Platinum baseline for an unranked role.':'Mixed-rank comparison with reduced weight.');
 }
 function evidencePanel(hero){
  const e=adviceEvidence(hero),panel=node('div','','evidence-panel evidence-'+e.level);
@@ -449,7 +447,7 @@ function renderReferences(hero){
  source.href='https://www.counterwatch.gg/stats/overwatch/tier-list?type=Ranked&view=stats';
  source.target='_blank';source.rel='noopener noreferrer';
  const sourceLine=node('p','Primary PC reference: ');sourceLine.append(source,document.createTextNode('. Each row identifies a 5v5 Ranked match average or a public-profile career median. Match counts can include repeat players. Console and unavailable comparisons use the public-profile pool.'));
- details.append(sourceLine,node('p','Your profile combines Quick Play and Competitive. A ranked benchmark provides a target for that combined experience. Unknown role ranks use the highest available competitive rank, then Platinum 5 as a default. Mixed-rank career comparisons provide context.'),node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Larger gaps in role-critical stats count more.'));
+ details.append(sourceLine,node('p','Your profile combines Quick Play and Competitive. Each role uses its own Competitive rank for comparison. An unranked role uses a Platinum baseline until its own rank is available. Mixed-rank career comparisons provide context.'),node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Larger gaps in role-critical stats count more.'));
  const r=referenceResult(hero.key);if(r?.poolPlayers)details.append(node('p','Shared pool: '+r.poolPlayers+' unique public profiles. Your comparison uses only compatible same-hero measurements; the total pool is not your sample size.'+(r.cohortCap?' A maximum of '+r.cohortCap+' players per hero/rank/season is retained.':'')));if(r)details.append(node('p',(r.shared?'Shared GitHub reference cache. ':'Direct browser reference collection. ')+'Reference check: '+date(r.poolAt||r.at)+'. Known current role rank does not establish historical rank or Quick Play MMR. Reference players are a collected sample, not the whole player population.'));
  if(r?.anonymous)details.append(node('p','Published benchmarks contain group statistics. Your comparison excludes your entire name group so your own results cannot enter the median.'));
  for(const p of a.group?.players||[]){const link=node('a',(p.name||p.tag.replace(/-(\d+)$/,'#$1'))+' · '+fmt(p.hours)+' h');link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';const line=node('p');line.append(link);details.append(line);}panel.append(details);return panel;

@@ -146,7 +146,7 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
  const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table peer-comparison');
  const early=earlySample(combinedHero(hero.key));
  const division=a.group?.division,rankLabel=division==='champion'?'Champion':ranks[division];
- const cohort=a.scope==='mixed-rank'?'Mixed ranks':rankLabel?rankLabel+(a.scope==='target-rank'?' comparison target':' peers'):null;
+ const cohort=a.scope==='mixed-rank'?'Mixed ranks':rankLabel?rankLabel+(a.scope==='target-rank'?' baseline':' peers'):null;
  const caption=node('caption',['Per 10 minutes',hero.name,cohort].filter(Boolean).join(' · '));table.append(caption);
  if(early)caption.append(node('span','Early sample · Observed gaps are tentative','comparison-observation'));
  const community=a.group?.source==='counterwatch';
@@ -280,7 +280,7 @@ function pickExplanation(item){
  box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
  if(close)box.append(node('p',close.name+' is also a reasonable main. Both have a similar balance against peers, within '+fmt(close.gap)+' index points at third place.','comparison-scope'));
- const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · estimated comparison rank':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
+ const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · Platinum baseline for an unranked role':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
  box.append(node('p',cohort,'comparison-scope'));
  box.append(nextRankGuidance(item.hero));
  box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));

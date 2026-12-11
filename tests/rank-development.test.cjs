@@ -13,12 +13,22 @@ function dashboard() {
   return code=>vm.runInContext(code,context);
 }
 
-test('unknown role uses Masters for practice and keeps a separate comparison rank', () => {
+test('unknown roles use Platinum comparisons and Masters practice regardless of Open Queue and other role ranks', () => {
   const run=dashboard();
-  run("profile={competitive:{pc:{damage:{division:'gold'}}}}");
+  run("profile={competitive:{pc:{damage:{division:'gold',tier:2},open:{division:'diamond',tier:3}},console:{tank:{division:'silver',tier:1}}}}");
   assert.equal(run("developmentDivision('damage')"), 'platinum');
   assert.equal(run("developmentDivision('support')"), 'master');
-  assert.equal(run("benchmarkRank(profile,'pc','support').division"), 'gold');
+  for(const role of ['support','tank']){
+    assert.equal(run(`benchmarkRank(profile,'pc','${role}').division`), 'platinum');
+    assert.equal(run(`benchmarkRank(profile,'pc','${role}').source`), 'default');
+    assert.equal(run(`roleRank('${role}')`), 'platinum');
+    assert.equal(run(`roleRankLabel('${role}')`), 'Rank unknown');
+  }
+  assert.equal(run("benchmarkRank(profile,'pc','damage').division"), 'gold');
+  assert.equal(run("benchmarkRank(profile,'console','tank').division"), 'silver');
+  run("profile.competitive.pc.tank={division:'emerald',tier:4}");
+  assert.equal(run("benchmarkRank(profile,'pc','tank').division"), 'emerald');
+  assert.equal(run("developmentDivision('tank')"), 'diamond');
   run("profile.competitive.pc.damage.division='grandmaster'");
   assert.equal(run("developmentDivision('damage')"), 'champion');
   assert.equal(run("goalFor('damage')"), 'grandmaster');
@@ -245,18 +255,40 @@ test('Less Aim changes main order across roles without overriding strong results
   }
 });
 
-test('six verified forgiving kits retain their rating across copy edits and defer to a reworked weapon', () => {
+test('the verified roster distinguishes forgiving core mechanics from occasional forgiving abilities', () => {
   const run=dashboard();
-  for(const key of ['reinhardt','winston','mei','moira','brigitte','vendetta']){
-    const kit=run(`kitAssessment('${key}')`);
-    assert.ok(kit.aim>=4,key);
-    assert.equal(kit.reviewed,true,key);
-  }
+  const keys=run("Object.keys(reviewedKits)");
+  assert.equal(keys.length,new Set(keys).size);
+  for(const key of keys)assert.equal(run(`kitAssessment('${key}').reviewed`),true,key);
+  for(const key of ['reinhardt','winston','moira','brigitte','vendetta','mercy'])assert.ok(run(`kitAssessment('${key}').aim`)>=5,key);
+  for(const key of ['lucio','sigma','hazard','dmon','symmetra','torbjorn','venture','mei'])assert.ok(run(`kitAssessment('${key}').aim`)>=3,key);
+  assert.ok(run("kitAssessment('moira').aim > kitAssessment('lucio').aim"));
+  for(const key of ['ramattra','domina','orisa','roadhog','hudson','soldier-76'])assert.ok(run(`kitAssessment('${key}').aim`)<=0,key);
   run("heroKits.mei.abilities[0].description=heroKits.mei.abilities[0].description.replace(/-/g,' ').replace(/\\./g,'!')");
   assert.equal(run("kitAssessment('mei').reviewed"),true);
   run("heroKits.mei.abilities[0].description='Precision sniper rifle.'");
   assert.equal(run("kitAssessment('mei').reviewed"),false);
   assert.equal(run("kitAssessment('mei').aim"),-2);
+  run("heroKits.mei.abilities[0].description='Sweeping melee weapon.'");
+  assert.equal(run("kitAssessment('mei').aim"),0);
+});
+
+test('Less Aim does not reorder zero-credit heroes based on the boost safeguard', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    personal=true;
+    const gap={key:'damage',weight:.24,n:50,effect:-.85,difference:-3000,baseline:8000};
+    const assessment={scope:'target-rank',effect:-.1,confidence:.2,rows:[gap]};
+    const sigma=lessAimRanking({assessment,aim:3},2,0,2);
+    const mixed=lessAimRanking({assessment:{...assessment,rows:[]},aim:0},2,0,2);
+    const ramattra=lessAimRanking({assessment:{...assessment,rows:[]},aim:kitAssessment('ramattra').aim},2,0,2);
+    return {sigma,ramattra,tie:compareLessAim(sigma,mixed),sigmaFirst:compareLessAim(sigma,ramattra)<0};
+  })()`);
+  assert.equal(result.sigma.shortfall,true);
+  assert.equal(result.sigma.credit,0);
+  assert.ok(result.ramattra.credit<=0);
+  assert.equal(result.tie,0);
+  assert.equal(result.sigmaFirst,true);
 });
 
 test('role priorities and the balance of green, neutral and red areas decide supported picks', () => {
