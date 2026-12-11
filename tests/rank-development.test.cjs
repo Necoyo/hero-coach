@@ -155,6 +155,50 @@ test('correlated counters share an area and low contribution prevents survival c
   assert.deepEqual([...areas],['Finishing','Hero utility']);
 });
 
+test('support overlap earns one breadth bonus and light metrics have a smaller bonus', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const row=(key,weight)=>({key,weight,n:30,effect:.6,difference:3,baseline:9});
+    const support=performanceAreas([
+      row('healing',.25),row('damage',.15),row('finals',.065),row('elims',.065),
+      row('assists',.1),row('utility:a',.075),row('utility:b',.075)
+    ],true,'support');
+    const tankUtility=performanceAreas([row('utility:a',.08)],true,'tank')[0];
+    return {support,tankUtility};
+  })()`);
+  assert.deepEqual(Array.from(result.support,area=>area.name),['Healing','Offensive pressure','Team utility']);
+  assert.ok(Math.abs(result.support[1].balance-1.15)<1e-10);
+  assert.ok(Math.abs(result.support[2].balance-result.support[0].balance)<1e-10);
+  assert.equal(result.tankUtility.balance,.4);
+});
+
+test('close Tank picks use comparable survival and damage before the general index', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const row=(key,effect,points,n=30)=>({key,effect,points,n,baseline:8,difference:effect*8});
+    const assessment=(damage,deaths,mitigation,scope='same-rank')=>({
+      scope,areaBalance:.3,confidence:.6,rows:[damage,deaths,mitigation].filter(Boolean)
+    });
+    const stats={games_played:50,games_won:25,time_played:30000};
+    const entries={
+      steady:{total:50,assessment:assessment(row('damage',.1,.2),row('deaths',.1,.2))},
+      protected:{total:49,assessment:assessment(row('damage',.1,.2),row('deaths',.1,.2),row('mitigation',.5,.7))},
+      exposed:{total:60,assessment:assessment(row('damage',.5,1.3),row('deaths',-.7,-1))},
+      stalled:{total:59,assessment:assessment(row('damage',-.7,-1),row('deaths',.5,0))},
+      thin:{total:65,assessment:assessment(row('damage',1,1.5,3),row('deaths',1,1.5,3))},
+      broad:{total:64,assessment:assessment(row('damage',1,1.5),row('deaths',1,1.5),null,'mixed-rank')}
+    };
+    candidates=()=>Object.keys(entries).map(key=>({hero:{key,name:key,role:'tank'},stats,fit:{eligible:true}}));
+    adviceEvidence=()=>({level:'supported'});
+    scoreParts=item=>entries[item.hero.key];
+    const order=roleRanking('tank').map(item=>item.hero.key);
+    const top=recommendations('tank');
+    return {order,close:top[2].closeAlternative};
+  })()`);
+  assert.deepEqual([...result.order],['protected','steady','stalled','exposed','thin','broad']);
+  assert.equal(result.close,undefined);
+});
+
 test('role priorities and the balance of green, neutral and red areas decide supported picks', () => {
   const run=dashboard();
   for(const [role,heavier,lighter] of [

@@ -84,25 +84,28 @@ function peerMetricDirection(row,canPraiseSurvival){
  if(row.key==='deaths'&&row.effect>0&&!canPraiseSurvival)return 0;
  return Math.sign(row.effect);
 }
-function performanceAreas(rows,canPraiseSurvival){
+function performanceAreas(rows,canPraiseSurvival,role){
  const groups=new Map();
  for(const row of rows){
-  const area=row.key.startsWith('utility:')?'Hero utility'
-   :['finals','elims'].includes(row.key)?'Finishing':row.key==='deaths'?'Survival':metricName(row.key);
+  const utility=row.key.startsWith('utility:'),finishing=['finals','elims'].includes(row.key);
+  const area=role==='support'&&(utility||row.key==='assists')?'Team utility'
+   :role==='support'&&(finishing||row.key==='damage')?'Offensive pressure'
+   :utility?'Hero utility':finishing?'Finishing':row.key==='deaths'?'Survival':metricName(row.key);
   const group=groups.get(area)||{weight:0,votes:0};
   group.weight+=row.weight;
   const direction=peerMetricDirection(row,canPraiseSurvival);
   // Serious shortfalls cost more, especially in high-weight role areas.
-  const core=area!=='Hero utility'&&row.key!=='assists';
+  const core=!utility&&row.key!=='assists';
   const penalty=direction<0&&core?1+.8*Math.max(0,-row.effect-.5):1;
   group.votes+=direction*penalty*row.weight;
   groups.set(area,group);
  }
- // Each area earns part of its credit for breadth and part for role importance.
- // Related counters share that credit. Neutral or thin rows give no votes.
- return [...groups].map(([name,{votes,weight}])=>({
-  name, balance:(.45+2.5*weight)*(votes/weight)
- }));
+ // Overlapping stats earn one breadth bonus per area. Cap that bonus at
+ // the area's weighted credit so a small stat can't nearly match a core stat.
+ return [...groups].map(([name,{votes,weight}])=>{
+  const credit=2.5*weight;
+  return {name,balance:(credit+Math.min(.45,credit))*(votes/weight)};
+ });
 }
 function wellRoundedPerformance(weights,rows,areas,weaknesses){
  // Check the whole role before rewarding an absence of weaknesses. Final
@@ -157,7 +160,7 @@ function performanceAssessment(hero){
  const scopeFactor=group.scope==='same-rank'?1:group.scope==='target-rank'?.8:.65;
  const confidence=sample*groupConfidence*Math.min(1,coverage/.85)*scopeFactor;
  const contribution=contributionContext(hero,rows);
- const comparedAreas=performanceAreas(rows,contribution.canPraiseSurvival);
+ const comparedAreas=performanceAreas(rows,contribution.canPraiseSurvival,hero.role);
  const areas=comparedAreas.filter(area=>area.balance>0).map(area=>area.name);
  const shortfalls=comparedAreas.filter(area=>area.balance<0).map(area=>area.name);
  const areaBalance=comparedAreas.reduce((sum,area)=>sum+area.balance,0);

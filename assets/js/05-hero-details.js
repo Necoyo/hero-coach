@@ -292,12 +292,13 @@ function pickExplanation(item){
  if(level==='supported'){
   box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
   const roleStats={support:'healing and survival',damage:'damage, finishing and survival',tank:'survival, damage and mitigation'};
-  box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
+  box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role.'));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
   if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
  }else if(early)box.append(node('p','Peer ranking is pending while your personal sample builds. The table shows what happened during the time played so far.'));
  else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
  else box.append(node('p','A usable same-hero comparison is still pending. Any visible winning record comes from your own matches.'));
+ if(item.hero.role==='tank'&&w.assessment.rows.length)box.append(node('small','Close Tank picks favor fewer clear gaps in survival and damage, followed by the measured strength of those stats and mitigation where available.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));

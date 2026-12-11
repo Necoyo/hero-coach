@@ -63,6 +63,23 @@ function learningScore(item){
   const parts=scoreParts(item);if(!parts)return -Infinity;
   return parts.base+parts.results+parts.comfort+parts.hours.novelty*model.learningPoints;
 }
+function tankTiebreak(assessment){
+ if(!['same-rank','target-rank'].includes(assessment.scope))return null;
+ const core=assessment.rows.filter(row=>row.n>=10&&Number.isFinite(row.points));
+ const damage=core.find(row=>row.key==='damage'),deaths=core.find(row=>row.key==='deaths');
+ if(!damage||!deaths)return null;
+ const mitigation=core.find(row=>row.key==='mitigation');
+ const clearGap=row=>row.effect<=-.5&&meaningfulMetric(row);
+ const survivalGap=Number(clearGap(deaths));
+ // Use confidence-adjusted points. The death bonus already depends on
+ // contribution, and mitigation only counts when both sides measured it.
+ const impact=damage.points+deaths.points+(mitigation?.points??0);
+ return {gaps:Number(clearGap(damage))+survivalGap,survivalGap,impactBand:Math.round(2*impact)};
+}
+function compareTankTiebreak(a,b){
+ if(!a||!b)return Number(Boolean(b))-Number(Boolean(a));
+ return a.gaps-b.gaps||a.survivalGap-b.survivalGap||b.impactBand-a.impactBand;
+}
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
   const {level,early}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
@@ -75,18 +92,19 @@ function roleRanking(role){
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
-  return {...item,level,early,group,experience,evidenceBand,band,parts};
+  const tankCore=role==='tank'&&group>=2?tankTiebreak(parts.assessment):null;
+  return {...item,level,early,group,experience,evidenceBand,band,parts,tankCore};
  });
  return pool.sort((a,b)=>
   b.group-a.group
-  ||(a.group>0&&(b.evidenceBand-a.evidenceBand||b.band-a.band||b.parts.total-a.parts.total))
+  ||(a.group>0&&(b.evidenceBand-a.evidenceBand||b.band-a.band||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
 }
 function recommendations(role){
  const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
  const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
- if(runnerUp?.level==='supported'&&runnerUp.band===third.band){
+ if(runnerUp?.level==='supported'&&runnerUp.band===third.band&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
   const gap=third.parts.total-runnerUp.parts.total;
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
