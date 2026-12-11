@@ -307,7 +307,7 @@ function fullRoleRanking(role,label){
   disclosure.append(list);
  }else disclosure.append(node('p','No heroes have enough data for a peer comparison.'));
  const early=pool.filter(item=>item.early).map(item=>item.hero.name);
- if(early.length)disclosure.append(node('p','Early stats available in Hero stats · '+early.join(', ')));
+ if(early.length)disclosure.append(node('p','Early stats · Peer ranking pending · '+early.join(', ')));
  const unassessed=pool.filter(item=>item.level==='unassessed').map(item=>item.hero.name);
  if(unassessed.length)disclosure.append(node('small','Unranked · '+unassessed.join(', ')));
  return disclosure;

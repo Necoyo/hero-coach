@@ -107,8 +107,11 @@
 .peer-comparison.impact-table .metric-gap strong {font-size:15px;font-weight:750;color:#f1f5fa;}
 .peer-comparison.impact-table .metric-favourable {background:#143c33;}
 .peer-comparison.impact-table .metric-lower {background:#493034;}
+.peer-comparison.impact-table .metric-tentative {background:#3b3226;}
 .peer-comparison.impact-table .metric-favourable strong,.metric-favourable .metric-verdict {color:#9ffbd2;}
 .peer-comparison.impact-table .metric-lower strong,.metric-lower .metric-verdict {color:#ffc4b3;}
+.peer-comparison.impact-table .metric-tentative strong,.metric-tentative .metric-verdict,.peer-comparison .comparison-observation {color:#ffe0a6;}
+.peer-comparison .comparison-observation {display:block;margin-top:4px;}
 .metric-verdict {display:block;margin-top:3px;font:700 11px/1.2 Inter,Arial,sans-serif;}
 .metric-neutral .metric-verdict {color:#c3d1de;}
 @media(max-width:500px){

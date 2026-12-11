@@ -132,8 +132,8 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
 const rareRateFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 function comparisonVerdict(m,canPraiseSurvival){
  if(m.difference===null)return null;
- if(!m.scored||!Number.isFinite(m.effect))return {label:'Context only',tone:'neutral'};
- if(m.n<10)return {label:'Small sample',tone:'neutral'};
+ if(!m.scored||!Number.isFinite(m.effect))return {label:'Context only',tone:'tentative'};
+ if(m.n<10)return {label:'Small peer sample',tone:'tentative'};
  if(m.key==='deaths'&&m.difference<0&&!canPraiseSurvival)return {label:'Fewer deaths',tone:'neutral'};
  const direction=peerMetricDirection(m,canPraiseSurvival);
  if(!direction)return {label:Math.abs(m.percent??0)<5?'Near median':'No clear edge',tone:'neutral'};
@@ -141,12 +141,14 @@ function comparisonVerdict(m,canPraiseSurvival){
 }
 function comparisonTable(hero,a=performanceAssessment(hero)){
  const wrap=node('div','','comparison-table-wrap'),table=node('table','','reference-table impact-table peer-comparison');
+ const early=earlySample(combinedHero(hero.key));
  const division=a.group?.division,rankLabel=division==='champion'?'Champion':ranks[division];
  const cohort=a.scope==='mixed-rank'?'Mixed ranks':rankLabel?rankLabel+(a.scope==='target-rank'?' comparison target':' peers'):null;
  const caption=node('caption',['Per 10 minutes',hero.name,cohort].filter(Boolean).join(' · '));table.append(caption);
+ if(early)caption.append(node('span','Early sample · Observed gaps are tentative','comparison-observation'));
  const head=node('thead'),headers=node('tr');for(const label of ['Metric','You','Peer median','Difference']){const th=node('th',label);th.setAttribute('scope','col');headers.append(th);}head.append(headers);table.append(head);
  const body=node('tbody');
- const early=earlySample(combinedHero(hero.key)),canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
+ const canPraiseSurvival=contributionContext(hero,a.rows).canPraiseSurvival;
  for(const m of comparisonRows(hero,a)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
   const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:');
@@ -161,7 +163,10 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
    const roundedEqual=format(m.value)===format(m.baseline);
    gap.append(node('strong',roundedEqual&&m.difference!==0?'≈ 0':(m.difference>0?'+':'')+format(m.difference)));
    if(!thinAbility&&m.percent!==null&&Math.abs(m.percent)>=.5)gap.append(node('small',fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
-   const verdict=early?{label:'Early personal sample',tone:'neutral'}:comparisonVerdict(m,canPraiseSurvival);
+   const relation=roundedEqual?'Near peer median':m.key==='deaths'
+    ?(m.difference>0?'More deaths':'Fewer deaths')
+    :(m.difference>0?'Above peer median':'Below peer median');
+   const verdict=early?{label:relation,tone:'tentative'}:comparisonVerdict(m,canPraiseSurvival);
    gap.className+=' metric-'+verdict.tone;
    gap.append(node('span',verdict.label,'metric-verdict'));
   }
@@ -260,7 +265,7 @@ function coachingSignals(hero){
 }
 function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
- const {level}=adviceEvidence(item.hero);
+ const {level,early}=adviceEvidence(item.hero);
  box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
  if(close)box.append(node('p',close.name+' is also a reasonable main. Both have a similar balance against peers, within '+fmt(close.gap)+' index points at third place.','comparison-scope'));
@@ -279,7 +284,8 @@ function pickExplanation(item){
   box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role. The index settles close comparisons.'));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
   if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
- }else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
+ }else if(early)box.append(node('p','Peer ranking is pending while your personal sample builds. The table shows what happened during the time played so far.'));
+ else if(level==='limited')box.append(node('p','This pick is provisional. Heroes backed by more playtime and better peer coverage tend to place higher among provisional picks. Tentative peer differences guide practice. The index uses your match record, current meta and Less Aim setting.'));
  else box.append(node('p','A usable same-hero comparison is still pending. Any visible winning record comes from your own matches.'));
  if(w.trend.ready)box.append(node('p','Recent direction: '+w.trend.reason));
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));

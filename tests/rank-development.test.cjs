@@ -83,7 +83,10 @@ test('one Quick Play game shows real hero rates and specific guidance without se
   assert.equal(result.first.rank.group,0);
   assert.equal(result.first.rank.parts.peerAdjustment,0);
   assert.equal(result.first.focus,'Build a steadier sample');
-  assert.match(result.first.table,/Early personal sample/);
+  assert.match(result.first.table,/Early sample · Observed gaps are tentative/);
+  assert.match(result.first.table,/metric-tentative/);
+  assert.match(result.first.table,/Below peer median/);
+  assert.match(result.first.table,/Fewer deaths/);
   assert.doesNotMatch(result.first.table,/metric-lower|metric-favourable/);
   assert.match(result.second.evidence.action,/3 more games and 14 more minutes/);
   assert.equal(result.second.rows.find(row=>row.key==='damage').value,5781.25);
@@ -387,7 +390,8 @@ test('stat-table verdicts follow metric direction and sample quality',()=>{
   assert.equal(run("comparisonVerdict({...good,key:'deaths',difference:-2,baseline:6},true).label"),'Advantage');
   assert.equal(run("comparisonVerdict({...good,key:'deaths',difference:-2,baseline:6},false).tone"),'neutral');
   assert.equal(run("comparisonVerdict({...good,key:'deaths',effect:-.6,difference:2,baseline:6},true).label"),'Behind peers');
-  assert.equal(run("comparisonVerdict({...good,n:4},true).label"),'Small sample');
+  assert.equal(run("comparisonVerdict({...good,n:4},true).label"),'Small peer sample');
+  assert.equal(run("comparisonVerdict({...good,n:4},true).tone"),'tentative');
   assert.equal(run("comparisonVerdict({...good,scored:false},true).label"),'Context only');
   assert.equal(run("comparisonVerdict({...good,difference:null},true)"),null);
 });
