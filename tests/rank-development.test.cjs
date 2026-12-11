@@ -395,3 +395,20 @@ test('stat-table verdicts follow metric direction and sample quality',()=>{
   assert.equal(run("comparisonVerdict({...good,scored:false},true).label"),'Context only');
   assert.equal(run("comparisonVerdict({...good,difference:null},true)"),null);
 });
+
+test('Tank mitigation distinguishes an unreported value from a measured zero', () => {
+  const run = dashboard();
+  const cells = run(`(() => {
+    const hero = {key:'sigma', name:'Sigma', role:'tank'};
+    const assessment = {rows:[], group:{metrics:{}}};
+    node = (tag, text='') => ({tag, text, children:[], append(...items){this.children.push(...items)}, setAttribute(){}});
+    combinedHero = () => ({games_played:50, time_played:36000});
+    const row = () => comparisonTable(hero,assessment).children[0].children[2].children
+      .find(row => row.children[0].text === 'Mitigation').children;
+    personalRates = () => ({});
+    const missing = row();
+    personalRates = () => ({mitigation:0});
+    return [missing[1].text, missing[3].children[0].text, row()[1].text];
+  })()`);
+  assert.deepEqual([...cells], ['Not reported','Not scored','0']);
+});

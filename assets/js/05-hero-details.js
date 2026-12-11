@@ -49,7 +49,7 @@ function renderRoster() {
     const line=[modes[mode],match,Number.isFinite(stats.time_played)?heroPlaytime(stats.time_played):null,played(stats)?fmt(stats.games_won)+' '+(stats.games_won===1?'win':'wins'):null];
     panel.append(node('small',line.filter(Boolean).join(' · ')));
   }
-  if(hero.role==='tank'&&mitigationMetric(hero.key)===null)panel.append(node('small',"Mitigation: not supplied by the public source. Not zero, and not replaced with shield damage blocked."));
+  if(hero.role==='tank'&&mitigationMetric(hero.key)===null)panel.append(node('small',"The loaded public profile doesn’t report damage mitigation."));
   const list=node('div','','metric-grid');
   for(const m of report.metrics.filter(m=>m.core)){const cell=node('div');cell.append(node('strong',fmt(m.value)),node('small',m.label));list.append(cell);}panel.append(list);
   const utility=report.metrics.filter(m=>!m.core);
@@ -153,13 +153,15 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
   const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:');
   const thinAbility=ability&&m.n>0&&m.n<minimum;
-  const context=ability&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
+  const missingMitigation=m.key==='mitigation'&&m.value===null;
+  const context=missingMitigation&&m.n===0?'Damage mitigation is absent from the loaded public stats'
+    :(ability||m.key==='mitigation')&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
   label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?m.n+' reference players'+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
   const rare=ability&&[m.value,m.baseline].some(v=>v>0&&v<1);
   const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
   const format=rare||needsDetail?rareRateFormat.format:fmt;
-  const you=node('td',m.value===null?'Missing':format(m.value),m.value===null?'missing-value':'your-value'),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline),m.baseline===null?'missing-value':'peer-value'),gap=node('td','','metric-gap');
-  if(m.difference===null)gap.append(node('span','—'));else{
+  const you=node('td',m.value===null?(missingMitigation?'Not reported':'Missing'):format(m.value),m.value===null?'missing-value':'your-value'),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline),m.baseline===null?'missing-value':'peer-value'),gap=node('td','','metric-gap');
+  if(m.difference===null)gap.append(node('span',m.key==='mitigation'?'Not scored':'—'));else{
    const roundedEqual=format(m.value)===format(m.baseline);
    gap.append(node('strong',roundedEqual&&m.difference!==0?'≈ 0':(m.difference>0?'+':'')+format(m.difference)));
    if(!thinAbility&&m.percent!==null&&Math.abs(m.percent)>=.5)gap.append(node('small',fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
