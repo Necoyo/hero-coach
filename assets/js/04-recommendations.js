@@ -236,7 +236,7 @@ function notice(message,error = false,detailsOnly = false) {
 }
 function renderAimHeroList() {
   const list=byId('aimHeroTiers');
-  if(!list.parentElement.open)return;
+  if(!list?.parentElement?.open)return;
   const rows=[];
   for(const [role,label] of [['support','Support'],['damage','DPS'],['tank','Tank']]){
     const heroes=catalog.filter(hero=>hero.role===role).map(hero=>({name:hero.name,aim:kitAssessment(hero.key).aim}))
@@ -261,8 +261,11 @@ function syncControls() {
   byId("personalToggle").setAttribute("aria-checked",String(personal));
   byId("personalToggle").textContent = "Less Aim";
   byId("personalToggle").title = personal?"Less Aim prioritizes forgiving kits where your results support the pick.":"Favor heroes with forgiving aim requirements.";
-  byId('aimHeroTiers').parentElement.ontoggle=renderAimHeroList;
-  renderAimHeroList();
+  const aimHelp=byId('aimHeroTiers')?.parentElement;
+  if(aimHelp){
+    aimHelp.ontoggle=renderAimHeroList;
+    renderAimHeroList();
+  }
   for (const button of document.querySelectorAll("[data-role]")) button.setAttribute("aria-pressed",String(button.dataset.role === selectedRole));
   byId("modeExplanation").textContent = personal ? "Your results + role win-rate data · preference for heroes that rely less on precision." : "The loaded player's results + role win-rate data.";
 }
