@@ -102,9 +102,61 @@ function compareLessAim(a,b){
  if(!a||!b)return 0;
  return b.order-a.order;
 }
+function lessAimSampleEdge(candidate,established){
+ const own=candidate.parts.assessment,other=established.parts.assessment;
+ if(other.state!=='below'||candidate.parts.aim<Math.max(2,established.parts.aim))return null;
+ // Apply the same core shortfall check as the main-pick safeguard before
+ // moving a small sample forward. It can still appear in its usual place.
+ if(own.severeCore>=2&&own.effect<-.35)return null;
+ // Match the same role stats on both sides. Each gap is relative to that
+ // hero's own benchmark, so a tank with a higher raw damage ceiling has no edge.
+ const relativeGap=(row,assessment)=>{
+  const gap=Math.max(-1,Math.min(1,row.difference/row.baseline));
+  if(row.key!=='deaths')return gap;
+  return gap<0&&!assessment.survivalCredit?0:-gap;
+ };
+ const required=new Set([candidate.hero.role==='support'?'healing':'damage','deaths']);
+ let gain=0,weight=0,best=null;
+ for(const row of own.rows){
+  if(row.n<10||row.baseline<=0||row.key.startsWith('utility:'))continue;
+  const peer=other.rows.find(r=>r.key===row.key&&r.n>=10&&r.baseline>0);
+  if(!peer)continue;
+  const difference=relativeGap(row,own)-relativeGap(peer,other);
+  const sharedWeight=Math.min(row.weight,peer.weight);
+  required.delete(row.key);
+  gain+=difference*sharedWeight;
+  weight+=sharedWeight;
+  if((!best||difference*sharedWeight>best.gain)&&difference>=.05)best={key:row.key,difference,gain:difference*sharedWeight};
+ }
+ // The smaller sample has to earn its placement with a clear improvement
+ // as well as a positive overall margin. Identical results favor confidence.
+ const margin=.01+.03*Math.max(0,other.confidence-own.confidence);
+ return best&&!required.size&&gain>weight*margin?{hero:established.hero.name,key:best.key,difference:best.difference}:null;
+}
+function compareSmallerSamples(ranked){
+ const supported=ranked.filter(item=>item.group===3);
+ if(!supported.length)return ranked;
+ const promoted=new Map(),rest=[];
+ for(const item of ranked.slice(supported.length)){
+  if(!item.usableComparison||item.group!==2){rest.push(item);continue;}
+  // Keep the established order stable. A smaller sample has to clear every
+  // established pick it passes rather than skipping a better measured pick.
+  let position=supported.length,edge=null;
+  while(position>0){
+   const next=lessAimSampleEdge(item,supported[position-1]);
+   if(!next)break;
+   edge=next;
+   position--;
+  }
+  if(!edge){rest.push(item);continue;}
+  if(!promoted.has(position))promoted.set(position,[]);
+  promoted.get(position).push({...item,smallerSample:edge});
+ }
+ return supported.flatMap((item,index)=>[...(promoted.get(index)||[]),item]).concat(rest);
+}
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
-  const {level,early}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
+  const {level,early,usableComparison}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
   const balance=level==='supported'?(parts.assessment.areaBalance||0):0;
   const group=early||level==='unassessed'?0:!item.fit.eligible?1:level==='limited'?2:3;
   // Compare provisional heroes by evidence in coarse bands. A small peer
@@ -116,18 +168,19 @@ function roleRanking(role){
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
   const aimFit=lessAimRanking(parts,group,band,evidenceBand);
   const tankCore=role==='tank'&&group>=2?tankTiebreak(parts.assessment):null;
-  return {...item,level,early,group,experience,evidenceBand,band,parts,tankCore,aimFit};
+  return {...item,level,early,usableComparison,group,experience,evidenceBand,band,parts,tankCore,aimFit};
  });
- return pool.sort((a,b)=>
+ const ranked=pool.sort((a,b)=>
   b.group-a.group
   ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.band-a.band||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
+ return personal?compareSmallerSamples(ranked):ranked;
 }
 function recommendations(role){
  const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
  const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
- if(runnerUp?.level==='supported'&&runnerUp.band===third.band&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
+ if(third?.level==='supported'&&runnerUp?.level==='supported'&&runnerUp.band===third.band&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
   const gap=third.parts.total-runnerUp.parts.total;
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
@@ -449,7 +502,8 @@ function renderAdvice() {
       const label=index===0?topLabels[confidence.level]:'';
       row.append(infoPopover(hero.name+' · Full stats',pickExplanation(item),hero,{name:(index+1)+'. '+hero.name,label}));
       const own=coachingSignals(hero);
-      const badgeText=confidence.early?'Early sample':confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
+      const badgeText=item.smallerSample?'Smaller sample · '+fmt(confidence.games)+' games'
+        :confidence.early?'Early sample':confidence.level==='supported'?'Peer data available':confidence.level==='limited'?'Limited data':confidence.label==='Personal signal only'?'Career record only':'Awaiting data';
       const badge=node('span',item.closeAlternative?'Close with '+item.closeAlternative.name:badgeText,'advice-confidence');badge.title=confidence.reason+' '+confidence.action;
       const footer=node('div','','pick-footer');footer.append(badge);
       info.append(own,footer);

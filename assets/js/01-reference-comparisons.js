@@ -186,7 +186,7 @@ function performanceAssessment(hero){
  const sampleSummary=group.source==='counterwatch'
   ?'Counterwatch · '+fmt(group.matches)+' tracked 5v5 Ranked matches'
   :minReferences+' references per scored metric · '+sampleLabel;
- return {state,score,rankingScore,confidence,effect,rows,areas,shortfalls,areaBalance,coverage,scope,group,risk,wellRounded,survivalCredit:contribution.credit,
+ return {state,score,rankingScore,confidence,effect,rows,areas,shortfalls,areaBalance,coverage,scope,group,risk,severeCore,wellRounded,survivalCredit:contribution.credit,
  strengths:rows.filter(r=>r.effect>.12).sort((a,b)=>b.effect*b.weight-a.effect*a.weight),
  weaknesses,
   reason:scopeLabel+' · '+sampleSummary+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial&&!group.source?' · collection still in progress':'')};
@@ -233,7 +233,7 @@ function adviceEvidence(hero){
  if(modesWithHero.some(([,e])=>!Number.isFinite(e.at)))return make('limited','The age of your personal stats cannot be confirmed.','Refresh online to check the source. Imported or undated stats remain useful, but cannot confirm current form.');
  if(a.scope==='mixed-rank')return make('limited','Same-rank coverage is still thin. '+references+' compatible references per metric are available across ranks.','Mixed-rank figures are context. They do not decide your role ranking.');
  const sampleLabel=a.group?.source==='counterwatch'?fmt(a.group.matches)+' Counterwatch ranked matches':references+'+ compatible reference players per metric';
- if(references<10||a.confidence<.25)return make('limited',sampleLabel+'. Your playtime and metric coverage set the strength of the comparison.','The peer stats are visible. Provisional rankings rely on your career evidence while this comparison builds.');
+ if(references<10||a.confidence<.25)return {...make('limited',sampleLabel+'. Your playtime and metric coverage set the strength of the comparison.','The peer stats are visible while your sample builds.'),usableComparison:true};
  return make('supported','Core metrics available · '+sampleLabel+'.',a.scope==='same-rank'?'Compared with the same hero at your role rank.':a.scope==='target-rank'?'Compared against the Platinum baseline for an unranked role.':'Mixed-rank comparison with reduced weight.');
 }
 function evidencePanel(hero){

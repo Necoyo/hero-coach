@@ -255,6 +255,55 @@ test('Less Aim changes main order across roles without overriding strong results
   }
 });
 
+test('Less Aim lets a smaller usable sample earn a tentative placement across roles', () => {
+  for(const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]){
+    const run=dashboard();
+    const result=run(`(()=>{
+      const weights=performanceWeights({role:'${role}'});
+      const sample=(level,aim,confidence,primaryGap,deathGap,options={})=>{
+        const row=(key,baseline,gap,weight,n=50)=>({key,baseline,difference:baseline*gap,weight,n,effect:gap*(key==='deaths'?-2.5:2.5)});
+        const rows=[row('${primary}',options.baseline||9000,primaryGap,weights['${primary}'],options.peers),
+          row('deaths',6,deathGap,weights.deaths),row('finals',8,-.15,weights.finishing)];
+        return {level,aim,total:50,usableComparison:level==='limited',assessment:{scope:'same-rank',state:'below',confidence,
+          effect:-.4,areaBalance:-2,rows},...options};
+      };
+      const established=sample('supported',-1,.60,-.39,.12);
+      const promising=sample('limited',3,.23,-.27,.09,{baseline:7000});
+      const risky=sample('limited',6,.23,-.25,.04);
+      const pool={
+        strong:{...established,assessment:{...established.assessment,state:'above',areaBalance:2}},
+        established,promising,
+        equal:sample('limited',6,.22,-.39,.12),
+        insufficientPeers:sample('limited',6,.22,-.05,.05,{peers:3}),
+        unusable:sample('limited',6,.22,-.05,.05,{usableComparison:false}),
+        early:{...promising,early:true},
+        blocked:{...promising,blocked:true},
+        demanding:sample('limited',-3,.22,-.05,.05),
+        risky:{...risky,assessment:{...risky.assessment,severeCore:2}}
+      };
+      candidates=()=>Object.entries(pool).map(([key,{level,early,blocked}])=>({
+        hero:{key,name:key,role:'${role}'},stats:{games_played:early?1:level==='limited'?10:150,
+          games_won:1,time_played:early?600:level==='limited'?4800:72000},fit:{eligible:!blocked}
+      }));
+      adviceEvidence=hero=>pool[hero.key];
+      scoreParts=item=>pool[item.hero.key];
+      const order=()=>roleRanking('${role}');
+      const off=order().map(item=>item.hero.key);
+      personal=true;
+      const on=order();
+      const picked=recommendations('${role}').find(i=>i.hero.key==='promising');
+      personal=false;
+      return {off,on:on.map(item=>item.hero.key),reset:order().map(item=>item.hero.key),provisional:picked.provisional,
+        moved:on.filter(item=>item.smallerSample).map(item=>[item.hero.key,item.smallerSample.hero,item.smallerSample.key])};
+    })()`);
+    assert.deepEqual([...result.off.slice(0,2)],['strong','established']);
+    assert.deepEqual([...result.on.slice(0,3)],['strong','promising','established']);
+    assert.equal(result.provisional,true);
+    assert.deepEqual(Array.from(result.moved,row=>Array.from(row)),[['promising','established',primary]]);
+    assert.deepEqual([...result.reset],[...result.off]);
+  }
+});
+
 test('the verified roster distinguishes forgiving core mechanics from occasional forgiving abilities', () => {
   const run=dashboard();
   const keys=run("Object.keys(reviewedKits)");
