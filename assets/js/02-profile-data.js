@@ -139,6 +139,14 @@ function adaptEU(payload){
   if(!Object.keys(bundle.modes).length)throw new Error("Profile found, but no usable game stats.");
   return bundle;
 }
+function advancesProfileCounters(current, candidate){
+  const games=candidate.games_played-current.games_played;
+  const currentTime=current.time_played, candidateTime=candidate.time_played;
+  if(games<0||!Number.isFinite(currentTime)||!Number.isFinite(candidateTime))return false;
+  const seconds=candidateTime-currentTime;
+  // Providers can disagree by a few seconds on the same cumulative playtime.
+  return games>0?seconds>=-5:seconds>0;
+}
 async function loadPersonal(token, onStatsLoaded){
   providerDiagnostics=[];const missing=new Set(Object.keys(modes));let freshProfile=false,roleSummaryAttempted=false;
   for(const mode of missing)errors[mode]="Not refreshed yet.";
@@ -186,9 +194,10 @@ async function loadPersonal(token, onStatsLoaded){
     try{const alternate=await request(url);if(token!==generation)return;
       if(!valid(alternate))throw new Error("No usable alternative stats.");
       const old=data[mode].stats.general,newer=alternate.general;
-      const advanced=newer.games_played>=old.games_played && newer.time_played>=old.time_played && (newer.games_played>old.games_played || newer.time_played>old.time_played);
+      const advanced=advancesProfileCounters(old,newer);
       if(advanced){data[mode]={stats:alternate,source:'OverFast',at:Date.now(),url};delete career[mode];}
-      providerDiagnostics.push({name:'OverFast · '+modes[mode],url,ok:true,message:advanced?"More games/playtime than OWAPI.EU; this source was selected.":"Comparison succeeded; no demonstrably newer counters. Kept OWAPI.EU."});
+      const reason=newer.games_played>old.games_played?"More games reported. Used OverFast.":"More playtime reported. Used OverFast.";
+      providerDiagnostics.push({name:'OverFast · '+modes[mode],url,ok:true,message:advanced?reason:"No advance in comparable counters. Kept OWAPI.EU."});
     }catch(error){providerDiagnostics.push({name:"OverFast · comparison "+modes[mode],url,ok:false,message:errorText(error)});}
   }
 }

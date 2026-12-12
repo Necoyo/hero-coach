@@ -13,6 +13,21 @@ function dashboard() {
   return code=>vm.runInContext(code,context);
 }
 
+test('automatic profile selection tolerates small playtime differences when the game count advances', () => {
+  const run=dashboard();
+  run(`const advances=(games,seconds)=>advancesProfileCounters(
+    {games_played:100,time_played:60000},{games_played:games,time_played:seconds}
+  )`);
+  assert.equal(run('advances(101,59998)'),true);
+  assert.equal(run('advances(101,59995)'),true);
+  assert.equal(run('advances(101,59994)'),false);
+  assert.equal(run('advances(100,60001)'),true);
+  assert.equal(run('advances(100,60000)'),false);
+  assert.equal(run('advances(100,59998)'),false);
+  assert.equal(run('advances(99,60600)'),false);
+  assert.equal(run('advances(101,null)'),false);
+});
+
 test('unknown roles use Platinum comparisons and Masters practice regardless of Open Queue and other role ranks', () => {
   const run=dashboard();
   run("profile={competitive:{pc:{damage:{division:'gold',tier:2},open:{division:'diamond',tier:3}},console:{tank:{division:'silver',tier:1}}}}");
