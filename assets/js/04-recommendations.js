@@ -31,6 +31,24 @@ function winrate(stats) {
   if (!played(stats)) return null;
   return Number.isFinite(stats.winrate) ? stats.winrate : stats.games_won / stats.games_played * 100;
 }
+function competitiveWinRateEvidence(stats){
+ const rate=winrate(stats);
+ if(rate===null)return null;
+ // Discount brief hero swaps. Ramp in after 20 effective games and reach
+ // full sample weight at 60, separately from the mixed-mode career record.
+ const seconds=Number.isFinite(stats.time_played)?Math.max(0,stats.time_played):0;
+ const sample=Math.min(stats.games_played,Math.floor(seconds/480));
+ const weight=Math.max(0,Math.min(1,(sample-20)/40));
+ if(!weight)return {rate,games:stats.games_played,sample,points:0};
+ const p=Math.max(0,Math.min(1,rate/100));
+ // Use only the part of a Wilson interval beyond an even record.
+ const z=1.28,z2=z*z;
+ const center=(sample*p+z2/2)/(sample+z2);
+ const radius=z*Math.sqrt(sample*p*(1-p)+z2/4)/(sample+z2);
+ const edge=Math.max(0,Math.abs(center-.5)-radius);
+ const points=Math.sign(p-.5)*Math.min(.25,6*edge)*weight;
+ return {rate,games:stats.games_played,sample,points};
+}
 function roleHistory(role){
   const rows=catalog.filter(hero=>hero.role===role).map(hero=>({hero,seconds:Math.max(0,combinedHero(hero.key)?.time_played||0)})).filter(item=>item.seconds>0).sort((a,b)=>b.seconds-a.seconds);
   return {rows,total:rows.reduce((sum,item)=>sum+item.seconds,0),favorite:rows[0]||null};
@@ -46,6 +64,7 @@ function scoreParts(item){
  const populationEffect=meta===null?0:Math.max(-1,Math.min(1,(meta-50)*.3));
  const base=50+populationEffect;
  const rows=evidence(item.hero.key),time=rows.reduce((s,r)=>s+(r.stats.time_played||0),0);
+ const competitive=competitiveWinRateEvidence(rows.find(row=>row.mode==='competitive')?.stats);
  let results=0;
  for(const row of rows){
   const units=Math.min(row.stats.games_played,(row.stats.time_played||0)/600,400);
@@ -57,7 +76,7 @@ function scoreParts(item){
  const aim=personal?kitAssessment(item.hero.key).aim:0;
  const peerAdjustment=supported?(assessment.rankingScore??0):0,trend=recentMetricTrend(item.hero);
  const uncertainty=.6/Math.sqrt(1+evidenceN/15)+.8*(1-assessment.confidence),recentAdjustment=trend.score/3;
- return {base,meta,metaConfidence:metaDetail.confidence,results,aim,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
+ return {base,meta,metaConfidence:metaDetail.confidence,results,competitive,aim,familiarity:0,hours,personalShare:0,recent:recentSignal(item.hero.key),recentAdjustment,trend,assessment,peerAdjustment,uncertainty,total:base+results+peerAdjustment+recentAdjustment-uncertainty,n,own,evidenceN};
 }
 function mainScore(item){return scoreParts(item)?.total ?? -Infinity;}
 function learningScore(item){
@@ -161,6 +180,15 @@ function supportPeerOrder(assessment){
  const breadth=Math.max(-1,Math.min(1,.5*(assessment.areaBalance??0)));
  return {metrics,breadth,total:metrics+breadth};
 }
+function competitiveRankingPoints(parts,role,group){
+ if(group!==3)return 0;
+ const points=parts.competitive?.points??0;
+ if(points<=0)return points;
+ const {assessment}=parts,primary=role==='support'?'healing':'damage';
+ const severeGap=assessment.rows?.some(row=>(row.key==='deaths'||row.key===primary)
+  &&row.n>=10&&row.effect<=-.75&&meaningfulMetric(row));
+ return assessment.state==='below'||severeGap?0:points;
+}
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
   const {level,early,usableComparison}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
@@ -173,14 +201,18 @@ function roleRanking(role){
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
-  const peerOrder=role==='support'&&level==='supported'?supportPeerOrder(parts.assessment).total:band;
+  const competitivePoints=competitiveRankingPoints(parts,role,group);
+  const peerOrder=role==='support'&&level==='supported'?supportPeerOrder(parts.assessment).total+competitivePoints:band;
+  // DPS and Tank still need to reach the same peer band and Tank core
+  // tiebreak tier before the bounded Competitive adjustment can decide.
+  const closeIndex=(parts?.total??0)+(role==='support'?0:competitivePoints);
   const aimFit=lessAimRanking(parts,group,peerOrder,evidenceBand,role);
   const tankCore=role==='tank'&&group>=2?tankTiebreak(parts.assessment):null;
-  return {...item,level,early,usableComparison,group,experience,evidenceBand,band,peerOrder,parts,tankCore,aimFit};
+  return {...item,level,early,usableComparison,group,experience,evidenceBand,band,peerOrder,closeIndex,competitivePoints,parts,tankCore,aimFit};
  });
  const ranked=pool.sort((a,b)=>
   b.group-a.group
-  ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.peerOrder-a.peerOrder||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
+  ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.peerOrder-a.peerOrder||compareTankTiebreak(a.tankCore,b.tankCore)||b.closeIndex-a.closeIndex))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
  return compareSmallerSamples(ranked);
@@ -189,7 +221,7 @@ function recommendations(role){
  const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
  const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
  if(third?.level==='supported'&&runnerUp?.level==='supported'&&(role==='support'||runnerUp.band===third.band)&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
-  const gap=role==='support'?third.peerOrder-runnerUp.peerOrder:third.parts.total-runnerUp.parts.total;
+  const gap=role==='support'?third.peerOrder-runnerUp.peerOrder:third.closeIndex-runnerUp.closeIndex;
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
  return picks.map((item,index)=>{

@@ -279,6 +279,10 @@ function coachingSignals(hero,showDetails=true){
 function pickExplanation(item){
  const box=node('div','','pick-explanation'),w=scoreParts(item),a=w.assessment;
  const {level,early}=adviceEvidence(item.hero);
+ const role=item.hero.role,ranked=w.competitive,format=rareRateFormat.format;
+ const competitivePoints=item.competitivePoints??(ranked?.points&&level==='supported'&&suitability(item.hero,item.stats,item.meta).eligible
+  ?competitiveRankingPoints(w,role,3):0);
+ const signed=value=>(value>0?'+':'')+format(value);
  box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
  if(close)box.append(node('p',close.name+' is close to third place, within '+(item.hero.role==='support'?rareRateFormat.format(close.gap)+' support ranking points':fmt(close.gap)+' index points')+'.','comparison-scope'));
@@ -293,8 +297,9 @@ function pickExplanation(item){
  box.append(node('strong','Why this position'));
  if(level==='supported'){
   if(item.hero.role==='support'){
-   const {metrics,breadth,total}=supportPeerOrder(a),format=rareRateFormat.format;
-   box.append(node('p',a.reason+'. Support ranking score '+format(total)+' points · '+format(metrics)+' from weighted peer gaps · '+(breadth>0?'+':'')+format(breadth)+' for balance across areas.'));
+   const {metrics,breadth,total}=supportPeerOrder(a);
+   const adjustment=competitivePoints?' · '+signed(competitivePoints)+' from your Competitive record':'';
+   box.append(node('p',a.reason+'. Support ranking score '+format(total+competitivePoints)+' points · '+format(metrics)+' from weighted peer gaps · '+signed(breadth)+' for balance across areas'+adjustment+'.'));
   }else box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
   if(a.state==='below')box.append(node('p','Your measured performance trails the benchmark overall.'));
   const roleStats={
@@ -326,6 +331,14 @@ function pickExplanation(item){
  box.append(node('small','Career data combine modes and periods. These measurements cannot establish positioning, fight timing or promotion readiness.'));
  const calculation=node('details');calculation.append(node('summary','See scoring breakdown'));
  for(const [label,value]of [['Same-hero performance',level==='supported'?w.peerAdjustment:null],['Meta evidence confidence (%)',w.metaConfidence*100],['Population context',w.base-50],['Personal outcomes',w.results],['Recent direction',w.recentAdjustment],['Uncertainty',-w.uncertainty]]){const row=node('div','','score-line');row.append(node('span',label),node('strong',value===null?'Pending':(value>=0?'+':'')+fmt(value)));calculation.append(row);}
+ if(ranked){
+  const reason=competitivePoints?signed(competitivePoints)+' points in the '+(role==='support'?'support ranking score':'close-pick index')+'.'
+   :ranked.sample<=20?'The extra adjustment grows after 20 games and 2 h 40 min of Competitive playtime on this hero.'
+   :level!=='supported'?'The extra adjustment needs a supported peer comparison.'
+   :ranked.points?'The peer assessment limits the extra adjustment.'
+   :'The available record is too close to even to adjust the ranking.';
+  calculation.append(node('p','Competitive record · '+percent(ranked.rate)+' in '+fmt(ranked.games)+' '+(ranked.games===1?'game':'games')+'. '+reason));
+ }
  if(level==='supported'){
   calculation.append(node('strong','Points from each measured stat'));
   for(const metric of a.rows.filter(row=>Number.isFinite(row.rankingPoints))){
@@ -334,7 +347,7 @@ function pickExplanation(item){
    calculation.append(row);
   }
  }
- calculation.append(node('p','The index starts at 50 and '+(item.hero.role==='support'?'breaks ties after the support ranking score':'settles close positions after comparing the evidence and role performance')+'. Lower confidence reduces the index. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
+ calculation.append(node('p','The index starts at 50 and '+(role==='support'?'breaks ties after the support ranking score':'settles close positions after comparing the evidence and role performance')+'. Lower confidence reduces the index. Index '+fmt(w.total+(role==='support'?0:competitivePoints))+'.'));box.append(calculation);return box;
 }
 
 function infoPopover(label,content,hero=null,heading=null){

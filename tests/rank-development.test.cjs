@@ -530,6 +530,76 @@ test('support order gives measured gaps priority over breadth while still reward
   assert.equal(result.breadth,1);
 });
 
+test('Competitive win rate needs substantial hero playtime and gives bounded, symmetric credit', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const record=(games,wins,seconds=games*600)=>competitiveWinRateEvidence({
+      games_played:games,games_won:wins,time_played:seconds
+    });
+    const assessment={state:'similar',rows:[]},competitive=record(100,60);
+    const shortfall={state:'similar',rows:[{key:'deaths',n:30,value:8,baseline:6,difference:2,effect:-.85}]};
+    return {
+      short:record(10,10).points,swaps:record(100,70,4800).points,even:record(100,50).points,
+      good:competitive.points,bad:record(100,40).points,ceiling:record(100,80).points,
+      smallEdge:record(40,24).points,
+      unconfirmed:competitiveRankingPoints({competitive,assessment},'support',2),
+      severe:competitiveRankingPoints({competitive,assessment:shortfall},'support',3),
+      below:competitiveRankingPoints({competitive,assessment:{state:'below',rows:[]}},'support',3)
+    };
+  })()`);
+  assert.equal(result.short,0);
+  assert.equal(result.swaps,0);
+  assert.equal(result.even,0);
+  assert.ok(result.good>.15&&result.good<result.ceiling);
+  assert.ok(Math.abs(result.good+result.bad)<1e-8);
+  assert.equal(result.ceiling,.25);
+  assert.ok(result.smallEdge>=0&&result.smallEdge<result.good);
+  assert.equal(result.unconfirmed,0);
+  assert.equal(result.severe,0);
+  assert.equal(result.below,0);
+});
+
+test('a substantial Competitive record breaks close peer positions in all roles and both aim modes', () => {
+  for(const role of ['support','damage','tank']){
+    const run=dashboard();
+    const positions=run(`(()=>{
+      const sample=(games,wins)=>({games_played:games,games_won:wins,time_played:games*600});
+      const inputs={
+        decisive:{peer:3.85,modes:[['quickplay',sample(500,250)]]},
+        steady:{peer:3,modes:[['quickplay',sample(1000,500)]]},
+        ranked:{peer:2.86,modes:[['quickplay',sample(1500,750)],['competitive',sample(100,60)]]},
+        'small sample':{peer:2.8,modes:[['quickplay',sample(1500,750)],['competitive',sample(10,10)]]},
+        'quick play':{peer:2.2,modes:[['quickplay',sample(120,100)]]}
+      };
+      catalog=Object.keys(inputs).map(key=>({key,name:key,role:'${role}'}));
+      combinedHero=key=>sample(inputs[key].modes.reduce((n,[,stats])=>n+stats.games_played,0),
+        inputs[key].modes.reduce((n,[,stats])=>n+stats.games_won,0));
+      candidates=()=>catalog.map(hero=>({hero,stats:combinedHero(hero.key),fit:{eligible:true}}));
+      adviceEvidence=()=>({level:'supported'});
+      const rows=['deaths','damage'].map(key=>({key,n:50,effect:0,weight:.25,points:0,baseline:6,difference:0}));
+      performanceAssessment=hero=>({rankingScore:inputs[hero.key].peer,areaBalance:1.2,confidence:.85,scope:'same-rank',state:'similar',effect:.1,rows});
+      evidence=key=>inputs[key].modes.map(([mode,stats])=>({mode,stats}));
+      metaScoreDetail=()=>({score:50,confidence:.4});
+      recentMetricTrend=()=>({score:0});
+      kitAssessment=()=>({aim:0});
+      const calculate=scoreParts;
+      const picks=()=>recommendations('${role}').map(item=>item.hero.key);
+      scoreParts=item=>({...calculate(item),competitive:null});
+      const before=picks();
+      scoreParts=calculate;
+      const off=picks(),adjustments=Object.fromEntries(roleRanking('${role}').map(item=>[item.hero.key,item.competitivePoints]));
+      personal=true;
+      return {before,off,on:picks(),adjustments};
+    })()`);
+    assert.deepEqual(Array.from(positions.before),['decisive','steady','ranked'],role);
+    assert.deepEqual(Array.from(positions.off),['decisive','ranked','steady'],role);
+    assert.deepEqual(Array.from(positions.on),Array.from(positions.off),role);
+    assert.ok(positions.adjustments.ranked>0,role);
+    assert.equal(positions.adjustments['small sample'],0,role);
+    assert.equal(positions.adjustments['quick play'],0,role);
+  }
+});
+
 test('the full role list places neutral above a small red, and serious role deficits lower a pick', () => {
   const run=dashboard();
   for(const [role,primary] of [['support','healing'],['damage','damage'],['tank','damage']]){
