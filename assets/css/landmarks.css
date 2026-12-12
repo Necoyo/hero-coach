@@ -136,25 +136,24 @@ body[data-wallpaper=street][data-season=christmas] .tree-lights {
   --bulb-x:var(--wide-x);--bulb-y:var(--wide-y);
   position:absolute;left:calc(100% * var(--bulb-x));top:calc(100% * var(--bulb-y));
   width:calc(100% * var(--bulb-w));height:calc(100% * var(--bulb-h));transform:translate(-50%,-50%);
-  background-image:radial-gradient(ellipse closest-side,#fff0b69e 10%,#ffbc5f65 38%,#ff963121 73%,transparent),
+  background-image:radial-gradient(ellipse closest-side,#ecfafffa 0%,#76d9fff0 16%,#3389ffc4 38%,#246bff54 64%,transparent 94%),
     var(--door-art);
-  background-blend-mode:screen;
   background-repeat:no-repeat;
   background-size:100% 100%,calc(100% / var(--bulb-w)) calc(100% / var(--bulb-h));
   background-position:center,calc(100% * (var(--bulb-x) - var(--bulb-w) * .5) / (1 - var(--bulb-w)))
     calc(100% * (var(--bulb-y) - var(--bulb-h) * .5) / (1 - var(--bulb-h)));
   mask-image:radial-gradient(ellipse closest-side,#000 18%,#000c 51%,transparent);
-  filter:brightness(1.28);opacity:.52;
+  filter:brightness(1.14);opacity:.65;
 }
 body[data-landmark=lit] .tree-lights i {
   animation:tree-light-up 1.1s ease-out both,tree-twinkle var(--period) ease-in-out var(--start) infinite;
 }
 @keyframes tree-light-up {
-  0%,40% {opacity:.90;}
-  100% {opacity:.30;}
+  0%,40% {opacity:.94;}
+  100% {opacity:.15;}
 }
 @keyframes tree-twinkle {
-  0%,68%,100% {opacity:.30;}
+  0%,68%,100% {opacity:.15;}
   22%,38% {opacity:.98;}
   84% {opacity:.48;}
 }
