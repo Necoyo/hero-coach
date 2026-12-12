@@ -127,18 +127,21 @@ body[data-wallpaper=street][data-season=christmas][data-nightfall=night] .landma
 }
 body[data-wallpaper=street][data-season=christmas] .tree-lights {
   display:block;
-  --bulb-w:.012;--bulb-h:.021;
+  --bulb-w:.017;--bulb-h:.030;
 }
 /* Sample each painted light in place and feather the patch back into the artwork. */
 .tree-lights i {
   position:absolute;left:calc(100% * var(--bulb-x));top:calc(100% * var(--bulb-y));
   width:calc(100% * var(--bulb-w));height:calc(100% * var(--bulb-h));transform:translate(-50%,-50%);
-  background-image:var(--door-art);background-repeat:no-repeat;
-  background-size:calc(100% / var(--bulb-w)) calc(100% / var(--bulb-h));
-  background-position:calc(100% * (var(--bulb-x) - var(--bulb-w) * .5) / (1 - var(--bulb-w)))
+  background-image:radial-gradient(ellipse closest-side,#fff0b69e 10%,#ffbc5f65 38%,#ff963121 73%,transparent),
+    var(--door-art);
+  background-blend-mode:screen;
+  background-repeat:no-repeat;
+  background-size:100% 100%,calc(100% / var(--bulb-w)) calc(100% / var(--bulb-h));
+  background-position:center,calc(100% * (var(--bulb-x) - var(--bulb-w) * .5) / (1 - var(--bulb-w)))
     calc(100% * (var(--bulb-y) - var(--bulb-h) * .5) / (1 - var(--bulb-h)));
-  mask-image:radial-gradient(ellipse closest-side,#000 12%,#000a 48%,transparent);
-  filter:brightness(1.16);opacity:.48;
+  mask-image:radial-gradient(ellipse closest-side,#000 18%,#000c 51%,transparent);
+  filter:brightness(1.28);opacity:.48;
 }
 .tree-lights i:nth-child(1) {--bulb-x:0.95634;--bulb-y:0.38470;--period:5.6s;--phase:-1.6s;}
 .tree-lights i:nth-child(2) {--bulb-x:0.97727;--bulb-y:0.38682;--period:7.1s;--phase:-4.1s;}
@@ -149,9 +152,9 @@ body[data-wallpaper=street][data-season=christmas] .tree-lights {
 .tree-lights i:nth-child(7) {--bulb-x:0.97727;--bulb-y:0.67163;--period:8.1s;--phase:-1.5s;}
 body[data-landmark=lit] .tree-lights i {animation:tree-twinkle var(--period) ease-in-out var(--phase) infinite;}
 @keyframes tree-twinkle {
-  0%,62%,100% {opacity:.38;}
-  28% {opacity:.72;}
-  82% {opacity:.53;}
+  0%,68%,100% {opacity:.13;}
+  22%,38% {opacity:.98;}
+  84% {opacity:.48;}
 }
 
 #streetView .street-hint {display:block;margin-top:3px;color:#ffe0a6;}
@@ -164,7 +167,7 @@ body[data-landmark=lit] .tree-lights i {animation:tree-twinkle var(--period) eas
 }
 @media(max-width:700px){
   .scenery-plane {--clock-x:34.3%;--clock-w:10.8%;--tree-x:93.2%;--tree-w:25.8%;--pub-x:74%;--pub-w:33%;}
-  body[data-wallpaper=street][data-season=christmas] .tree-lights {--bulb-w:.032;}
+  body[data-wallpaper=street][data-season=christmas] .tree-lights {--bulb-w:.045;}
   .tree-lights i:nth-child(1) {--bulb-x:0.92903;--bulb-y:0.38444;}
   .tree-lights i:nth-child(2) {--bulb-x:0.98226;--bulb-y:0.38667;}
   .tree-lights i:nth-child(3) {--bulb-x:0.88548;--bulb-y:0.43778;}
