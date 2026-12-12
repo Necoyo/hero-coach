@@ -96,7 +96,7 @@ body[data-wallpaper=street][data-season=christmas] .midnight-street {
   --door-centre-y:calc(100% * (var(--door-top) + var(--door-height) * .5));
   mask-image:radial-gradient(ellipse calc(110% * var(--door-width)) calc(100% * var(--door-height)) at var(--door-centre-x) var(--door-centre-y),transparent 74%,#000);
 }
-.midnight-street,.midnight-street::before,.festive-frontage {background:var(--door-art) center/100% 100% no-repeat;}
+.midnight-street,.midnight-street::before {background:var(--door-art) center/100% 100% no-repeat;}
 .midnight-street {background-color:#7594c4;background-blend-mode:multiply;}
 .midnight-street::after {
   content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a124a90,#111f401c 52%,#11193645);
@@ -114,11 +114,6 @@ body[data-wallpaper=street][data-season=christmas] .midnight-street {
     radial-gradient(ellipse var(--clock-w) 6% at var(--clock-x) var(--clock-y),#ffc87965,transparent),
     radial-gradient(ellipse var(--pub-w) 5% at var(--pub-x) 77%,#ffb97634,transparent);
 }
-body[data-wallpaper=street][data-season=christmas] .festive-frontage {
-  display:block;filter:brightness(1.28) saturate(1.32);
-  clip-path:polygon(var(--tree-x) 30%,calc(var(--tree-x) + var(--tree-w) * .66) 76%,calc(var(--tree-x) - var(--tree-w) * .43) 76%);
-  mask-image:radial-gradient(ellipse calc(var(--tree-w) * .58) 27% at var(--tree-x) 54%,#000 33%,transparent);
-}
 /* The painted star supplies the shape. Blend warm light into its surroundings. */
 body[data-wallpaper=street][data-season=christmas] .landmark-effect {
   background:radial-gradient(ellipse calc(var(--tree-w) * .28) 4.6% at var(--tree-x) var(--tree-star-y),
@@ -131,23 +126,33 @@ body[data-wallpaper=street][data-season=christmas][data-nightfall=night] .landma
     #000 38%, #0009 74%, transparent);
 }
 body[data-wallpaper=street][data-season=christmas] .tree-lights {
-  display:block;inset:31.2% auto auto var(--tree-x);width:var(--tree-w);height:44%;transform:translateX(-50%);
+  display:block;
+  --bulb-w:.012;--bulb-h:.021;
 }
+/* Sample each painted light in place and feather the patch back into the artwork. */
 .tree-lights i {
-  position:absolute;left:50%;top:18%;width:22%;height:3.3%;transform:translateX(-50%) rotate(-13deg);border-radius:50%;
-  background:radial-gradient(ellipse at center,#fffbdb 0 13%,#ffd476 23%,#fdac3766 43%,transparent 72%) left center/19% 100% repeat-x;
-  filter:drop-shadow(0 1px 3px #ffa72b);
+  position:absolute;left:calc(100% * var(--bulb-x));top:calc(100% * var(--bulb-y));
+  width:calc(100% * var(--bulb-w));height:calc(100% * var(--bulb-h));transform:translate(-50%,-50%);
+  background-image:var(--door-art);background-repeat:no-repeat;
+  background-size:calc(100% / var(--bulb-w)) calc(100% / var(--bulb-h));
+  background-position:calc(100% * (var(--bulb-x) - var(--bulb-w) * .5) / (1 - var(--bulb-w)))
+    calc(100% * (var(--bulb-y) - var(--bulb-h) * .5) / (1 - var(--bulb-h)));
+  mask-image:radial-gradient(ellipse closest-side,#000 12%,#000a 48%,transparent);
+  filter:brightness(1.16);opacity:.48;
 }
-.tree-lights i:nth-child(2){top:33%;width:37%;background-size:16% 100%;}
-.tree-lights i:nth-child(3){top:48%;width:55%;background-size:12% 100%;}
-.tree-lights i:nth-child(4){top:64%;width:70%;background-size:10% 100%;}
-.tree-lights i:nth-child(5){top:79%;width:82%;background-size:9% 100%;}
-body[data-landmark=lit] .tree-lights i {animation:tree-warmth 1.8s both;}
-body[data-landmark=lit] .tree-lights i:nth-child(2){animation-delay:.18s;}
-body[data-landmark=lit] .tree-lights i:nth-child(3){animation-delay:.35s;}
-body[data-landmark=lit] .tree-lights i:nth-child(4){animation-delay:.52s;}
-body[data-landmark=lit] .tree-lights i:nth-child(5){animation-delay:.7s;}
-@keyframes tree-warmth {from{opacity:0;}to{opacity:1;}}
+.tree-lights i:nth-child(1) {--bulb-x:0.95634;--bulb-y:0.38470;--period:5.6s;--phase:-1.6s;}
+.tree-lights i:nth-child(2) {--bulb-x:0.97727;--bulb-y:0.38682;--period:7.1s;--phase:-4.1s;}
+.tree-lights i:nth-child(3) {--bulb-x:0.94139;--bulb-y:0.43358;--period:6.3s;--phase:-2.2s;}
+.tree-lights i:nth-child(4) {--bulb-x:0.98445;--bulb-y:0.45696;--period:8.4s;--phase:-5.8s;}
+.tree-lights i:nth-child(5) {--bulb-x:0.94498;--bulb-y:0.52497;--period:7.7s;--phase:-3.1s;}
+.tree-lights i:nth-child(6) {--bulb-x:0.94199;--bulb-y:0.64612;--period:5.9s;--phase:-4.7s;}
+.tree-lights i:nth-child(7) {--bulb-x:0.97727;--bulb-y:0.67163;--period:8.1s;--phase:-1.5s;}
+body[data-landmark=lit] .tree-lights i {animation:tree-twinkle var(--period) ease-in-out var(--phase) infinite;}
+@keyframes tree-twinkle {
+  0%,62%,100% {opacity:.38;}
+  28% {opacity:.72;}
+  82% {opacity:.53;}
+}
 
 #streetView .street-hint {display:block;margin-top:3px;color:#ffe0a6;}
 .street-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
@@ -159,6 +164,14 @@ body[data-landmark=lit] .tree-lights i:nth-child(5){animation-delay:.7s;}
 }
 @media(max-width:700px){
   .scenery-plane {--clock-x:34.3%;--clock-w:10.8%;--tree-x:93.2%;--tree-w:25.8%;--pub-x:74%;--pub-w:33%;}
+  body[data-wallpaper=street][data-season=christmas] .tree-lights {--bulb-w:.032;}
+  .tree-lights i:nth-child(1) {--bulb-x:0.92903;--bulb-y:0.38444;}
+  .tree-lights i:nth-child(2) {--bulb-x:0.98226;--bulb-y:0.38667;}
+  .tree-lights i:nth-child(3) {--bulb-x:0.88548;--bulb-y:0.43778;}
+  .tree-lights i:nth-child(4) {--bulb-x:0.98710;--bulb-y:0.44778;}
+  .tree-lights i:nth-child(5) {--bulb-x:0.90000;--bulb-y:0.52556;}
+  .tree-lights i:nth-child(6) {--bulb-x:0.87903;--bulb-y:0.65000;}
+  .tree-lights i:nth-child(7) {--bulb-x:0.98387;--bulb-y:0.67222;}
   #streetView .street-view-tools {align-items:flex-start;flex-direction:column;gap:7px;padding:12px 14px max(12px,env(safe-area-inset-bottom));}
 }
 @media(max-width:700px) and (max-aspect-ratio:4/3){
