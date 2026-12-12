@@ -64,6 +64,25 @@ function performanceWeights(hero){
  const exceptions={mercy:{deaths:.32,healing:.30,assists:.16,finishing:0,damage:0,utility:.22},lifeweaver:{deaths:.30,healing:.32,damage:.10,assists:.12,finishing:0,utility:.16}};
  return exceptions[hero.key]||roles[hero.role];
 }
+function supportRescueMetric(key){
+ return /^utility:players_(saved|protected|resurrected)_avg_per_10_min$/.test(key);
+}
+function supportOutputWeights(weights,utilityKeys,metrics){
+ const rescue=utilityKeys.filter(supportRescueMetric);
+ if(!rescue.length)return {healing:weights.healing,...Object.fromEntries(utilityKeys.map(key=>[key,weights.utility/utilityKeys.length]))};
+ const other=utilityKeys.filter(key=>!supportRescueMetric(key));
+ // Rescue and raw healing share credit. Increase the shift gradually as
+ // more comparable profiles report a measurable rescue rate.
+ const reliability=rescue.map(key=>metrics[key].n/(metrics[key].n+20));
+ const shift=.35*weights.healing*Math.max(...reliability);
+ const rescueBudget=(other.length?weights.utility/2:weights.utility)+shift;
+ const totalReliability=reliability.reduce((sum,value)=>sum+value,0);
+ return {
+  healing:weights.healing-shift,
+  ...Object.fromEntries(rescue.map((key,i)=>[key,rescueBudget*reliability[i]/totalReliability])),
+  ...Object.fromEntries(other.map(key=>[key,weights.utility/2/other.length]))
+ };
+}
 function personalRates(hero){
  const keys={hero_damage_done_avg_per_10_min:'damage',healing_done_avg_per_10_min:'healing',deaths_avg_per_10_min:'deaths',eliminations_avg_per_10_min:'elims',final_blows_avg_per_10_min:'finals',assists_avg_per_10_min:'assists',damage_mitigated_avg_per_10_min:'mitigation'};
  const result={};for(const m of heroMetrics(hero)){const k=keys[m.key]||(usefulUtility(m.key)?'utility:'+m.key:null);if(k&&Number.isFinite(m.value)&&m.value>=0)result[k]=m.value;}
@@ -84,9 +103,11 @@ function peerMetricDirection(row,canPraiseSurvival){
 }
 function performanceAreas(rows,canPraiseSurvival,role){
  const groups=new Map();
+ const comparesRescues=role==='support'&&rows.some(row=>supportRescueMetric(row.key));
  for(const row of rows){
   const utility=row.key.startsWith('utility:'),finishing=['finals','elims'].includes(row.key);
-  const area=role==='support'&&(utility||row.key==='assists')?'Team utility'
+  const area=comparesRescues&&(row.key==='healing'||supportRescueMetric(row.key))?'Ally care'
+   :role==='support'&&(utility||row.key==='assists')?'Team utility'
    :role==='support'&&(finishing||row.key==='damage')?'Offensive pressure'
    :utility?'Hero utility':finishing?'Finishing':row.key==='deaths'?'Survival':metricName(row.key);
   const group=groups.get(area)||{weight:0,votes:0};
@@ -137,11 +158,17 @@ function performanceAssessment(hero){
  // both a minimum sample and half the matched group report the counter.
  const minimum=abilityReferenceMinimum(group);
  const usableBenchmark=b=>b&&b.n>=(group.source==='counterwatch'&&b.source!=='counterwatch'?10:3)&&Number.isFinite(benchmarkValue(b));
- const utilityKeys=Object.keys(values).filter(k=>k.startsWith('utility:')&&group.metrics[k]?.n>=minimum&&usableBenchmark(group.metrics[k]));
+ const utilityKeys=Object.keys(values).filter(k=>{
+  const b=group.metrics[k];
+  return k.startsWith('utility:')&&b?.n>=minimum&&usableBenchmark(b)
+   &&(hero.role!=='support'||!supportRescueMetric(k)||benchmarkValue(b)>0);
+ });
+ const outputWeights=hero.role==='support'?supportOutputWeights(weights,utilityKeys,group.metrics)
+  :Object.fromEntries(utilityKeys.map(key=>[key,weights.utility/utilityKeys.length]));
  const finishingKeys=['finals','elims'].filter(k=>Number.isFinite(values[k])&&usableBenchmark(group.metrics[k]));
  for(const [key,value]of Object.entries(values)){
   if(key.startsWith('utility:')&&!utilityKeys.includes(key))continue;
-  const b=group.metrics[key],weight=key.startsWith('utility:')?(weights.utility||0)/Math.max(1,utilityKeys.length):(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
+  const b=group.metrics[key],weight=outputWeights[key]??(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
   if(!weight||!usableBenchmark(b))continue;
   const baseline=benchmarkValue(b),community=b.source==='counterwatch';
   // The provider publishes averages and match counts. Use a relative scale

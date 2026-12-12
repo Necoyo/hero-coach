@@ -294,8 +294,12 @@ function pickExplanation(item){
  if(level==='supported'){
   box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
   if(a.state==='below')box.append(node('p','Your measured performance trails the benchmark overall.'));
-  const roleStats={support:'healing and survival',damage:'damage, finishing and survival',tank:'survival, damage and mitigation'};
-  box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+(roleStats[item.hero.role][0].toUpperCase()+roleStats[item.hero.role].slice(1))+' carry the most weight for this role.'));
+  const roleStats={
+   support:'Healing and rescue stats share one ally-care score. Better evidence gives saves, protects and revives more of that weight.',
+   damage:'Damage, finishing and survival carry the most weight for this role.',
+   tank:'Survival, damage and mitigation carry the most weight for this role.'
+  };
+  box.append(node('p','Your role ranking rewards distinct strengths and penalizes shortfalls, especially large gaps in core stats. '+roleStats[item.hero.role]));
   if(a.areas?.length)box.append(node('p','Ahead of peers in '+a.areas.join(', ')+'.'));
   if(a.shortfalls?.length)box.append(node('p','Behind peers in '+a.shortfalls.join(', ')+'.'));
  }else if(early)box.append(node('p','Peer ranking is pending while your personal sample builds. The table shows what happened during the time played so far.'));

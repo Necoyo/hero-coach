@@ -407,6 +407,35 @@ test('strongest role rewards several supported standouts and leaves near ties un
   assert.deepEqual(Array.from(outcomes),['support','support',null,'damage',null]);
 });
 
+test('support rescue evidence shares credit with healing and preserves the role weight budget', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const saved='utility:players_saved_avg_per_10_min',revived='utility:players_resurrected_avg_per_10_min';
+    const boost='utility:damage_amplified_avg_per_10_min';
+    const base=performanceWeights({role:'support'});
+    const sum=weights=>Object.values(weights).reduce((a,b)=>a+b,0);
+    const thin=supportOutputWeights(base,[saved],{[saved]:{n:10}});
+    const ample=supportOutputWeights(base,[saved],{[saved]:{n:100}});
+    const missing=supportOutputWeights(base,[boost],{[boost]:{n:100}});
+    const mercy=performanceWeights({key:'mercy',role:'support'});
+    const both=supportOutputWeights(mercy,[saved,revived,boost],{[saved]:{n:120},[revived]:{n:20},[boost]:{n:30}});
+    const row=(key,weight)=>({key,weight,n:50,effect:.6,difference:3,baseline:8});
+    const areas=performanceAreas([row('healing',both.healing),row(saved,both[saved]),row(revived,both[revived]),row(boost,both[boost])],true,'support');
+    return {
+      thin:thin[saved],ample:ample[saved],healing:ample.healing,base:base.healing,
+      missing,budget:sum(both),previousBudget:mercy.healing+mercy.utility,
+      hasBoost:both[boost]>0,confidenceShares:both[saved]>both[revived],
+      areas:areas.map(a=>a.name)
+    };
+  })()`);
+  assert.ok(result.thin<result.ample&&result.ample>result.healing&&result.healing>=result.base*.65);
+  assert.equal(result.missing.healing,result.base);
+  assert.equal(result.missing['utility:damage_amplified_avg_per_10_min'],.15);
+  assert.ok(Math.abs(result.budget-result.previousBudget)<1e-8);
+  assert.ok(result.hasBoost&&result.confidenceShares);
+  assert.deepEqual(Array.from(result.areas),['Ally care','Team utility']);
+});
+
 test('the verified roster distinguishes forgiving core mechanics from occasional forgiving abilities', () => {
   const run=dashboard();
   const keys=run("Object.keys(reviewedKits)");
