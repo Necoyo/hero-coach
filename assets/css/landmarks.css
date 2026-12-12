@@ -1,7 +1,7 @@
 /* All positions are in the painted image, including the separately cropped street on phones. */
 .scenery-plane {
   --clock-x:72.7%; --clock-y:14.2%; --clock-w:4.2%;
-  --tree-x:95.9%; --tree-w:10%;
+  --tree-x:95.9%; --tree-w:10%; --tree-star-y:30.75%;
   --pub-x:88%; --pub-w:13%;
 }
 body[data-wallpaper=original][data-season=base] {--hit-x:82.5%;--hit-y:2%;--hit-w:14%;--hit-h:39%;}
@@ -119,13 +119,19 @@ body[data-wallpaper=street][data-season=christmas] .festive-frontage {
   clip-path:polygon(var(--tree-x) 30%,calc(var(--tree-x) + var(--tree-w) * .66) 76%,calc(var(--tree-x) - var(--tree-w) * .43) 76%);
   mask-image:radial-gradient(ellipse calc(var(--tree-w) * .58) 27% at var(--tree-x) 54%,#000 33%,transparent);
 }
+/* The painted star supplies the shape. Blend warm light into its surroundings. */
+body[data-wallpaper=street][data-season=christmas] .landmark-effect {
+  background:radial-gradient(ellipse calc(var(--tree-w) * .28) 4.6% at var(--tree-x) var(--tree-star-y),
+    #fff6da36, #ffd48324 35%, transparent 100%);
+}
+body[data-wallpaper=street][data-season=christmas][data-nightfall=night] .landmark-effect::before {
+  content:"";position:absolute;inset:0;
+  background:var(--door-art) center/100% 100% no-repeat;
+  mask-image:radial-gradient(ellipse calc(var(--tree-w) * .19) 3.9% at var(--tree-x) var(--tree-star-y),
+    #000 38%, #0009 74%, transparent);
+}
 body[data-wallpaper=street][data-season=christmas] .tree-lights {
   display:block;inset:31.2% auto auto var(--tree-x);width:var(--tree-w);height:44%;transform:translateX(-50%);
-  background:radial-gradient(ellipse 35% 12% at 50% 2%,#fff1c64d,transparent 90%);
-}
-.tree-lights::before {
-  content:"";position:absolute;left:50%;top:1%;width:9%;height:4%;transform:translate(-50%,-50%);
-  background:#fffbd8;box-shadow:0 0 7px 3px #ffd471,0 0 17px 5px #ffbd4d88;border-radius:50%;
 }
 .tree-lights i {
   position:absolute;left:50%;top:18%;width:22%;height:3.3%;transform:translateX(-50%) rotate(-13deg);border-radius:50%;
