@@ -372,6 +372,41 @@ test('role advice uses thin samples for practice and waits for dependable queue 
   ]);
 });
 
+test('strongest role rewards several supported standouts and leaves near ties undecided', () => {
+  const run=dashboard();
+  const outcomes=run(`(()=>{
+    const roles=[{role:'support',label:'Support'},{role:'damage',label:'DPS'},{role:'tank',label:'Tank'}];
+    const hero=(key,role,effect,{level='supported',areas=['Output','Survival'],deaths=0}={})=>({
+      hero:{key,role},level,stats:{games_played:70,time_played:42000},fit:{eligible:true},usableComparison:true,
+      parts:{assessment:{effect,confidence:.6,state:'above',areas,areaBalance:1.1,
+        rows:[{key:'deaths',effect:deaths,baseline:5,difference:-2*deaths}]}}
+    });
+    const samples={
+      support:[hero('a','support',.27),hero('b','support',.30)],
+      damage:[hero('c','damage',.52),hero('d','damage',.5,{areas:['Output']}),hero('e','damage',.8,{deaths:-1})],
+      tank:[hero('f','tank',.72,{level:'limited'}),hero('g','tank',.62,{level:'limited'})]
+    };
+    roleRanking=role=>samples[role].filter(item=>!ignoredHeroes.has(item.hero.key));
+    const marked=()=>profileRoleAdvice(roles).strongest?.role??null;
+    const byDepth=marked();
+    catalog=samples.support.map(item=>item.hero);
+    performanceAssessment=hero=>samples.support.find(item=>item.hero===hero).parts.assessment;
+    adviceEvidence=()=>({level:'supported'});
+    suitability=()=>({eligible:true});
+    ignoredHeroes.add('a');
+    const withIgnored=marked();
+    ignoredHeroes.clear();
+    samples.damage=[hero('c','damage',.28),hero('d','damage',.31)];
+    const nearTie=marked();
+    samples.damage=[hero('c','damage',.51),hero('d','damage',.49)];
+    const clearTieBreaker=marked();
+    samples.support.length=1;
+    samples.damage.length=1;
+    return [byDepth,withIgnored,nearTie,clearTieBreaker,marked()];
+  })()`);
+  assert.deepEqual(Array.from(outcomes),['support','support',null,'damage',null]);
+});
+
 test('the verified roster distinguishes forgiving core mechanics from occasional forgiving abilities', () => {
   const run=dashboard();
   const keys=run("Object.keys(reviewedKits)");

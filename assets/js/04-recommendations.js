@@ -437,6 +437,12 @@ function fullRoleRanking(role,label){
 }
 function profileRoleAdvice(roles){
  const bestFirst=(a,b)=>b.score-a.score;
+ const survivesPeerCheck=({rows})=>{
+  const deaths=rows.find(row=>row.key==='deaths');
+  return !(deaths?.effect<=-.75&&meaningfulMetric(deaths));
+ };
+ const isStandout=assessment=>assessment.state==='above'&&assessment.areas?.length>=2
+  &&assessment.areaBalance>0&&survivesPeerCheck(assessment);
  const summaries=roles.map(({role,label,picks})=>{
   const played=roleRanking(role).filter(item=>item.stats?.time_played>0||item.stats?.games_played>0);
   const comparable=played.filter(item=>(item.level==='supported'||item.usableComparison)&&Number.isFinite(item.parts?.assessment.effect))
@@ -446,15 +452,28 @@ function profileRoleAdvice(roles){
     }).sort(bestFirst);
   const established=comparable.filter(({item})=>item.level==='supported');
   const eligible=established.filter(({item})=>item.fit.eligible);
-  const ready=eligible.find(({item})=>{
-   const a=item.parts.assessment,deaths=a.rows.find(row=>row.key==='deaths');
-   return a.state!=='below'&&!(deaths?.effect<=-.75&&meaningfulMetric(deaths));
-  });
+  const ready=eligible.find(({item})=>item.parts.assessment.state!=='below'&&survivesPeerCheck(item.parts.assessment));
+  const standoutEffects=eligible.map(({item})=>item.parts.assessment).filter(isStandout).map(a=>a.effect);
+  // Hiding a pick is a preference. It does not erase the results on that hero.
+  for(const hero of catalog){
+   if(hero.role!==role||!ignoredHeroes.has(hero.key))continue;
+   const assessment=performanceAssessment(hero);
+   if(isStandout(assessment)&&adviceEvidence(hero).level==='supported'&&suitability(hero,combinedHero(hero.key)).eligible)
+    standoutEffects.push(assessment.effect);
+  }
+  const standoutCount=standoutEffects.length;
+  const standoutMean=standoutCount?standoutEffects.reduce((sum,effect)=>sum+effect,0)/standoutCount:0;
   const repeatedGaps=!ready&&established.filter(({item})=>item.parts.assessment.state==='below'||!item.fit.eligible).length>=2;
   const mostPlayed=played.sort((a,b)=>(b.stats.time_played||0)-(a.stats.time_played||0))[0];
   return {role,label,lead:picks?.[0],ready,starting:eligible[0],comparison:comparable[0],
-   mostPlayed,repeatedGaps,hasEstablished:established.length>0};
+   mostPlayed,repeatedGaps,hasEstablished:established.length>0,standoutCount,standoutMean};
  });
+ // Count different heroes first. A single main or a near-tie is too little
+ // evidence to distinguish a whole role.
+ const [leader,runnerUp]=summaries.filter(role=>role.standoutCount>=2).sort((a,b)=>
+  b.standoutCount-a.standoutCount||b.standoutMean-a.standoutMean);
+ const strongest=leader&&(!runnerUp||leader.standoutCount>runnerUp.standoutCount
+  ||leader.standoutMean-runnerUp.standoutMean>=.08)?leader:null;
  // A role can be a good queue choice on the strength of a single reliable main.
  // Practice advice uses wider evidence before suggesting an entire role needs work.
  const ready=summaries.filter(role=>role.ready).sort((a,b)=>bestFirst(a.ready,b.ready))[0];
@@ -467,14 +486,20 @@ function profileRoleAdvice(roles){
   practicePriority(b)-practicePriority(a)
   ||(a.comparison?.score??0)-(b.comparison?.score??0)
   ||(b.mostPlayed.stats.time_played||0)-(a.mostPlayed.stats.time_played||0))[0];
- return {queue,practice,ready:Boolean(ready),hasEstablished:summaries.some(role=>role.hasEstablished)};
+ return {queue,practice,strongest,ready:Boolean(ready),hasEstablished:summaries.some(role=>role.hasEstablished)};
 }
-function renderProfileRoleAdvice(roles){
+function renderProfileRoleAdvice(advice){
+ for(const button of document.querySelectorAll('[data-pick-role]')){
+  const strongest=button.dataset.pickRole===advice?.strongest?.role;
+  button.classList.toggle('is-strongest',strongest);
+  if(strongest)button.setAttribute('aria-label',advice.strongest.label+', strongest role');
+  else button.removeAttribute('aria-label');
+ }
  const panel=byId('roleAdvice');
  if(!panel)return;
- panel.hidden=!roles;
- if(!roles){panel.replaceChildren();return;}
- const {queue,practice,ready,hasEstablished}=profileRoleAdvice(roles);
+ panel.hidden=!advice;
+ if(!advice){panel.replaceChildren();return;}
+ const {queue,practice,strongest,ready,hasEstablished}=advice;
  const cell=(label,role,detail,fallback)=>{
   const box=node('div','','role-advice-cell '+(role?.role||''));
   box.append(node('span',label,'role-advice-label'),node('strong',role?.label||fallback));
@@ -491,8 +516,11 @@ function renderProfileRoleAdvice(roles){
  }else if(practice){
   practiceNote='See Hero stats for this role.';
  }
+ const strongestNote=strongest
+  ?strongest.label+' has '+strongest.standoutCount+' heroes ahead in multiple areas against their same-hero benchmarks.'
+  :'The strongest-role badge appears when a role has at least two standout heroes and a clear lead.';
  panel.replaceChildren(cell('Queue',queue,queue&&!ready?'Best starting point':'',hasEstablished?'Practice first':'Need more data'),
-  cell('Practice',practice,practiceNote,'Start in Quick Play'));
+  cell('Practice',practice,practiceNote,'Start in Quick Play'),node('p',strongestNote));
 }
 function renderAdvice() {
   syncControls();
@@ -523,7 +551,8 @@ function renderAdvice() {
   if(readiness.hold){renderProfileRoleAdvice(null);board.replaceChildren();return;}
   const roles=Object.entries({support:"Support",damage:"DPS",tank:"Tank"})
     .map(([role,label])=>({role,label,picks:recommendations(role)}));
-  renderProfileRoleAdvice(roles);
+  const roleAdvice=profileRoleAdvice(roles);
+  renderProfileRoleAdvice(roleAdvice);
   const sharedPicks=Math.min(...roles.map(({picks})=>picks.length));
   board.style.setProperty('--shared-rows',String(sharedPicks+2));
   board.classList.add('aligned-picks');
@@ -535,6 +564,12 @@ function renderAdvice() {
     mark.setAttribute("aria-hidden","true");
     heading.append(mark,node("span",label));
     const roleHeader = node("div", "", "role-header");
+    if(role===roleAdvice.strongest?.role){
+      roleHeader.classList.add('is-strongest');
+      const badge=node('span','Strongest','strongest-role-badge');
+      badge.title=roleAdvice.strongest.standoutCount+' heroes ahead in multiple stat areas';
+      heading.append(badge);
+    }
     roleHeader.append(heading);
     const intro=node("div","","role-intro");
     const rankBlock=rankControls(role);intro.append(rankBlock);
