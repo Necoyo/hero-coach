@@ -90,16 +90,17 @@ async function loadCatalog() {
     if (Array.isArray(latest) && latest.length && latest.every(hero => typeof hero.key === "string" && typeof hero.name === "string" && ["support","damage","tank"].includes(hero.role))) catalog = latest;
   } catch {}
 }
-async function refresh() {
+async function refresh({checkSite = false} = {}) {
   if (busy) return;
   busy = true;
   let refreshStage = "preparing the refresh";
   const token = generation;
   try {
-    notice("Starting profile refresh…");
+    notice(checkSite?"Checking for a site update…":"Starting profile refresh…");
     for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=true;}
     const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Refreshing…";
     renderAdvice();
+    if(checkSite && await reloadUpdatedSite())return;
     captureProgress();
     refreshStage = "loading the profile sources";
     // The catalog has a complete local fallback. Refresh it in the background so

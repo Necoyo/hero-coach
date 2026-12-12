@@ -34,7 +34,42 @@ function setAccount(next,enablePersonal = false) {
   persist();
   render();
 }
-byId("refresh").onclick = refresh;
+const siteUpdateParam = "hero-coach-update";
+function siteAssets(page) {
+  const elements = page.querySelectorAll('script[src^="assets/js/"], link[rel="stylesheet"][href^="assets/css/"]');
+  return Array.from(elements, element => element.getAttribute("src") || element.getAttribute("href")).join("\n");
+}
+async function reloadUpdatedSite() {
+  if (!["http:", "https:"].includes(location.protocol)) return false;
+  const url = new URL(location.href);
+  url.searchParams.set(siteUpdateParam, String(Date.now()));
+  try {
+    const response = await fetch(url, {cache:"no-store", mode:"same-origin", signal:AbortSignal.timeout(2500)});
+    if (!response.ok) return false;
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    const assets = siteAssets(page);
+    if (!page.getElementById("accountForm") || !assets || assets === siteAssets(document)) return false;
+    const context = {account, profileProvider, personal, selectedRole, wallpaper, streetSeason};
+    history.replaceState({...history.state, heroCoachUpdate:context}, "", url);
+    notice("Site update found. Reloading…");
+    location.reload();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function restoreAfterSiteUpdate() {
+  const context = history.state?.heroCoachUpdate;
+  if (!context) return;
+  const url = new URL(location.href);
+  url.searchParams.delete(siteUpdateParam);
+  const {heroCoachUpdate, ...state} = history.state;
+  history.replaceState(state, "", url);
+  const next = context.account;
+  if (next.player !== account.player || next.platform !== account.platform || next.region !== account.region) setAccount(next);
+  ({profileProvider, personal, selectedRole, wallpaper, streetSeason} = context);
+}
+byId("refresh").onclick = () => refresh({checkSite:true});
 byId('profileProvider').onchange=()=>{if(busy){byId('profileProvider').value=profileProvider;return;}profileProvider=byId('profileProvider').value;persist();refresh();};
 byId("resetSuggestions").onclick = resetSuggestions;
 byId("undoDismissal").onclick=undoIgnored;
@@ -44,8 +79,9 @@ byId("accountForm").onsubmit = async event => {
   const name=byId("battletag").value.trim();
   const tag = name.includes("#") ? name : name+"#"+byId("tagNumber").value.trim();
   if (!/^.{2,32}#[0-9]{3,12}$/.test(tag)) { notice("Enter a complete BattleTag, for example Name#1234.",true); return; }
-  setAccount({player:tag.replace(/#(\d+)$/,"-$1"),platform:byId("platform").value,region:byId("region").value});
-  await refresh();
+  const next = {player:tag.replace(/#(\d+)$/,"-$1"),platform:byId("platform").value,region:byId("region").value};
+  if (next.player !== account.player || next.platform !== account.platform || next.region !== account.region) setAccount(next);
+  await refresh({checkSite:true});
 };
 byId("accountToggle").onclick = () => {
   const panel = byId("accountSettings");
@@ -72,7 +108,7 @@ byId("save").onclick = () => {
   const url = URL.createObjectURL(blob);
   const link = node("a");
   link.href = url;
-  link.download = account.player + "-Overwatch.json";
+  link.download = account.player + "-OW2.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 };

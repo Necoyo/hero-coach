@@ -80,8 +80,9 @@ for(const link of document.querySelectorAll('header a[href="#connectionPanel"]')
 });
 
 try{
- setStreetSeason(streetSeason);
  restore();
+ restoreAfterSiteUpdate();
+ setStreetSeason(streetSeason);
  // Keep the last selected friend account when reopening this browser.
  byId("battletag").value = displayTag().split("#")[0]; byId("tagNumber").value = displayTag().split("#")[1];
  byId("platform").value = account.platform;
