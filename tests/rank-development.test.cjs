@@ -216,7 +216,7 @@ test('Less Aim changes main order across roles without overriding strong results
       const sample={games_played:50,games_won:25,time_played:30000};
       const gap={key:'${primary}',weight:.24,n:50,effect:-.85,difference:-3000,baseline:8000};
       const entry=(aim,areaBalance,effect,level='supported',rows=[],confidence=.6)=>({
-        aim,level,total:50,assessment:{areaBalance,effect,rows,confidence,scope:'same-rank'}
+        aim,level,total:50,assessment:{areaBalance,effect,rankingScore:12*effect,rows,confidence,scope:'same-rank'}
       });
       const entries={
         exceptional:entry(-3,3.5,.65),
@@ -502,6 +502,32 @@ test('role priorities and the balance of green, neutral and red areas decide sup
     assert.deepEqual([...result.picks],['role strengths','extra strength','one strength']);
     assert.equal(result.tied,0);
   }
+});
+
+test('support order gives measured gaps priority over breadth while still rewarding distinct strengths', () => {
+  const run=dashboard();
+  const result=run(`(()=>{
+    const sample={games_played:50,games_won:25,time_played:30000};
+    const data={
+      'broad':{rankingScore:2,areaBalance:3},
+      'decisive':{rankingScore:4,areaBalance:.75},
+      'balanced':{rankingScore:1.75,areaBalance:1.50},
+      'one edge':{rankingScore:1.75,areaBalance:.75},
+      'early star':{rankingScore:11,areaBalance:4}
+    };
+    candidates=()=>Object.keys(data).map(key=>({hero:{key,name:key,role:'support'},stats:sample,fit:{eligible:true}}));
+    adviceEvidence=hero=>hero.key==='early star'?{level:'limited',early:true}:{level:'supported'};
+    scoreParts=item=>({total:80-data[item.hero.key].rankingScore,assessment:data[item.hero.key]});
+    return {
+      order:roleRanking('support').map(item=>item.hero.key),
+      close:recommendations('support')[2].closeAlternative,
+      breadth:supportPeerOrder(data.broad).breadth
+    };
+  })()`);
+  assert.deepEqual(Array.from(result.order),['decisive','broad','balanced','one edge','early star']);
+  assert.equal(result.close.name,'one edge');
+  assert.equal(result.close.gap,.375);
+  assert.equal(result.breadth,1);
 });
 
 test('the full role list places neutral above a small red, and serious role deficits lower a pick', () => {

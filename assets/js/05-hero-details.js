@@ -281,7 +281,7 @@ function pickExplanation(item){
  const {level,early}=adviceEvidence(item.hero);
  box.append(comparisonTable(item.hero,a),coachingSignals(item.hero));
  const close=item.closeAlternative||recommendations(item.hero.role).find(pick=>pick.hero.key===item.hero.key)?.closeAlternative;
- if(close)box.append(node('p',close.name+' is also a reasonable main. Both have a similar balance against peers, within '+fmt(close.gap)+' index points at third place.','comparison-scope'));
+ if(close)box.append(node('p',close.name+' is close to third place, within '+(item.hero.role==='support'?rareRateFormat.format(close.gap)+' support ranking points':fmt(close.gap)+' index points')+'.','comparison-scope'));
  const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · Platinum baseline for an unranked role':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
  box.append(node('p',cohort,'comparison-scope'));
  box.append(nextRankGuidance(item.hero));
@@ -292,7 +292,10 @@ function pickExplanation(item){
  box.append(evidenceDetails);
  box.append(node('strong','Why this position'));
  if(level==='supported'){
-  box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
+  if(item.hero.role==='support'){
+   const {metrics,breadth,total}=supportPeerOrder(a),format=rareRateFormat.format;
+   box.append(node('p',a.reason+'. Support ranking score '+format(total)+' points · '+format(metrics)+' from weighted peer gaps · '+(breadth>0?'+':'')+format(breadth)+' for balance across areas.'));
+  }else box.append(node('p',a.reason+'. Same-hero metrics contribute '+fmt(w.peerAdjustment)+' index points.'));
   if(a.state==='below')box.append(node('p','Your measured performance trails the benchmark overall.'));
   const roleStats={
    support:'Healing and rescue stats share one ally-care score. Better evidence gives saves, protects and revives more of that weight.',
@@ -331,7 +334,7 @@ function pickExplanation(item){
    calculation.append(row);
   }
  }
- calculation.append(node('p','The index starts at 50 and settles close positions after comparing the evidence and role performance. Lower confidence reduces the index. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
+ calculation.append(node('p','The index starts at 50 and '+(item.hero.role==='support'?'breaks ties after the support ranking score':'settles close positions after comparing the evidence and role performance')+'. Lower confidence reduces the index. Index '+fmt(w.total)+'.'));box.append(calculation);return box;
 }
 
 function infoPopover(label,content,hero=null,heading=null){

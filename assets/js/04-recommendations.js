@@ -81,7 +81,7 @@ function compareTankTiebreak(a,b){
  if(!a||!b)return Number(Boolean(b))-Number(Boolean(a));
  return a.gaps-b.gaps||a.survivalGap-b.survivalGap||b.impactBand-a.impactBand;
 }
-function lessAimRanking(parts,group,band,evidenceBand){
+function lessAimRanking(parts,group,peerOrder,evidenceBand,role){
  if(!personal||group<2)return null;
  const {assessment,aim}=parts;
  const comparable=['same-rank','target-rank'].includes(assessment.scope);
@@ -93,10 +93,10 @@ function lessAimRanking(parts,group,band,evidenceBand){
  // Weaker stats shrink the boost. Strong observed results on a precise
  // hero reduce the penalty because the player already makes the kit work.
  const synergy=aim>0?(shortfall?0:Math.min(1,Math.max(0,1+2.5*effect))):Math.max(0,1-2.5*Math.max(0,effect));
- // One aim rating step is worth two performance bands with a supported
- // comparison, or one provisional point when peer evidence is thinner.
- const credit=aim*synergy*(group===3?2:1);
- return {shortfall,credit,order:(group===3?band:3*evidenceBand)+credit};
+ // Support uses weighted peer points instead of the wider breadth bands.
+ // Match the bonus to the scale so aim preference cannot bury a large lead.
+ const credit=aim*synergy*(group===3&&role!=='support'?2:1);
+ return {shortfall,credit,order:(group===3?peerOrder:3*evidenceBand)+credit};
 }
 function compareLessAim(a,b){
  if(!a||!b)return 0;
@@ -154,6 +154,13 @@ function compareSmallerSamples(ranked){
  }
  return supported.flatMap((item,index)=>[...(promoted.get(index)||[]),item]).concat(rest);
 }
+function supportPeerOrder(assessment){
+ const metrics=assessment.rankingScore??0;
+ // Breadth rewards distinct strengths, capped so a small change in a
+ // stat's verdict cannot outweigh a substantial difference in peer impact.
+ const breadth=Math.max(-1,Math.min(1,.5*(assessment.areaBalance??0)));
+ return {metrics,breadth,total:metrics+breadth};
+}
 function roleRanking(role){
  const pool=candidates(role).filter(item=>!ignoredHeroes.has(item.hero.key)).map(item=>{
   const {level,early,usableComparison}=adviceEvidence(item.hero),parts=level==='unassessed'?null:scoreParts(item);
@@ -166,13 +173,14 @@ function roleRanking(role){
   // Keep the neutral band exclusive to a balanced result. A small net
   // shortfall must still rank below a genuinely neutral comparison.
   const band=Math.abs(balance)<1e-8?0:Math.sign(balance)*Math.max(1,Math.round(4*Math.abs(balance)));
-  const aimFit=lessAimRanking(parts,group,band,evidenceBand);
+  const peerOrder=role==='support'&&level==='supported'?supportPeerOrder(parts.assessment).total:band;
+  const aimFit=lessAimRanking(parts,group,peerOrder,evidenceBand,role);
   const tankCore=role==='tank'&&group>=2?tankTiebreak(parts.assessment):null;
-  return {...item,level,early,usableComparison,group,experience,evidenceBand,band,parts,tankCore,aimFit};
+  return {...item,level,early,usableComparison,group,experience,evidenceBand,band,peerOrder,parts,tankCore,aimFit};
  });
  const ranked=pool.sort((a,b)=>
   b.group-a.group
-  ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.band-a.band||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
+  ||(a.group>0&&(compareLessAim(a.aimFit,b.aimFit)||b.evidenceBand-a.evidenceBand||b.peerOrder-a.peerOrder||compareTankTiebreak(a.tankCore,b.tankCore)||b.parts.total-a.parts.total))
   ||(a.group===0&&b.experience-a.experience)
   ||a.hero.name.localeCompare(b.hero.name));
  return compareSmallerSamples(ranked);
@@ -180,8 +188,8 @@ function roleRanking(role){
 function recommendations(role){
  const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
  const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
- if(third?.level==='supported'&&runnerUp?.level==='supported'&&runnerUp.band===third.band&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
-  const gap=third.parts.total-runnerUp.parts.total;
+ if(third?.level==='supported'&&runnerUp?.level==='supported'&&(role==='support'||runnerUp.band===third.band)&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
+  const gap=role==='support'?third.peerOrder-runnerUp.peerOrder:third.parts.total-runnerUp.parts.total;
   if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  }
  return picks.map((item,index)=>{
