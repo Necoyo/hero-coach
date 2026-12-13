@@ -88,12 +88,12 @@ function tankTiebreak(assessment){
  const core=assessment.rows.filter(row=>row.n>=10&&Number.isFinite(row.points));
  const damage=core.find(row=>row.key==='damage'),deaths=core.find(row=>row.key==='deaths');
  if(!damage||!deaths)return null;
- const mitigation=core.find(row=>row.key==='mitigation');
  const clearGap=row=>row.effect<=-.5&&meaningfulMetric(row);
  const survivalGap=Number(clearGap(deaths));
  // Use confidence-adjusted points. The death bonus already depends on
- // contribution, and mitigation only counts when both sides measured it.
- const impact=damage.points+deaths.points+(mitigation?.points??0);
+ // contribution. Mitigation and matched protection share a bounded budget.
+ const protection=core.filter(row=>row.key==='mitigation'||row.protection);
+ const impact=damage.points+deaths.points+protection.reduce((sum,row)=>sum+row.points,0);
  return {gaps:Number(clearGap(damage))+survivalGap,survivalGap,impactBand:Math.round(2*impact)};
 }
 function compareTankTiebreak(a,b){

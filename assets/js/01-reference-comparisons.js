@@ -1,6 +1,6 @@
 // Hero Coach application section: 01-reference-comparisons.js
 
-const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUtility} = HeroCoachReference;
+const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUtility, tankProtectionLimits, tankProtectionReadings, tankProtectionPeerKey} = HeroCoachReference;
 
 // Reference data are account/platform/hero scoped; missing data never becomes a zero statistic.
 const referenceCache={},referenceBatch={},referencePending=new Set(),referencePendingInputs=new Map();
@@ -99,12 +99,25 @@ function peerMetricDirection(row,canPraiseSurvival){
  if(row.key==='deaths'&&row.effect>0&&!canPraiseSurvival)return 0;
  return Math.sign(row.effect);
 }
+function tankProtectionComparison(group,samples){
+ if(!['same-rank','target-rank'].includes(group?.scope))return null;
+ // Choose one ability using measurement quality, before looking at which
+ // comparison makes the player look better. Never compare across mode scopes.
+ const options=tankProtectionReadings(samples).flatMap(reading=>{
+  const peer=group.metrics[tankProtectionPeerKey(reading)];
+  if(!(peer?.n>=10)||!Number.isFinite(peer.median)||peer.median<=0)return [];
+  const weight=reading.limit*(reading.seconds/(reading.seconds+1800))*(peer.n/(peer.n+20));
+  return [{...reading,peer,weight}];
+ });
+ return options.sort((a,b)=>b.weight-a.weight)[0]??null;
+}
 function performanceAreas(rows,canPraiseSurvival,role){
  const groups=new Map();
  const comparesRescues=role==='support'&&rows.some(row=>supportRescueMetric(row.key));
  for(const row of rows){
   const utility=row.key.startsWith('utility:'),finishing=['finals','elims'].includes(row.key);
-  const area=comparesRescues&&(row.key==='healing'||supportRescueMetric(row.key))?'Ally care'
+  const area=role==='tank'&&(row.key==='mitigation'||row.protection)?'Protection'
+   :comparesRescues&&(row.key==='healing'||supportRescueMetric(row.key))?'Ally care'
    :role==='support'&&(utility||row.key==='assists')?'Team utility'
    :role==='support'&&(finishing||row.key==='damage')?'Offensive pressure'
    :utility?'Hero utility':finishing?'Finishing':row.key==='deaths'?'Survival':metricName(row.key);
@@ -112,7 +125,7 @@ function performanceAreas(rows,canPraiseSurvival,role){
   group.weight+=row.weight;
   const direction=peerMetricDirection(row,canPraiseSurvival);
   // Serious shortfalls cost more, especially in high-weight role areas.
-  const core=!utility&&row.key!=='assists';
+  const core=!utility&&!row.protection&&row.key!=='assists';
   const penalty=direction<0&&core?1+.8*Math.max(0,-row.effect-.5):1;
   group.votes+=direction*penalty*row.weight;
   groups.set(area,group);
@@ -155,31 +168,38 @@ function performanceAssessment(hero){
  if(!n||!seconds)return {...empty,group,scope:group?.scope??null,reason:'No personal hero sample is available.'};
  if(!detailCoverage)return {...empty,group,scope:group?.scope??null,reason:'Waiting for matching detailed personal stats.'};
  if(!group)return {...empty,reason:'Too few compatible same-hero measurements; at least three references per metric are needed.'+(r.partial?' Collection in progress: '+r.checked+' / '+r.discovered+' profiles checked.':'')};
- const values=personalRates(hero,samples),weights=performanceWeights(hero),rows=[];
+ const ownRates=personalRates(hero,samples),weights=performanceWeights(hero),rows=[];
  // Ability counters can appear mid-season. Keep thin comparisons visible until
  // both a minimum sample and half the matched group report the counter.
  const minimum=abilityReferenceMinimum(group);
  const usableBenchmark=b=>b&&b.n>=(group.source==='counterwatch'&&b.source!=='counterwatch'?10:3)&&Number.isFinite(benchmarkValue(b));
+ const protection=hero.role==='tank'?tankProtectionComparison(group,samples):null;
+ const values=protection?{...ownRates,[protection.key]:protection.value}:ownRates;
  const utilityKeys=Object.keys(values).filter(k=>{
   const b=group.metrics[k];
   return k.startsWith('utility:')&&k!=='utility:knockback_kills_avg_per_10_min'&&b?.n>=minimum&&usableBenchmark(b)
+   &&(hero.role!=='tank'||!tankProtectionLimits[k])
    &&(hero.role!=='support'||!supportRescueMetric(k)||benchmarkValue(b)>0);
  });
  const outputWeights=hero.role==='support'?supportOutputWeights(weights,utilityKeys,group.metrics)
   :Object.fromEntries(utilityKeys.map(key=>[key,weights.utility/utilityKeys.length]));
  const finishingKeys=['finals','elims'].filter(k=>Number.isFinite(values[k])&&usableBenchmark(group.metrics[k]));
  for(const [key,value]of Object.entries(values)){
-  if(key.startsWith('utility:')&&!utilityKeys.includes(key))continue;
-  const b=group.metrics[key],weight=outputWeights[key]??(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
+  const defensive=protection?.key===key;
+  if(!defensive&&key.startsWith('utility:')&&!utilityKeys.includes(key))continue;
+  const b=defensive?protection.peer:group.metrics[key];
+  const weight=defensive?protection.weight:key==='mitigation'&&protection?weights.mitigation-protection.weight
+   :outputWeights[key]??(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
   if(!weight||!usableBenchmark(b))continue;
   const baseline=benchmarkValue(b),community=b.source==='counterwatch';
   // The provider publishes averages and match counts. Use a relative scale
   // and discount repeated or differently scoped match observations.
   const spread=community?Math.abs(baseline)*.40:b.q75-b.q25;
-  const scale=Math.max(spread,Math.abs(baseline)*.25,key==='deaths'?.5:key.startsWith('utility:')?.1:.5),direction=key==='deaths'?-1:1;
+  const floor=(key.startsWith('utility:')||defensive)?.1:.5;
+  const scale=Math.max(spread,Math.abs(baseline)*.25,floor),direction=key==='deaths'?-1:1;
   const effect=Math.max(-1,Math.min(1,direction*(value-baseline)/scale));
   const confidence=community?.86*b.n/(b.n+100):b.n/(b.n+8);
-  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline});
+  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline,protection:defensive?{mode:protection.mode,seconds:protection.seconds}:null});
  }
  if(!rows.some(r=>r.key==='deaths')||!rows.some(r=>r.key===primary))return {...empty,rows,group,scope:group.scope,reason:'Survival and '+primary+' need compatible comparisons before personal fit can be scored.'};
  const coverage=rows.reduce((n,r)=>n+r.weight,0),sample=Math.min(n/(n+15),seconds/(seconds+5400));
@@ -201,7 +221,7 @@ function performanceAssessment(hero){
  }
  const score=rows.reduce((sum,row)=>sum+row.points,0),effect=score/(12*confidence);
  const rankingScore=rows.reduce((sum,row)=>sum+(row.rankingPoints??0),0);
- const finishingRows=rows.filter(r=>r.key==='finals'||r.key==='elims'),coreRows=rows.filter(r=>!r.key.startsWith('utility:')&&r.key!=='finals'&&r.key!=='elims');
+ const finishingRows=rows.filter(r=>r.key==='finals'||r.key==='elims'),coreRows=rows.filter(r=>!r.protection&&!r.key.startsWith('utility:')&&r.key!=='finals'&&r.key!=='elims');
  if(finishingRows.length){const finishWeight=finishingRows.reduce((n,r)=>n+r.weight,0),finishEffect=finishingRows.reduce((n,r)=>n+r.effect*r.weight,0)/finishWeight;coreRows.push({key:'finishing',weight:finishWeight,effect:finishEffect});}
  const severeCore=coreRows.filter(r=>r.weight>=.08&&r.effect<=-.75).length;
  const risk=n>=20&&seconds>=7200&&confidence>=.30&&severeCore>=2&&effect<-.35;

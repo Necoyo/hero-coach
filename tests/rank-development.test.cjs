@@ -990,7 +990,53 @@ test('one-mode measurements remain visible with coverage and without a combined 
     return [protection[1].text,protection[1].children[0].text,protection[2].text,protection[3].children[0].text,
       overhealth[1].text,overhealth[1].children[0].text,overhealth[3].children[0].text];
   })()`);
-  assert.deepEqual([...result],['22','Competitive only · 6 min','19','Not scored','1,000','Quick Play only · 33 min','—']);
+  assert.deepEqual([...result],['22','Competitive only · 6 min','Unavailable','—','1,000','Quick Play only · 33 min','—']);
+});
+
+test('tank protection adds one measured contribution with matched peers and a shared mitigation budget', () => {
+  const run = dashboard();
+  const result = run(`(() => {
+    const hero={key:'sigma',name:'Sigma',role:'tank'};
+    profile={competitive:{pc:{season:25,tank:{division:'diamond'}}}};
+    combinedHero=()=>({games_played:100,time_played:27000});
+    const makeRate=(median,n=30)=>({median,n,q25:median*.75,q75:median*1.25});
+    const players='utility:players_protected_avg_per_10_min',health='context:overhealth_created_avg_per_10_min';
+    const index=(key,mode)=>tankProtectionPeerKey({key,mode});
+    const group={division:'diamond',scope:'same-rank',n:40,metrics:{
+      damage:makeRate(10000),deaths:makeRate(5),mitigation:makeRate(8000),
+      [players]:makeRate(2,39),[index(players,'quickplay')]:makeRate(1,39),
+      [index(health,'quickplay')]:makeRate(800,10),[index(players,'competitive')]:makeRate(12,40)
+    }};
+    referenceResult=()=>({own:{division:'diamond',season:25},current:group});
+    const makeSamples=playersProtected=>[
+      {mode:'quickplay',seconds:21600,raw:{average:{hero_damage_done_avg_per_10_min:10000,deaths_avg_per_10_min:5,damage_mitigated_avg_per_10_min:8000},hero_specific:{overhealth_created_avg_per_10_min:1500}}},
+      {mode:'competitive',seconds:5400,raw:{average:{hero_damage_done_avg_per_10_min:10000,deaths_avg_per_10_min:5,damage_mitigated_avg_per_10_min:8000},hero_specific:{players_protected_avg_per_10_min:playersProtected}}}
+    ];
+    personalSamples=()=>makeSamples(21);
+    const up=performanceAssessment(hero), row=up.rows.find(m=>m.protection);
+    const visible=comparisonRows(hero,up).find(m=>m.key===players);
+    personalSamples=()=>makeSamples(0);
+    const down=performanceAssessment(hero);
+    const weaker=down.rows.find(m=>m.protection);
+    delete group.metrics[index(players,'competitive')];
+    delete group.metrics[index(health,'quickplay')];
+    const unmatched=performanceAssessment(hero);
+    return {row,visible,weaker,upScore:up.rankingScore,downScore:down.rankingScore,
+      budget:row.weight+up.rows.find(m=>m.key==='mitigation').weight,
+      selected:up.rows.filter(m=>m.protection).length,area:up.areas.includes('Protection'),
+      unmatched:unmatched.rows.some(r=>r.key===players||r.key===health)};
+  })()`);
+  assert.equal(result.row.baseline,12);
+  assert.equal(result.row.protection.mode,'competitive');
+  assert.equal(result.visible.value,21);
+  assert.equal(result.visible.difference,9);
+  assert.equal(result.visible.scored,true);
+  assert.equal(result.selected,1);
+  assert.ok(result.area);
+  assert.equal(result.budget,.20);
+  assert.ok(result.upScore>0&&result.downScore<0);
+  assert.equal(result.weaker.key,result.row.key,'selection must ignore the direction of the player’s result');
+  assert.equal(result.unmatched,false);
 });
 
 test('Counterwatch takes precedence for matched scores and retains career-only metrics', () => {

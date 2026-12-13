@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),crypto=require('node:crypto');
-const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup} = require('../assets/js/00-peer-profiles.js');
+const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup, tankProtectionLimits} = require('../assets/js/00-peer-profiles.js');
 const HOUR=3600000;
 const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
@@ -168,11 +168,13 @@ async function main(){
  const rows={pc:[...old.pc],console:[...old.console]};let lastStart=0,gate=Promise.resolve(),stop=false,requests=0,errors=0,publicProfiles=0,added=0,checked=0;
  const usableBefore=Object.fromEntries(platforms.map(platform=>[platform,capRows(old[platform],now)]));
  const coverageBefore=Object.fromEntries(platforms.map(platform=>[platform,saved?coverage(usableBefore[platform]):previousReport.platforms?.[platform]?.groups||[]]));
- const retainedTank=new Set(),existingTank=new Set();
+ const retainedTank=new Set(),existingTank=new Set(),protectionBackfill=new Set();
  for(const row of [...usableBefore.pc,...usableBefore.console]){
   if(!tankCore(row))continue;
   const key=rowIdentity(row)+'|'+tankCohortKey(row);
   existingTank.add(key);
+  const metrics=Object.keys(row.metrics);
+  if(metrics.some(key=>tankProtectionLimits[key])&&!metrics.some(key=>key.startsWith('tank-protection:')))protectionBackfill.add(rowIdentity(row));
   if(now-row.at<peerMaxAge-4*24*HOUR)retainedTank.add(key);
  }
  const rankedIds={pc:new Set(),console:new Set()},measuredIds={pc:new Set(),console:new Set()};
@@ -251,9 +253,9 @@ async function main(){
  const observedAt=e=>previousTimes.get(hash(identity(e.id)))||0;
  for(const e of Object.values(state.players))if(observedAt(e))e.usable=true;
  const eligible=Object.values(state.players).filter(e=>!e.retryAt||e.retryAt<=now).filter(e=>now-(e.checkedAt||observedAt(e))>(saved?24:3)*HOUR);
- // Fetch unseen profiles first; rotate old successful profiles before their rows expire.
+ // Backfill scope for known tank measurements once, then rotate older profiles.
  const retained=e=>observedAt(e)>0&&now-observedAt(e)<peerMaxAge-4*24*HOUR;
- const priority=e=>{const at=e.checkedAt||observedAt(e);if(!saved&&at&&e.usable&&now-at<4*24*HOUR)return 6;if(!retained(e)&&e.usable&&observedAt(e))return 5;if(!at&&e.observed)return 4;if(!at&&e.sourceUpdatedAt&&now-e.sourceUpdatedAt<90*24*HOUR)return 3;if(!at)return 2;return retained(e)?0:1;};
+ const priority=e=>{const at=e.checkedAt||observedAt(e);if(saved&&!e.protectionChecked&&protectionBackfill.has(hash(identity(e.id))))return 7;if(!saved&&at&&e.usable&&now-at<4*24*HOUR)return 6;if(!retained(e)&&e.usable&&observedAt(e))return 5;if(!at&&e.observed)return 4;if(!at&&e.sourceUpdatedAt&&now-e.sourceUpdatedAt<90*24*HOUR)return 3;if(!at)return 2;return retained(e)?0:1;};
  eligible.sort((a,b)=>priority(b)-priority(a)||hash(a.id+state.run).localeCompare(hash(b.id+state.run)));
  const {queue,targeted}=tankQueue(eligible,coverageBefore,budget,now,(entry,hint)=>
   retainedTank.has(hash(identity(entry.id))+'|'+tankCohortKey(hint)));
@@ -279,6 +281,7 @@ async function main(){
   }
   // Commit a complete response together. An extraction error leaves the previous
   // measurements intact, while a successful private/empty response removes them.
+  if(payload.summary&&payload.stats)entry.protectionChecked=true;
   const playerHash=hash(identity(id));
   for(const platform of platforms)rows[platform]=replaceMeasurements(rows[platform],replacement[platform],playerHash);
   entry.usable=Boolean(replacement.pc.length||replacement.console.length);

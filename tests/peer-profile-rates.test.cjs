@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {combineRates} = require('../assets/js/00-peer-profiles.js');
+const {combineRates,extract,tankProtectionPeerKey} = require('../assets/js/00-peer-profiles.js');
 
 test('ability protection counters remain separate from scoreboard mitigation and rankings', () => {
   const raw={hero_specific:{overhealth_created_avg_per_10_min:900,damage_blocked:1500,sound_barrier_damage_mitigated:6000}};
@@ -16,6 +16,26 @@ test('ability protection counters remain separate from scoreboard mitigation and
 function sample(mode, seconds, raw, summary) {
   return {mode, seconds, raw: {game: {time_played: seconds}, ...raw}, summary};
 }
+
+test('the tank collector publishes a protection benchmark input only for the observed mode', () => {
+  const hero='sigma';
+  const block=(seconds,values)=>[{category:'game',stats:[{key:'time_played',value:seconds},{key:'games_played',value:6}]},
+    {category:'hero_specific',stats:Object.entries(values).map(([key,value])=>({key,value}))}];
+  const payload={
+    summary:{competitive:{pc:{season:25,tank:{division:'platinum'}}}},
+    stats:{pc:{
+      quickplay:{career_stats:{[hero]:block(2000,{overhealth_created_avg_per_10_min:900})}},
+      competitive:{career_stats:{[hero]:block(2800,{players_protected_avg_per_10_min:0})}}
+    }}
+  };
+  const tank=extract(payload,'Peer-1234','pc',hero,'tank');
+  const protection='utility:players_protected_avg_per_10_min';
+  assert.equal(tank.metrics[tankProtectionPeerKey({key:protection,mode:'competitive'})],0);
+  assert.equal(tank.metrics[tankProtectionPeerKey({key:protection,mode:'quickplay'})],undefined);
+  assert.equal(tank.metrics[tankProtectionPeerKey({key:protection,mode:null})],undefined);
+  const dps=extract(payload,'Peer-1234','pc',hero,'damage');
+  assert.ok(Object.keys(dps.metrics).every(key=>!key.startsWith('tank-protection:')));
+});
 
 test('a short observed mode cannot stand in for the whole career', () => {
   const comp = sample('competitive', 600, {average: {healing_done_avg_per_10_min: 9000}});
