@@ -4,7 +4,7 @@ const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUt
 
 // Reference data are account/platform/hero scoped; missing data never becomes a zero statistic.
 const referenceCache={},referenceBatch={},referencePending=new Set(),referencePendingInputs=new Map();
-const referenceLabels={damage:'Hero damage',healing:'Healing',deaths:'Deaths',finals:'Final blows',elims:'Eliminations',assists:'Assists',mitigation:'Mitigation'};
+const referenceLabels={damage:'Hero damage',healing:'Healing',deaths:'Deaths',finals:'Final blows',elims:'Eliminations',assists:'Assists',mitigation:'Damage Mitigated (MIT)'};
 const referenceBase='https://raw.githubusercontent.com/Necoyo/hero-coach/main/references/';
 const counterwatchMinimum=100, counterwatchMaxAge=4*86400000;
 let counterwatchLoad;

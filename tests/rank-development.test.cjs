@@ -956,21 +956,21 @@ test('stat-table verdicts follow metric direction and sample quality',()=>{
   assert.equal(run("comparisonVerdict({...good,difference:null},true)"),null);
 });
 
-test('Tank mitigation distinguishes an unreported value from a measured zero', () => {
+test('Scoreboard MIT preserves the benchmark and distinguishes a missing personal value from a measured zero', () => {
   const run = dashboard();
   const cells = run(`(() => {
     const hero = {key:'sigma', name:'Sigma', role:'tank'};
-    const assessment = {rows:[], group:{metrics:{}}};
+    const assessment = {rows:[], group:{source:'counterwatch',metrics:{mitigation:{average:14000,n:25000,source:'counterwatch'}}}};
     node = (tag, text='') => ({tag, text, children:[], append(...items){this.children.push(...items)}, setAttribute(){}});
     combinedHero = () => ({games_played:50, time_played:36000});
     const row = () => comparisonTable(hero,assessment).children[0].children[2].children
-      .find(row => row.children[0].text === 'Mitigation').children;
+      .find(row => row.children[0].text === 'Damage Mitigated (MIT)').children;
     personalSamples = () => [{mode:'quickplay',seconds:600,raw:{hero_specific:{overhealth_created_avg_per_10_min:500}}}];
     const missing = row();
     personalSamples = () => [{mode:'quickplay',seconds:600,raw:{average:{damage_mitigated_avg_per_10_min:0}}}];
-    return [missing[1].text, missing[3].children[0].text, row()[1].text];
+    return [missing[0].children[0].text, missing[1].text, missing[2].text, missing[3].children[0].text, row()[1].text];
   })()`);
-  assert.deepEqual([...cells], ['Not reported','Not scored','0']);
+  assert.deepEqual([...cells], ['Counterwatch avg · 25,000 matches','Match data needed','14,000','—','0']);
 });
 
 test('one-mode measurements remain visible with coverage and without a combined difference', () => {

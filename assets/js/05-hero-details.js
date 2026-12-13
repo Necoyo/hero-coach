@@ -171,22 +171,21 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
   const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:'),abilityContext=m.key.startsWith('context:');
   const thinAbility=ability&&!m.protection&&m.n>0&&m.n<minimum;
   const missingMitigation=m.key==='mitigation'&&m.value===null;
-  const context=m.defensive?'Ability stat · not used in this score':abilityContext?'Public profile · ability stat':missingMitigation?'Public profile does not report scoreboard mitigation'
+  const context=m.defensive?'Ability stat · not used in this score':abilityContext?'Public profile · ability stat'
     :(ability||m.key==='mitigation')&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
   const sample=m.protection?(m.protection.mode?modes[m.protection.mode]:'Competitive + Quick Play')+' peers · '+benchmarkSample(m)
     :m.source==='counterwatch'?'Counterwatch avg · '+benchmarkSample(m)
     :(community?'Career median · ':'')+benchmarkSample(m);
-  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored?'':' · context only'):m.n?'Only '+m.n+' references':context));
-  if(missingMitigation&&m.n>0)label.append(node('small',context));
+  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored||missingMitigation?'':' · context only'):m.n?'Only '+m.n+' references':context));
   const rare=(ability||abilityContext)&&[m.value,m.baseline].some(v=>v>0&&v<1);
   const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
   const format=rare||needsDetail?rareRateFormat.format:fmt;
-  const you=node('td',m.value===null?(missingMitigation?'Not reported':'Missing'):format(m.value),m.value===null?'missing-value':'your-value'),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline),m.baseline===null?'missing-value':'peer-value'),gap=node('td','','metric-gap');
+  const you=node('td',m.value===null?(missingMitigation?'Match data needed':'Missing'):format(m.value),m.value===null?'missing-value':'your-value'),peer=node('td',m.baseline===null?'Unavailable':format(m.baseline),m.baseline===null?'missing-value':'peer-value'),gap=node('td','','metric-gap');
   if(m.modeSample){
    const minutes=m.modeSample.seconds<60?'<1 min':Math.floor(m.modeSample.seconds/60)+' min';
    you.append(node('small',modes[m.modeSample.mode]+' only · '+minutes));
   }
-  if(m.difference===null)gap.append(node('span',m.key==='mitigation'||(m.modeSample&&m.baseline!==null)?'Not scored':'—'));else{
+  if(m.difference===null)gap.append(node('span',m.modeSample&&m.baseline!==null?'Not scored':'—'));else{
    const roundedEqual=format(m.value)===format(m.baseline);
    gap.append(node('strong',roundedEqual&&m.difference!==0?'≈ 0':(m.difference>0?'+':'')+format(m.difference)));
    if(!thinAbility&&m.percent!==null&&Math.abs(m.percent)>=.5)gap.append(node('small',fmt(Math.abs(m.percent))+'% '+(m.difference>0?'more':'less')));
