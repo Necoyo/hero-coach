@@ -32,6 +32,12 @@ test('hero abilities keep one canonical value and their own reporting coverage',
   assert.equal(metrics['utility:ultimates_negated_avg_per_10_min'],1);
   assert.equal(Object.keys(metrics).length,2);
 });
+
+test('knockback kills use the reported rate in the game section', () => {
+  const quickplay=sample('quickplay',1200,{game:{time_played:1200,knockback_kills:20,knockback_kills_avg_per_10_min:4}});
+  const competitive=sample('competitive',600,{game:{time_played:600,knockback_kills_avg_per_10_min:1}});
+  assert.equal(combineRates([quickplay,competitive]).metrics['utility:knockback_kills_avg_per_10_min'],3);
+});
 test('tank collection uses sparse exact cohorts and leaves room for broad discovery', () => {
   const {tankQueue}=require('../scripts/collect-references.cjs');
   const now=Date.now();

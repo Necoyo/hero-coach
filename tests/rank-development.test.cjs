@@ -169,6 +169,41 @@ test('real elimination rates reach the comparison table for all roles', () => {
   assert.equal(run("eliminations('mizuki','support').baseline"),10.3);
 });
 
+test('missing Competitive details do not erase a substantial Quick Play record', () => {
+  const run=dashboard();
+  run(`
+    const hero={key:'moira',role:'support',name:'Moira'};
+    const at=Date.now();
+    const source=(games_played,time_played)=>({source:'OverFast',at,stats:{heroes:{
+      moira:{games_played,games_won:Math.floor(games_played/2),time_played}
+    }}});
+    data={quickplay:source(500,250000),competitive:source(12,7000)};
+    const details=(time_played)=>({source:'OverFast',at,stats:{moira:{
+      game:{time_played,knockback_kills_avg_per_10_min:4},
+      average:{healing_done_avg_per_10_min:8100,hero_damage_done_avg_per_10_min:7000,
+        deaths_avg_per_10_min:5,eliminations_avg_per_10_min:18,assists_avg_per_10_min:11,final_blows_avg_per_10_min:6}
+    }}});
+    career={quickplay:details(250000),competitive:details(7000)};
+    const benchmark=(average)=>({average,n:17000,source:'counterwatch'});
+    referenceCache[referenceKey(hero.key)]={version:2,state:'ready',at,own:{},current:{
+      division:'platinum',scope:'target-rank',source:'counterwatch',matches:17000,
+      metrics:{healing:benchmark(8000),damage:benchmark(6500),deaths:benchmark(6),
+        elims:benchmark(15),assists:benchmark(10),'utility:knockback_kills_avg_per_10_min':benchmark(2)}
+    }};
+    const full=performanceAssessment(hero).confidence;
+    delete career.competitive;
+    careerErrors.competitive='Source unavailable';
+    const partial=performanceAssessment(hero);
+  `);
+  assert.equal(run("adviceEvidence(hero).level"),'supported');
+  assert.ok(run('partial.confidence > 0 && partial.confidence < full'));
+  assert.match(run('partial.reason'),/97% of playtime has matching profile details/);
+  assert.equal(run("comparisonRows(hero,partial).find(row=>row.key==='utility:knockback_kills_avg_per_10_min').value"),4);
+  assert.equal(run("partial.rows.some(row=>row.key==='utility:knockback_kills_avg_per_10_min')"),false);
+  run('delete career.quickplay');
+  assert.equal(run("performanceAssessment(hero).state"),'unavailable');
+});
+
 test('one Quick Play game shows real hero rates and specific guidance without settling the pick', () => {
   const run=dashboard();
   const result=run(`(()=>{

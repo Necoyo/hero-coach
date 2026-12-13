@@ -148,15 +148,19 @@ const roleCriteria = {
   damage:{title:"DPS contribution",text:"Hero damage, finishing blows, eliminations, survival and offensive utility together form the DPS profile. High damage without finishing blows does not prove effective pressure. Aim stats depend on the weapon and measurement context.",fields:[['Hero damage','hero_damage_done'],['Final blows','final_blows'],['Eliminations','eliminations','eliminations'],['Deaths ↓','deaths','deaths']]},
   tank:{title:"Tank contribution",text:"Survival, pressure on heroes, finishing blows, available damage mitigation and utility together form the tank profile. Blocked damage and objective time alone do not prove good space control or protection. Assessing that timing requires replay footage.",fields:[['Hero damage','hero_damage_done'],['Final blows','final_blows'],['Deaths ↓','deaths','deaths'],['Mitigation','damage_mitigated'],['Objective contest time (sec)','objective_contest_time']]}
 };
-function personalMeasurements(key){
+function personalSamples(key){
  const samples=[];
  for(const mode of Object.keys(modes)){
   const entry=data[mode],detail=career[mode],summary=entry?.stats?.heroes?.[key];
   const matching=!entry?.source||!detail?.source||entry.source===detail.source;
-  const raw=matching?detail?.stats?.[key]:null;
+  const stale=entry?.source==='OverFast'&&(careerErrors[mode]||(Number.isFinite(entry.at)&&detail?.at<entry.at));
+  const raw=matching&&!stale?detail?.stats?.[key]:null;
   const seconds=raw?.game?.time_played||summary?.time_played;
-  if(seconds>0)samples.push({mode,raw,summary,seconds});
+  if(seconds>0)samples.push({mode,raw,summary,seconds,missingDetails:entry?.source==='OverFast'&&!raw});
  }
+ return samples;
+}
+function personalMeasurements(key,samples=personalSamples(key)){
  return HeroCoachReference.combineRates(samples).metrics;
 }
 function mitigationMetric(key){return personalMeasurements(key).mitigation??null;}

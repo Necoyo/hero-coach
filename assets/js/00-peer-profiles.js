@@ -61,6 +61,8 @@ function modeRates(raw,summary){
   const key=canonicalRateKey(sourceKey),metric='utility:'+key;
   if(sourceKey===key||rates[metric]===undefined)rates[metric]=value;
  }
+ const knockback=raw?.game?.knockback_kills_avg_per_10_min;
+ if(observed(knockback))rates['utility:knockback_kills_avg_per_10_min']=knockback;
  return rates;
 }
 function combineRates(samples){

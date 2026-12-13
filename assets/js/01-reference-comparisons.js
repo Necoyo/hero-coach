@@ -83,8 +83,8 @@ function supportOutputWeights(weights,utilityKeys,metrics){
   ...Object.fromEntries(other.map(key=>[key,weights.utility/2/other.length]))
  };
 }
-function personalRates(hero){
- return personalMeasurements(hero.key);
+function personalRates(hero,samples){
+ return personalMeasurements(hero.key,samples);
 }
 function metricName(key,hero){
  if(typeof key!=='string'||!key)return 'Other stat';
@@ -142,7 +142,11 @@ function performanceAssessment(hero){
  const currentRank=competitiveRankSet(profile,account.platform).roles[hero.role]?.division||null;
  const season=competitiveRankSet(profile,account.platform).season;
  if((currentRank&&(r.own.division==='ultimate'?'champion':r.own.division||null)!==(currentRank==='ultimate'?'champion':currentRank))||(Number.isInteger(season)&&r.own.season!==season))return {...empty,reason:'Role rank or season changed; refreshing the comparison.'};
- for(const [mode,entry]of Object.entries(data)){if(entry.stats?.heroes?.[hero.key]?.time_played>0&&entry.source==='OverFast'&&(!career[mode]||careerErrors[mode]||(Number.isFinite(entry.at)&&career[mode].at<entry.at)))return {...empty,reason:'Waiting for matching detailed personal stats.'};}
+ const samples=personalSamples(hero.key),missingDetails=samples.filter(sample=>sample.missingDetails);
+ const measuredSeconds=samples.reduce((sum,sample)=>sum+sample.seconds,0);
+ const missingSeconds=missingDetails.reduce((sum,sample)=>sum+sample.seconds,0);
+ const detailCoverage=measuredSeconds?(measuredSeconds-missingSeconds)/measuredSeconds:1;
+ if(!detailCoverage)return {...empty,reason:'Waiting for matching detailed personal stats.'};
  const hasCoverage=g=>g&&Object.keys(g.metrics||{}).length>=2;
  const expected=benchmarkRank(profile,account.platform,hero.role);
  if(r.benchmark&&r.benchmark.division!==expected.division)return {...empty,reason:'Comparison target changed; refreshing references.'};
@@ -151,14 +155,14 @@ function performanceAssessment(hero){
  const match=hasCoverage(exact)&&exact.metrics[primary]?.n>=3&&exact.metrics.deaths?.n>=3;
  const group=match?exact:hasCoverage(r.broader)?r.broader:hasCoverage(exact)?exact:null;
  if(!group)return {...empty,reason:'Too few compatible same-hero measurements; at least three references per metric are needed.'+(r.partial?' Collection in progress: '+r.checked+' / '+r.discovered+' profiles checked.':'')};
- const values=personalRates(hero),weights=performanceWeights(hero),rows=[];
+ const values=personalRates(hero,samples),weights=performanceWeights(hero),rows=[];
  // Ability counters can appear mid-season. Keep thin comparisons visible until
  // both a minimum sample and half the matched group report the counter.
  const minimum=abilityReferenceMinimum(group);
  const usableBenchmark=b=>b&&b.n>=(group.source==='counterwatch'&&b.source!=='counterwatch'?10:3)&&Number.isFinite(benchmarkValue(b));
  const utilityKeys=Object.keys(values).filter(k=>{
   const b=group.metrics[k];
-  return k.startsWith('utility:')&&b?.n>=minimum&&usableBenchmark(b)
+  return k.startsWith('utility:')&&k!=='utility:knockback_kills_avg_per_10_min'&&b?.n>=minimum&&usableBenchmark(b)
    &&(hero.role!=='support'||!supportRescueMetric(k)||benchmarkValue(b)>0);
  });
  const outputWeights=hero.role==='support'?supportOutputWeights(weights,utilityKeys,group.metrics)
@@ -181,7 +185,7 @@ function performanceAssessment(hero){
  const coverage=rows.reduce((n,r)=>n+r.weight,0),sample=Math.min(n/(n+15),seconds/(seconds+5400));
  const groupConfidence=rows.reduce((n,r)=>n+r.weight*r.confidence,0)/coverage;
  const scopeFactor=group.scope==='same-rank'?1:group.scope==='target-rank'?.8:.65;
- const confidence=sample*groupConfidence*Math.min(1,coverage/.85)*scopeFactor;
+ const confidence=sample*groupConfidence*Math.min(1,coverage/.85)*scopeFactor*detailCoverage;
  const contribution=contributionContext(hero,rows);
  const comparedAreas=performanceAreas(rows,contribution.canPraiseSurvival,hero.role);
  const areas=comparedAreas.filter(area=>area.balance>0).map(area=>area.name);
@@ -214,7 +218,7 @@ function performanceAssessment(hero){
  return {state,score,rankingScore,confidence,effect,rows,areas,shortfalls,areaBalance,coverage,scope,group,risk,severeCore,wellRounded,survivalCredit:contribution.credit,
  strengths:rows.filter(r=>r.effect>.12).sort((a,b)=>b.effect*b.weight-a.effect*a.weight),
  weaknesses,
-  reason:scopeLabel+' · '+sampleSummary+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial&&!group.source?' · collection still in progress':'')};
+  reason:scopeLabel+' · '+sampleSummary+' · '+(state==='limited'?'limited evidence':state==='above'?'stronger measured contribution':state==='below'?'weaker measured contribution':'mixed or similar contribution')+(r.partial&&!group.source?' · collection still in progress':'')+(missingDetails.length?' · '+Math.floor(100*detailCoverage)+'% of playtime has matching profile details':'')};
 }
 function earlySample(stats){
  const {games_played:games,time_played:seconds}=stats||{};
@@ -245,7 +249,7 @@ function adviceEvidence(hero){
  const missing=['deaths',primary].filter(k=>!Number.isFinite(values[k]));
  if(missing.length)return make('unassessed','Missing your '+missing.map(metricName).join(' and ')+' statistics.','Refresh later; playing more games alone will not fix missing API measurements.');
  const modesWithHero=Object.entries(data).filter(([,e])=>e.stats?.heroes?.[hero.key]?.time_played>0);
- const stale=modesWithHero.some(([mode,e])=>Boolean(errors[mode])||Boolean(careerErrors[mode])||(Number.isFinite(e.at)&&(Date.now()-e.at>48*3600000||e.at>Date.now())));
+ const stale=modesWithHero.some(([mode,e])=>Boolean(errors[mode])||(Number.isFinite(e.at)&&(Date.now()-e.at>48*3600000||e.at>Date.now())));
  if(a.state==='unavailable'){
   if(/personal stats|personal hero sample/i.test(a.reason))return make('unassessed',a.reason,'Refresh your profile when the source is available. More games cannot resolve missing or mismatched detailed stats.');
   if(personalOutcomeStrength(hero)){const personal=make('unassessed','Your win rate is positive, but the same-hero comparison is not available.','Treat this as your personal record, not proof of skill or next-rank performance.');personal.label='Personal signal only';return personal;}
