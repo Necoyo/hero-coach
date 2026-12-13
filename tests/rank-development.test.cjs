@@ -142,7 +142,8 @@ test('the practice view checks the hero target, season, personal value and metri
 
 test('every measured core stat is present in the explanation for its role', () => {
   const run=dashboard();
-  run("personalRates=()=>({elims:14}); const a={rows:[{key:'elims',baseline:12,n:9,points:0.2}]}");
+  run(`personalSamples=()=>[{mode:'quickplay',seconds:1200,summary:{average:{eliminations:14}}}];
+    const a={rows:[{key:'elims',baseline:12,n:9,points:0.2}]};`);
   for (const role of ['support','damage','tank']) assert.ok(run("comparisonRows({role:'"+role+"'},a).some(r=>r.key==='elims'&&r.scored)"));
 });
 
@@ -219,13 +220,19 @@ test('one Quick Play game shows real hero rates and specific guidance without se
     const peers={n:40,median:9000,q25:6000,q75:11000},deaths={n:40,median:6,q25:3,q75:8};
     referenceCache[referenceKey(hero.key)]={state:'ready',version:2,at:Date.now(),benchmark:{division:'diamond'},own:{division:'diamond',season:25},
       current:{scope:'same-rank',division:'diamond',n:40,metrics:{damage:peers,deaths}}};
+    setSample(0,0,45,300,0);
+    const swap={assessment:performanceAssessment(hero),damage:comparisonRows(hero).find(row=>row.key==='damage')};
     setSample(1,1,480,4050,3);
     candidates=()=>[{hero,stats:combinedHero(hero.key),fit:{eligible:true}}];
     const first={evidence:adviceEvidence(hero),rows:comparisonRows(hero),rank:roleRanking('tank')[0],focus:coachingReport(hero).focus.label,table:JSON.stringify(comparisonTable(hero))};
     setSample(2,1,960,9250,7);
     const second={evidence:adviceEvidence(hero),rows:comparisonRows(hero)};
-    return {first,second};
+    return {swap,first,second};
   })()`);
+  assert.equal(result.swap.damage.value,4000);
+  assert.equal(result.swap.damage.baseline,9000);
+  assert.equal(result.swap.damage.scored,false);
+  assert.equal(result.swap.assessment.confidence,0);
   assert.equal(result.first.evidence.label,'Early sample');
   assert.match(result.first.evidence.action,/4 more games and 22 more minutes/);
   assert.equal(result.first.rows.find(row=>row.key==='damage').value,5062.5);
@@ -958,12 +965,32 @@ test('Tank mitigation distinguishes an unreported value from a measured zero', (
     combinedHero = () => ({games_played:50, time_played:36000});
     const row = () => comparisonTable(hero,assessment).children[0].children[2].children
       .find(row => row.children[0].text === 'Mitigation').children;
-    personalRates = () => ({});
+    personalSamples = () => [{mode:'quickplay',seconds:600,raw:{hero_specific:{overhealth_created_avg_per_10_min:500}}}];
     const missing = row();
-    personalRates = () => ({mitigation:0});
+    personalSamples = () => [{mode:'quickplay',seconds:600,raw:{average:{damage_mitigated_avg_per_10_min:0}}}];
     return [missing[1].text, missing[3].children[0].text, row()[1].text];
   })()`);
   assert.deepEqual([...cells], ['Not reported','Not scored','0']);
+});
+
+test('one-mode measurements remain visible with coverage and without a combined difference', () => {
+  const run = dashboard();
+  const result = run(`(() => {
+    const hero={key:'reinhardt',name:'Reinhardt',role:'tank'};
+    const key='utility:players_protected_avg_per_10_min';
+    const assessment={rows:[],group:{metrics:{[key]:{median:19,n:20}}}};
+    personalSamples=()=>[
+      {mode:'quickplay',seconds:2000,raw:{hero_specific:{overhealth_created_avg_per_10_min:1000}}},
+      {mode:'competitive',seconds:400,raw:{hero_specific:{players_protected_avg_per_10_min:22}}},
+    ];
+    node=(tag,text='')=>({tag,text,children:[],append(...items){this.children.push(...items)},setAttribute(){}});
+    const rows=comparisonTable(hero,assessment).children[0].children[2].children;
+    const find=label=>rows.find(row=>row.children[0].text===label).children;
+    const protection=find('Players protected'),overhealth=find('Overhealth created');
+    return [protection[1].text,protection[1].children[0].text,protection[2].text,protection[3].children[0].text,
+      overhealth[1].text,overhealth[1].children[0].text,overhealth[3].children[0].text];
+  })()`);
+  assert.deepEqual([...result],['22','Competitive only · 6 min','19','Not scored','1,000','Quick Play only · 33 min','—']);
 });
 
 test('Counterwatch takes precedence for matched scores and retains career-only metrics', () => {

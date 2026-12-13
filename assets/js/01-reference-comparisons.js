@@ -89,7 +89,7 @@ function personalRates(hero,samples){
 function metricName(key,hero){
  if(typeof key!=='string'||!key)return 'Other stat';
  if(referenceLabels[key])return referenceLabels[key];
- const field=key.replace(/^utility:/,'').replace(/_avg_per_10_min$/,'');
+ const field=key.replace(/^(?:utility|context):/,'').replace(/_avg_per_10_min$/,'');
  if(field==='damage_amplified'&&hero?.key==='zenyatta')return 'Damage amplified by Discord';
  const words=field.replaceAll('_',' ').replace(/\b(emp|bob)\b/gi,word=>word.toUpperCase());
  return words.charAt(0).toUpperCase()+words.slice(1);
@@ -138,7 +138,6 @@ function performanceAssessment(hero){
  const record=referenceCache[referenceKey(hero.key)],r=referenceResult(hero.key);
  if(!r){const batch=referenceBatch[[account.player.toLowerCase(),account.platform].join('|')];return {...empty,reason:record?.state==='unavailable'?record.message:record?.state==='ready'?'Saved comparisons need refreshing.':batch?.state==='error'?'Reference collection failed: '+batch.message:batch?.state==='loading'?'Collecting same-hero references: '+(batch.checked||0)+' / '+(batch.discovered||'…')+' profiles checked. Advice is provisional while this runs.':empty.reason};}
  const own=combinedHero(hero.key),n=own?.games_played||0,seconds=own?.time_played||0;
- if(!n||!seconds)return {...empty,reason:'No personal hero sample is available.'};
  const currentRank=competitiveRankSet(profile,account.platform).roles[hero.role]?.division||null;
  const season=competitiveRankSet(profile,account.platform).season;
  if((currentRank&&(r.own.division==='ultimate'?'champion':r.own.division||null)!==(currentRank==='ultimate'?'champion':currentRank))||(Number.isInteger(season)&&r.own.season!==season))return {...empty,reason:'Role rank or season changed; refreshing the comparison.'};
@@ -146,7 +145,6 @@ function performanceAssessment(hero){
  const measuredSeconds=samples.reduce((sum,sample)=>sum+sample.seconds,0);
  const missingSeconds=missingDetails.reduce((sum,sample)=>sum+sample.seconds,0);
  const detailCoverage=measuredSeconds?(measuredSeconds-missingSeconds)/measuredSeconds:1;
- if(!detailCoverage)return {...empty,reason:'Waiting for matching detailed personal stats.'};
  const hasCoverage=g=>g&&Object.keys(g.metrics||{}).length>=2;
  const expected=benchmarkRank(profile,account.platform,hero.role);
  if(r.benchmark&&r.benchmark.division!==expected.division)return {...empty,reason:'Comparison target changed; refreshing references.'};
@@ -154,6 +152,8 @@ function performanceAssessment(hero){
  const primary=hero.role==='support'?'healing':'damage';
  const match=hasCoverage(exact)&&exact.metrics[primary]?.n>=3&&exact.metrics.deaths?.n>=3;
  const group=match?exact:hasCoverage(r.broader)?r.broader:hasCoverage(exact)?exact:null;
+ if(!n||!seconds)return {...empty,group,scope:group?.scope??null,reason:'No personal hero sample is available.'};
+ if(!detailCoverage)return {...empty,group,scope:group?.scope??null,reason:'Waiting for matching detailed personal stats.'};
  if(!group)return {...empty,reason:'Too few compatible same-hero measurements; at least three references per metric are needed.'+(r.partial?' Collection in progress: '+r.checked+' / '+r.discovered+' profiles checked.':'')};
  const values=personalRates(hero,samples),weights=performanceWeights(hero),rows=[];
  // Ability counters can appear mid-season. Keep thin comparisons visible until

@@ -2,6 +2,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {combineRates} = require('../assets/js/00-peer-profiles.js');
 
+test('ability protection counters remain separate from scoreboard mitigation and rankings', () => {
+  const raw={hero_specific:{overhealth_created_avg_per_10_min:900,damage_blocked:1500,sound_barrier_damage_mitigated:6000}};
+  const played=sample('quickplay',1200,raw);
+  assert.deepEqual(combineRates([played]).metrics,{});
+  assert.deepEqual(combineRates([played],{includeContext:true}).metrics,{
+    'context:overhealth_created_avg_per_10_min':900,
+    'context:damage_blocked_avg_per_10_min':750,
+    'context:sound_barrier_damage_mitigated_avg_per_10_min':3000,
+  });
+});
+
 function sample(mode, seconds, raw, summary) {
   return {mode, seconds, raw: {game: {time_played: seconds}, ...raw}, summary};
 }

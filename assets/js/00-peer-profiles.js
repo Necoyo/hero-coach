@@ -36,8 +36,14 @@ function usefulUtility(key){
 }
 const fields={damage:'hero_damage_done',healing:'healing_done',deaths:'deaths',finals:'final_blows',elims:'eliminations',assists:'assists',mitigation:'damage_mitigated'};
 const summaryFields={healing:'healing',deaths:'deaths',elims:'eliminations',assists:'assists'};
+// Hero ability counters have their own units and cannot replace scoreboard mitigation.
+const contextFields=[
+ 'damage_blocked','damage_prevented','damage_deflected','protects','shields_created','overhealth_created',
+ 'overhealth_provided','adaptive_shielding_created','deliverance_overhealth_granted',
+ 'immortality_field_deaths_prevented','life_grip_deaths_prevented','sound_barrier_damage_mitigated'
+];
 const observed=value=>Number.isFinite(value)&&value>=0;
-function modeRates(raw,summary){
+function modeRates(raw,summary,includeContext){
  const rates={};
  for(const [key,field] of Object.entries(fields)){
   const names=key==='mitigation'?[field,'damage_mitigation','mitigation']:[field];
@@ -63,15 +69,23 @@ function modeRates(raw,summary){
  }
  const knockback=raw?.game?.knockback_kills_avg_per_10_min;
  if(observed(knockback))rates['utility:knockback_kills_avg_per_10_min']=knockback;
+ if(includeContext&&raw?.hero_specific){
+  for(const field of contextFields){
+   const key=field+'_avg_per_10_min',specific=raw.hero_specific;
+   const perTen=specific[key],total=specific[field],seconds=raw.game?.time_played;
+   if(observed(perTen))rates['context:'+key]=perTen;
+   else if(observed(total)&&seconds>0&&Number.isFinite(seconds))rates['context:'+key]=total*600/seconds;
+  }
+ }
  return rates;
 }
-function combineRates(samples){
+function combineRates(samples,{includeContext=false}={}){
  const metrics={},modeMetrics={},totals={},observedTime={};
  let time=0;
  for(const {mode,raw,summary,seconds} of samples){
   if(!(seconds>0&&Number.isFinite(seconds)))continue;
   time+=seconds;
-  const rates=modeRates(raw,summary);modeMetrics[mode]=rates;
+  const rates=modeRates(raw,summary,includeContext);modeMetrics[mode]=rates;
   for(const [key,value] of Object.entries(rates)){
    totals[key]=(totals[key]??0)+value*seconds;
    observedTime[key]=(observedTime[key]??0)+seconds;
