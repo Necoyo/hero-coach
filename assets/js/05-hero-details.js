@@ -381,7 +381,7 @@ function render() {
     const item=node("div");item.append(node("strong",value),node("small",label));return item;
   }));
   const timestamps = Object.values(data).map(entry=>entry.at).filter(Number.isFinite);
-  byId("freshness").textContent=updateEvidence+" New matches may take an hour or more to appear in public stats.";
+  byId("freshness").textContent=updateEvidence+" New matches may take about an hour to appear in public stats.";
   byId("stamp").textContent = "Stats last retrieved · " + (timestamps.length ? date(Math.max(...timestamps)) : "Unknown");
   renderProviders();
   byId("dataDetails").replaceChildren(...Object.entries(modes).map(([mode,label])=>node("p",label + " · " + (data[mode] ? fmt(data[mode].stats.general.games_played) + " games · " + (data[mode].source||"Saved source") + " · " + date(data[mode].at) : "no profile data") + (errors[mode] ? " · " + errors[mode] : ""))));
