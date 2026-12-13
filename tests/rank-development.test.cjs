@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function dashboard() {
-  const context = vm.createContext({localStorage:{getItem:()=>null}, URLSearchParams});
+  const context = vm.createContext({localStorage:{getItem:()=>null}, URLSearchParams, AbortController});
   const dir = path.join(__dirname, '../assets/js');
   for (const file of fs.readdirSync(dir).filter(name=>/^0[0-6]-/.test(name)).sort()) {
     vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),context);
@@ -57,6 +57,42 @@ test('refresh keeps the displayed totals until both profile sources have been co
   await run('completed');
   assert.equal(run('combinedGeneral().games_played'),4031);
   assert.equal(run('data.quickplay.source'),'OverFast');
+});
+
+test('switching profiles cancels startup and ignores a late response from the previous profile', async () => {
+  const run=dashboard();
+  run(`
+    const controls=new Map(), pending=new Map();
+    globalThis.document={getElementById(id){
+      if(!controls.has(id))controls.set(id,{});
+      return controls.get(id);
+    }};
+    globalThis.setAccount=next=>{generation++;account=next;data={};career={};errors={};profile=null;};
+    globalThis.render=()=>{};
+    notice=renderAdvice=captureProgress=persist=queueReferences=()=>{};
+    loadCatalog=loadAllMeta=loadKits=async()=>{};
+    profileProvider='eu';
+    const payload=(name,games_played)=>({
+      modes:{quickplay:{general:{games_played},heroes:{}}},
+      career:{},profile:{username:name}
+    });
+    adaptEU=value=>value;
+    request=(url,signal)=>new Promise(resolve=>pending.set(account.player,{resolve,signal}));
+    const first=refresh();
+    const second=refresh({nextAccount:{player:'Myaaw-2156',platform:'pc',region:'europe'}});
+  `);
+  assert.equal(run("pending.get('Necoy-2548').signal.aborted"),true);
+  assert.equal(run("pending.get('Myaaw-2156').signal.aborted"),false);
+  run("pending.get('Necoy-2548').resolve(payload('Necoy',4030))");
+  await run('first');
+  assert.equal(run('busy'),true);
+  assert.equal(run('combinedGeneral()'),null);
+  assert.equal(run("byId('profileProvider').disabled"),true);
+  run("pending.get('Myaaw-2156').resolve(payload('Myaaw',821))");
+  await run('second');
+  assert.equal(run('busy'),false);
+  assert.equal(run('profile.username'),'Myaaw');
+  assert.equal(run('combinedGeneral().games_played'),821);
 });
 
 test('unknown roles use Platinum comparisons and Masters practice regardless of Open Queue and other role ranks', () => {

@@ -4,10 +4,11 @@ function metaURL(mode,division,platform = account.platform,region = account.regi
   if (mode === "competitive" && division !== "all") params.set("competitive_division",division);
   return "https://overfast-api.tekrop.fr/heroes/stats?" + params;
 }
-async function request(url) {
+async function request(url,signal) {
   let response;
   try {
-    response = await fetch(url,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(20000)});
+    const timeout = AbortSignal.timeout(20000);
+    response = await fetch(url,{cache:"no-store",credentials:"omit",signal:signal?AbortSignal.any([signal,timeout]):timeout});
   } catch (error) {
     const host = (() => { try { return new URL(url).host; } catch { return "the data source"; } })();
     if (error?.name === "TimeoutError") throw new Error("Request to " + host + " timed out after 20 seconds.");
@@ -51,34 +52,37 @@ async function loadMeta(force = false,division = roleRank()) {
   return task;
 }
 
-async function loadAllMeta(force = false) {
+async function loadAllMeta(force = false,token = generation) {
   const divisions = [...new Set(["support","damage","tank"].map(roleRank).concat(["support","damage","tank"].map(goalFor)))];
   // Sequential requests stay within the public instance's burst limit.
-  for (const division of divisions) await loadMeta(force,division);
+  for (const division of divisions) {
+    if (token !== generation) return;
+    await loadMeta(force,division);
+  }
 }
-async function loadCareer(mode,token) {
+async function loadCareer(mode,token,signal) {
   const url = "https://overfast-api.tekrop.fr/players/" + encodeURIComponent(account.player) + "/stats/career?platform=" + account.platform + "&gamemode=" + mode;
   try {
-    const stats = await request(url);
+    const stats = await request(url,signal);
     if (token !== generation) return;
     if (!validCareer(stats)) throw new Error("No detailed stats available.");
     career[mode] = {stats,at:Date.now(),source:"OverFast"};
     delete careerErrors[mode];
   } catch (error) { if (token === generation) careerErrors[mode] = errorText(error); }
 }
-async function loadMode(mode,token,next) {
+async function loadMode(mode,token,next,signal) {
   const url = endpoint(mode);
   try {
-    const stats = await request(url);
+    const stats = await request(url,signal);
     if (token !== generation) return;
     if (!valid(stats)) throw new Error("The source returned no usable profile stats.");
     next.data[mode] = {stats,at:Date.now(),source:"OverFast"};
     delete next.errors[mode];
   } catch (error) { if (token === generation) next.errors[mode] = errorText(error); }
 }
-async function loadProfile(url,token,next) {
+async function loadProfile(url,token,next,signal) {
   try {
-    const result = await request(url);
+    const result = await request(url,signal);
     if (token === generation && typeof result.username === "string") {
       next.profile=mergeRankSummary(next.profile,result,account.platform);
       return true;
@@ -86,23 +90,34 @@ async function loadProfile(url,token,next) {
   } catch {}
   return false;
 }
-async function loadCatalog() {
-  try {
-    const latest = await request("https://overfast-api.tekrop.fr/heroes");
+let catalogRequest;
+function loadCatalog() {
+  catalogRequest ??= request("https://overfast-api.tekrop.fr/heroes").then(latest => {
     if (Array.isArray(latest) && latest.length && latest.every(hero => typeof hero.key === "string" && typeof hero.name === "string" && ["support","damage","tank"].includes(hero.role))) catalog = latest;
-  } catch {}
+  }).catch(() => {}).finally(() => {catalogRequest=undefined;});
+  return catalogRequest;
 }
-async function refresh({checkSite = false} = {}) {
-  if (busy) return;
+let profileRefresh;
+async function refresh({checkSite = false,nextAccount = account} = {}) {
+  const switching = nextAccount.player !== account.player || nextAccount.platform !== account.platform || nextAccount.region !== account.region;
+  if (busy && !switching) return;
+  profileRefresh?.abort();
+  const controller = new AbortController();
+  profileRefresh = controller;
+  const {signal} = controller;
   busy = true;
   let refreshStage = "preparing the refresh";
-  const token = generation;
+  let token = generation;
   try {
+    if (switching) {
+      setAccount(nextAccount);
+      token = generation;
+    }
     notice(checkSite?"Checking for a site update…":"Starting profile refresh…");
-    for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=true;}
-    const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Refreshing…";
-    renderAdvice();
-    if(checkSite && await reloadUpdatedSite())return;
+    for (const id of ["refresh","file","profileProvider"]) byId(id).disabled=true;
+    if (switching) render(); else renderAdvice();
+    if (checkSite && await reloadUpdatedSite(signal)) return;
+    if (token !== generation) return;
     captureProgress();
     refreshStage = "loading the profile sources";
     // The catalog has a complete local fallback. Refresh it in the background so
@@ -110,7 +125,7 @@ async function refresh({checkSite = false} = {}) {
     void loadCatalog().then(() => {
       if (token === generation && !busy) render();
     }).catch(error => console.warn("Could not update the hero list", error));
-    await loadPersonal(token);
+    await loadPersonal(token,signal);
     if(token!==generation)return;
     if (Object.keys(errors).length === Object.keys(modes).length) {
       render();
@@ -123,12 +138,12 @@ async function refresh({checkSite = false} = {}) {
     render();
     queueReferences();
     refreshStage = "refreshing rank and meta data";
-    await Promise.all([loadAllMeta(true), ...Object.keys(modes).filter(mode=>data[mode]?.source === "OverFast" && !errors[mode]).map(mode=>loadCareer(mode,token))]);
+    await Promise.all([loadAllMeta(true,token), ...Object.keys(modes).filter(mode=>data[mode]?.source === "OverFast" && !errors[mode]).map(mode=>loadCareer(mode,token,signal))]);
+    if (token !== generation) return;
     captureProgress();
     queueReferences();
     // Catalog already fetched alongside the profile.
     void loadKits().catch(error=>{kitError=errorText(error);});
-    if (token !== generation) return;
     refreshStage = "saving the refreshed results";
     persist();
     const failures = Object.keys(errors).length;
@@ -140,11 +155,13 @@ async function refresh({checkSite = false} = {}) {
     }
     render();
   } catch(error) {
-    if(token===generation){notice("Refresh stopped while " + refreshStage + ". Your loaded stats remain available. " + errorText(error),true);try{render();}catch{}}
+    if(!signal.aborted){notice("Refresh stopped while " + refreshStage + ". Your loaded stats remain available. " + errorText(error),true);try{render();}catch{}}
   } finally {
-    busy = false;
-    for(const id of ["loadProfile","refresh","file","profileProvider"]){const control=byId(id);if(control)control.disabled=false;}
-    const loadButton=byId("loadProfile");if(loadButton)loadButton.textContent="Load / refresh";
-    try{renderAdvice();}catch(error){notice("Dashboard controls could not be refreshed: "+errorText(error),true);}
+    if (profileRefresh === controller) {
+      profileRefresh = undefined;
+      busy = false;
+      for (const id of ["refresh","file","profileProvider"]) byId(id).disabled=false;
+      try{renderAdvice();}catch(error){notice("Dashboard controls could not be refreshed: "+errorText(error),true);}
+    }
   }
 }

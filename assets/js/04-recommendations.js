@@ -344,13 +344,11 @@ function renderAimHeroList() {
   }
   list.replaceChildren(...rows);
 }
+const presetPlayers = ["Necoy-2548","Johnnei-2958","Maeryll-2831","Myaaw-2156","Rheonry-2804","Teilya-2311"];
 function syncControls() {
-  byId("preset0").setAttribute("aria-pressed",String(account.player.toLowerCase()==="necoy-2548"));byId("preset0").disabled=busy;
-  byId("preset1").setAttribute("aria-pressed",String(account.player.toLowerCase()==="johnnei-2958"));byId("preset1").disabled=busy;
-  byId("preset2").setAttribute("aria-pressed",String(account.player.toLowerCase()==="maeryll-2831"));byId("preset2").disabled=busy;
-  byId("preset3").setAttribute("aria-pressed",String(account.player.toLowerCase()==="myaaw-2156"));byId("preset3").disabled=busy;
-  byId("preset5").setAttribute("aria-pressed",String(account.player.toLowerCase()==="teilya-2311"));byId("preset5").disabled=busy;
-  byId("preset4").setAttribute("aria-pressed",String(account.player.toLowerCase()==="rheonry-2804"));byId("preset4").disabled=busy;
+  for (const [index, player] of presetPlayers.entries()) {
+    byId("preset"+index).setAttribute("aria-pressed",String(account.player.toLowerCase()===player.toLowerCase()));
+  }
   byId("personalToggle").setAttribute("aria-checked",String(personal));
   byId("personalToggle").textContent = "Less Aim";
   byId("personalToggle").title = personal?"Less Aim prioritizes forgiving kits where your results support the pick.":"Favor heroes with forgiving aim requirements.";

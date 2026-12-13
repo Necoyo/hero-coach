@@ -147,7 +147,7 @@ function advancesProfileCounters(current, candidate){
   // Providers can disagree by a few seconds on the same cumulative playtime.
   return games>0?seconds>=-5:seconds>0;
 }
-async function loadPersonal(token){
+async function loadPersonal(token,signal){
   // Keep the displayed profile intact while the sources are being compared.
   const next={data:{...data},career:{...career},errors:{},profile};
   const diagnostics=[];
@@ -161,7 +161,7 @@ async function loadPersonal(token){
     if(source==='eu'){
       const url=euURL();
       try{
-        const payload=await request(url);if(token!==generation)return;
+        const payload=await request(url,signal);if(token!==generation)return;
         const bundle=adaptEU(payload);
         for(const mode of [...missing])if(bundle.modes[mode]){
           next.data[mode]={stats:bundle.modes[mode],at:Date.now(),source:'OWAPI.EU',url};
@@ -172,7 +172,7 @@ async function loadPersonal(token){
         diagnostics.push({name:'OWAPI.EU',url,ok:true,message:"Public profile loaded · "+Object.keys(bundle.modes).map(m=>modes[m]).join(' + ')});
       }catch(error){diagnostics.push({name:'OWAPI.EU',url,ok:false,message:errorText(error)});for(const mode of missing)next.errors[mode]=errorText(error);}
     }else{
-      await Promise.all([...missing].map(mode=>loadMode(mode,token,next)));
+      await Promise.all([...missing].map(mode=>loadMode(mode,token,next,signal)));
       if(token!==generation)return;
       for(const mode of [...missing]){
         diagnostics.push({name:'OverFast · '+modes[mode],url:endpoint(mode),ok:!next.errors[mode],message:next.errors[mode]||"Profile stats loaded."});
@@ -180,7 +180,7 @@ async function loadPersonal(token){
       }
       if(!roleSummaryAttempted){
         const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary';
-        const loaded=await loadProfile(url,token,next);
+        const loaded=await loadProfile(url,token,next,signal);
         if(token!==generation)return;
         roleSummaryAttempted=true;freshProfile=freshProfile||loaded;
         diagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks loaded.":"Role ranks could not be refreshed."});
@@ -191,7 +191,7 @@ async function loadPersonal(token){
   // mode, merge OverFast's summary to fill any missing role-specific rank.
   if(profileProvider==='auto'&&freshProfile&&!roleSummaryAttempted){
     notice("Comparing public profile sources…");
-    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',loaded=await loadProfile(url,token,next);
+    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',loaded=await loadProfile(url,token,next,signal);
     if(token!==generation)return;
     diagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks merged.":"Role ranks could not be refreshed; available profile ranks were kept."});
   }
@@ -200,7 +200,7 @@ async function loadPersonal(token){
     const primary=next.data[mode];
     if(primary?.source!=='OWAPI.EU' || next.errors[mode])continue;
     const url=endpoint(mode);
-    try{const alternate=await request(url);if(token!==generation)return;
+    try{const alternate=await request(url,signal);if(token!==generation)return;
       if(!valid(alternate))throw new Error("No usable alternative stats.");
       const old=primary.stats.general,newer=alternate.general;
       const advanced=advancesProfileCounters(old,newer);
