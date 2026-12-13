@@ -80,7 +80,7 @@ function renderRoster() {
   comparison.append(node("small",meta ? "Pick rate " + percent(meta.pickrate) + " · Ban rate " + percent(meta.banrate) + " · population context only; win rate is the main population input" : "Population stats are missing for this hero and selection."));
   comparison.append(infoPopover("About this comparison",node("p","Career stats and meta may cover different periods and game variants. This difference does not assess your rank.")));
   detail.append(comparison);
-  detail.append(infoPopover("About the measurements",node('p',"Most scored rates need at least half your hero playtime. Tank abilities use matching game modes and require a steadier personal sample and at least 10 comparable players before affecting the score.")));
+  detail.append(infoPopover("About the measurements",node('p',"Most scored rates need at least half your hero playtime. If an ability is measured in only part of your career, its comparison uses matching game modes. Ability scores require a steady personal sample and at least 10 comparable players.")));
 }
 function developmentPanel(hero){
  const division=developmentDivision(hero.role),rank=division==='champion'?'Champion':division==='grandmaster'?'Grandmaster':ranks[division];
@@ -129,27 +129,28 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
  const context=[...new Set(observedKeys.filter(k=>k.startsWith('context:')))];
  const order=orders[hero.role];
  const mitigation=hero.role!=='tank'&&observedKeys.includes('mitigation')?['mitigation']:[];
- const protection=hero.role==='tank'?tankProtectionComparisons(a.group,samples,measurements):[];
+ const abilities=scopedAbilityComparisons(hero.role,a.group,samples,measurements);
  return [...order,...mitigation,...utilities,...context].map(key=>{
   const measured=a.rows.find(r=>r.key===key);
   const defensive=hero.role==='tank'&&Boolean(tankProtectionLimits[key]);
-  const alternate=defensive&&!measured?protection.find(item=>item.key===key):null;
-  const b=defensive?alternate?.peer:a.group?.metrics?.[key];
   const observed=samples.filter(({mode})=>Number.isFinite(modeMetrics[mode]?.[key]));
   const sample=observed[0];
+  const needsScope=defensive||(key.startsWith('utility:')&&observed.length>0&&observed.length<samples.length);
+  const alternate=!measured?abilities.find(item=>item.key===key):null;
+  const b=alternate?.peer||(needsScope?null:a.group?.metrics?.[key]);
   const singleMode=observed.length===1&&(samples.length>1||own[key]===undefined)?{mode:sample.mode,...rateSample(observed)}:null;
-  const compared=measured?.protection||(alternate?{mode:alternate.mode,...alternate.sample}:null);
+  const compared=measured?.abilityScope||measured?.protection||(alternate?{mode:alternate.mode,...alternate.sample}:null);
   const modeSample=compared?.mode?compared:singleMode;
-  const value=measured?.protection?measured.value:alternate?.value??own[key]??(modeSample?modeMetrics[modeSample.mode][key]:null);
+  const value=measured?.abilityScope||measured?.protection?measured.value:alternate?.value??own[key]??(modeSample?modeMetrics[modeSample.mode][key]:null);
   const peer=benchmarkValue(b),baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(peer)?peer:null;
   const n=measured?.n||b?.n||0;
   const difference=baseline!==null&&(compared||own[key]!==undefined)?value-baseline:null;
-  return {key,label:metricName(key,hero),value,baseline,n,source:b?.source||measured?.source,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null,modeSample,protection:compared,defensive};
+  return {key,label:metricName(key,hero),value,baseline,n,source:measured?.source||b?.source,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null,modeSample,abilityScope:compared,needsScope};
  });
 }
 const rareRateFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 function comparisonVerdict(m,canPraiseSurvival){
- if(m.value!==null&&(m.protection||m.modeSample)?.early)return {label:'Short personal sample',tone:'tentative'};
+ if(m.value!==null&&(m.abilityScope||m.modeSample)?.early)return {label:'Short personal sample',tone:'tentative'};
  if(m.difference===null)return null;
  if(m.n>0&&m.n<10)return {label:'Small peer sample',tone:'tentative'};
  if(!m.scored||!Number.isFinite(m.effect))return {label:'Context only',tone:'tentative'};
@@ -172,14 +173,14 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
  for(const m of comparisonRows(hero,a)){
   const tr=node('tr'),label=node('th',m.label+(m.key==='deaths'?' ↓':''));label.setAttribute('scope','row');
   const minimum=abilityReferenceMinimum(a.group),ability=m.key.startsWith('utility:'),abilityContext=m.key.startsWith('context:');
-  const thinAbility=ability&&!m.protection&&m.n>0&&m.n<minimum;
+  const thinAbility=ability&&!m.abilityScope&&m.n>0&&m.n<minimum;
   const missingMitigation=m.key==='mitigation'&&m.value===null;
   const allDamage=m.key==='context:all_damage_done_avg_per_10_min';
   const partialAssists=/^context:(?:offensive|defensive)_assists_avg_per_10_min$/.test(m.key);
   const context=allDamage?'Includes non-hero targets · context only':partialAssists?'Partial assist count · context only'
-    :m.defensive?'No matching ability benchmark yet':abilityContext?'Public profile · ability stat'
+    :m.needsScope?'No matching ability benchmark yet':abilityContext?'Public profile · ability stat'
     :(ability||m.key==='mitigation')&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
-  const sample=m.protection?(m.protection.mode?modes[m.protection.mode]:'Competitive + Quick Play')+' peers · '+benchmarkSample(m)
+  const sample=m.abilityScope?(m.abilityScope.mode?modes[m.abilityScope.mode]:'Competitive + Quick Play')+' peers · '+benchmarkSample(m)
     :m.source==='counterwatch'?'Counterwatch 5v5 Ranked avg · '+benchmarkSample(m)
    :(community?'Career median · ':'')+benchmarkSample(m);
   label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored||missingMitigation?'':' · context only'):m.n?'Only '+m.n+' references':context));
@@ -270,7 +271,7 @@ function coachingReport(hero){
    return '+'+fmt(output.difference)+' '+metricName(output.key).toLowerCase()+' and '+fmt(-deaths.difference)+' fewer deaths per 10 min than peers'+(e.level==='limited'?' · tentative':'')+'.';
   }
   let text=m.label+' per 10 min · '+fmt(m.value)+' vs '+fmt(m.baseline)+' for peers';
-  if(m.protection?.mode)text+=' · '+modes[m.protection.mode];
+  if(m.abilityScope?.mode)text+=' · '+modes[m.abilityScope.mode];
   if(m.key==='deaths'&&context.canPraiseSurvival&&context.primary){text+=' · '+metricName(context.primary.key)+' '+fmt(context.primary.value)+' vs '+fmt(context.primary.baseline)+' benchmark';const mitigation=context.outputs.find(x=>x.key==='mitigation');if(hero.role==='tank'&&mitigation)text+=' · mitigation '+fmt(mitigation.value)+' vs '+fmt(mitigation.baseline)+' benchmark';}
   return text+(e.level==='limited'?' · tentative':'');
  };

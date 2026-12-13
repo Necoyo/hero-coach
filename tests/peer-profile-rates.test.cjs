@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {combineRates,extract,tankProtectionPeerKey} = require('../assets/js/00-peer-profiles.js');
+const {combineRates,extract,abilityPeerKey} = require('../assets/js/00-peer-profiles.js');
 
 test('ability protection counters remain separate from scoreboard mitigation and rankings', () => {
   const raw={hero_specific:{overhealth_created_avg_per_10_min:900,damage_blocked:1500,sound_barrier_damage_mitigated:6000}};
@@ -17,7 +17,7 @@ function sample(mode, seconds, raw, summary) {
   return {mode, seconds, raw: {game: {time_played: seconds}, ...raw}, summary};
 }
 
-test('the tank collector publishes a protection benchmark input only for the observed mode', () => {
+test('the collector publishes ability benchmark inputs only in the observed modes', () => {
   const hero='sigma';
   const block=(seconds,values)=>[{category:'game',stats:[{key:'time_played',value:seconds},{key:'games_played',value:6}]},
     {category:'hero_specific',stats:Object.entries(values).map(([key,value])=>({key,value}))}];
@@ -30,11 +30,16 @@ test('the tank collector publishes a protection benchmark input only for the obs
   };
   const tank=extract(payload,'Peer-1234','pc',hero,'tank');
   const protection='utility:players_protected_avg_per_10_min';
-  assert.equal(tank.metrics[tankProtectionPeerKey({key:protection,mode:'competitive'})],0);
-  assert.equal(tank.metrics[tankProtectionPeerKey({key:protection,mode:'quickplay'})],undefined);
-  assert.equal(tank.metrics[tankProtectionPeerKey({key:protection,mode:null})],undefined);
+  assert.equal(tank.metrics[abilityPeerKey({key:protection,mode:'competitive'},'tank')],0);
+  assert.equal(tank.metrics[abilityPeerKey({key:protection,mode:'quickplay'},'tank')],undefined);
+  assert.equal(tank.metrics[abilityPeerKey({key:protection,mode:null},'tank')],undefined);
   const dps=extract(payload,'Peer-1234','pc',hero,'damage');
   assert.ok(Object.keys(dps.metrics).every(key=>!key.startsWith('tank-protection:')));
+  const support=extract(payload,'Peer-1234','pc',hero,'support');
+  assert.equal(support.metrics[abilityPeerKey({key:protection,mode:'competitive'},'support')],0);
+  assert.equal(support.metrics[abilityPeerKey({key:protection,mode:null},'support')],undefined);
+  const overhealth='context:overhealth_created_avg_per_10_min';
+  assert.equal(support.metrics[abilityPeerKey({key:overhealth,mode:'quickplay'},'support')],900);
 });
 
 test('a short observed mode cannot stand in for the whole career', () => {

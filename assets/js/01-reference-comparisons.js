@@ -1,10 +1,13 @@
 // Hero Coach application section: 01-reference-comparisons.js
 
-const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUtility, tankProtectionLimits, tankProtectionReadings, tankProtectionPeerKey} = HeroCoachReference;
+const {rankOrder, rankRoleKey, normalizeRankRecord, competitiveRankSet, usefulUtility, tankProtectionLimits, abilityReadings, abilityPeerKey} = HeroCoachReference;
 
 // Reference data are account/platform/hero scoped; missing data never becomes a zero statistic.
 const referenceCache={},referenceBatch={},referencePending=new Set(),referencePendingInputs=new Map();
 const referenceLabels={damage:'Hero damage',healing:'Healing',deaths:'Deaths',finals:'Final blows',elims:'Eliminations',assists:'Assists',mitigation:'Damage Mitigated (MIT)'};
+const abilityLabels={life_grip_deaths_prevented:'Life Grip deaths prevented',
+ immortality_field_deaths_prevented:'Immortality Field deaths prevented',
+ sound_barrier_damage_mitigated:'Sound Barrier damage mitigated',adaptive_shielding_created:'Adaptive Shielding created'};
 const referenceBase='https://raw.githubusercontent.com/Necoyo/hero-coach/main/references/';
 const counterwatchMinimum=100, counterwatchMaxAge=4*86400000;
 let counterwatchLoad;
@@ -90,6 +93,7 @@ function metricName(key,hero){
  if(typeof key!=='string'||!key)return 'Other stat';
  if(referenceLabels[key])return referenceLabels[key];
  const field=key.replace(/^(?:utility|context):/,'').replace(/_avg_per_10_min$/,'');
+ if(abilityLabels[field])return abilityLabels[field];
  if(field==='all_damage_done')return 'All damage';
  if(field==='damage_amplified'&&hero?.key==='zenyatta')return 'Damage amplified by Discord';
  const words=field.replaceAll('_',' ').replace(/\b(emp|bob)\b/gi,word=>word.toUpperCase());
@@ -100,14 +104,14 @@ function peerMetricDirection(row,canPraiseSurvival){
  if(row.key==='deaths'&&row.effect>0&&!canPraiseSurvival)return 0;
  return Math.sign(row.effect);
 }
-function tankProtectionComparisons(group,samples,measurements){
+function scopedAbilityComparisons(role,group,samples,measurements){
  if(!['same-rank','target-rank'].includes(group?.scope))return [];
- // Choose one ability using measurement quality, before looking at which
- // comparison makes the player look better. Never compare across mode scopes.
- const options=tankProtectionReadings(samples,measurements).flatMap(reading=>{
-  const peer=group.metrics[tankProtectionPeerKey(reading)];
+ // Choose by measurement quality before looking at the player's result.
+ const options=abilityReadings(samples,measurements).flatMap(reading=>{
+  const peer=group.metrics[abilityPeerKey(reading,role)];
   if(!(peer?.n>=3)||!Number.isFinite(peer.median)||peer.median<0)return [];
-  const weight=reading.limit*(reading.seconds/(reading.seconds+1800))*(peer.n/(peer.n+20));
+  const limit=role==='tank'?(tankProtectionLimits[reading.key]??1):1;
+  const weight=limit*(reading.seconds/(reading.seconds+1800))*(peer.n/(peer.n+20));
   const sample=rateSample(reading.mode?samples.filter(sample=>sample.mode===reading.mode):samples);
   return [{...reading,peer,weight,sample}];
  });
@@ -175,27 +179,41 @@ function performanceAssessment(hero){
  // both a minimum sample and half the matched group report the counter.
  const minimum=abilityReferenceMinimum(group);
  const usableBenchmark=b=>b&&b.n>=(group.source==='counterwatch'&&b.source!=='counterwatch'?10:3)&&Number.isFinite(benchmarkValue(b));
- const protection=hero.role==='tank'?tankProtectionComparisons(group,samples)
-  .find(item=>!item.sample.early&&item.peer.n>=10&&item.peer.median>0):null;
- const values=protection?{...ownRates,[protection.key]:protection.value}:ownRates;
- const {modeMetrics}=HeroCoachReference.combineRates(samples);
+ const measurements=HeroCoachReference.combineRates(samples,{includeContext:true});
+ const {modeMetrics}=measurements;
+ const viable=scopedAbilityComparisons(hero.role,group,samples,measurements)
+  .filter(item=>!item.sample.early&&item.peer.n>=10);
+ const isProtection=key=>hero.role==='tank'&&Boolean(tankProtectionLimits[key]);
+ const protection=viable.find(item=>isProtection(item.key)&&item.peer.median>0);
+ const scopedUtilities=new Map();
+ for(const item of viable){
+  if(item.key.startsWith('utility:')&&!isProtection(item.key)&&!scopedUtilities.has(item.key))scopedUtilities.set(item.key,item);
+ }
+ const values={...ownRates},benchmarks={...group.metrics};
+ for(const [key,item] of scopedUtilities){
+  values[key]=item.value;
+  benchmarks[key]=item.peer;
+ }
+ if(protection)values[protection.key]=protection.value;
  const utilityKeys=Object.keys(values).filter(k=>{
-  const b=group.metrics[k];
-  if(!k.startsWith('utility:')||k==='utility:knockback_kills_avg_per_10_min'||b?.n<minimum||!usableBenchmark(b))return false;
+  const b=benchmarks[k];
+  if(!k.startsWith('utility:')||k==='utility:knockback_kills_avg_per_10_min'||isProtection(k)||!usableBenchmark(b))return false;
   const measured=samples.filter(({mode})=>Number.isFinite(modeMetrics[mode]?.[k]));
-  if(measured.length&&measured.length<samples.length&&rateSample(measured).early)return false;
-  return (hero.role!=='tank'||!tankProtectionLimits[k])
-   &&(hero.role!=='support'||!supportRescueMetric(k)||benchmarkValue(b)>0);
+  if(!scopedUtilities.has(k)&&(b.n<minimum||(measured.length>0&&measured.length<samples.length)))return false;
+  return hero.role!=='support'||!supportRescueMetric(k)||benchmarkValue(b)>0;
  });
- const outputWeights=hero.role==='support'?supportOutputWeights(weights,utilityKeys,group.metrics)
+ const outputWeights=hero.role==='support'?supportOutputWeights(weights,utilityKeys,benchmarks)
   :Object.fromEntries(utilityKeys.map(key=>[key,weights.utility/utilityKeys.length]));
  const finishingKeys=['finals','elims'].filter(k=>Number.isFinite(values[k])&&usableBenchmark(group.metrics[k]));
  for(const [key,value]of Object.entries(values)){
   const defensive=protection?.key===key;
   if(!defensive&&key.startsWith('utility:')&&!utilityKeys.includes(key))continue;
-  const b=defensive?protection.peer:group.metrics[key];
-  const weight=defensive?protection.weight:key==='mitigation'&&protection?weights.mitigation-protection.weight
+  const scoped=defensive?protection:scopedUtilities.get(key);
+  const b=defensive?protection.peer:benchmarks[key];
+  const roleWeight=defensive?protection.weight:key==='mitigation'&&protection?weights.mitigation-protection.weight
    :outputWeights[key]??(key==='finals'||key==='elims'?(weights.finishing||0)/Math.max(1,finishingKeys.length):weights[key]||0);
+  const weight=!defensive&&scoped?.mode&&scoped.seconds<measuredSeconds
+   ?roleWeight*scoped.seconds/(scoped.seconds+1800):roleWeight;
   if(!weight||!usableBenchmark(b))continue;
   const baseline=benchmarkValue(b),community=b.source==='counterwatch';
   // The provider publishes averages and match counts. Use a relative scale
@@ -205,7 +223,8 @@ function performanceAssessment(hero){
   const scale=Math.max(spread,Math.abs(baseline)*.25,floor),direction=key==='deaths'?-1:1;
   const effect=Math.max(-1,Math.min(1,direction*(value-baseline)/scale));
   const confidence=community?.86*b.n/(b.n+100):b.n/(b.n+8);
-  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline,protection:defensive?{mode:protection.mode,...protection.sample}:null});
+  const scope=scoped?{mode:scoped.mode,...scoped.sample}:null;
+  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline,abilityScope:scope,protection:defensive?scope:null});
  }
  if(!rows.some(r=>r.key==='deaths')||!rows.some(r=>r.key===primary))return {...empty,rows,group,scope:group.scope,reason:'Survival and '+primary+' need compatible comparisons before personal fit can be scored.'};
  const coverage=rows.reduce((n,r)=>n+r.weight,0),sample=Math.min(n/(n+15),seconds/(seconds+5400));

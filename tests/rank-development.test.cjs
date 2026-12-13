@@ -1011,7 +1011,7 @@ test('one Competitive game stays tentative when a tank has extensive Quick Play 
     const group={scope:'same-rank',division:'platinum',metrics:{
       damage:{median:6400,n:40,q25:5000,q75:8000},deaths:{median:6,n:40,q25:5,q75:8},
       [key]:{median:7,n:90},
-      [tankProtectionPeerKey({key,mode:'competitive'})]:{median:11,n:30}
+      [abilityPeerKey({key,mode:'competitive'},'tank')]:{median:11,n:30}
     }};
     referenceResult=()=>({own:{division:'platinum',season:25},current:group});
     const a=performanceAssessment(hero), row=comparisonRows(hero,a).find(m=>m.key===key);
@@ -1033,7 +1033,7 @@ test('tank protection adds one measured contribution with matched peers and a sh
     combinedHero=()=>({games_played:100,time_played:27000});
     const makeRate=(median,n=30)=>({median,n,q25:median*.75,q75:median*1.25});
     const players='utility:players_protected_avg_per_10_min',health='context:overhealth_created_avg_per_10_min';
-    const index=(key,mode)=>tankProtectionPeerKey({key,mode});
+    const index=(key,mode)=>abilityPeerKey({key,mode},'tank');
     const group={division:'diamond',scope:'same-rank',n:40,metrics:{
       damage:makeRate(10000),deaths:makeRate(5),mitigation:makeRate(8000),
       [players]:makeRate(2,39),[index(players,'quickplay')]:makeRate(1,39),
@@ -1069,6 +1069,45 @@ test('tank protection adds one measured contribution with matched peers and a sh
   assert.ok(result.upScore>0&&result.downScore<0);
   assert.equal(result.weaker.key,result.row.key,'selection must ignore the direction of the player’s result');
   assert.equal(result.unmatched,false);
+});
+
+test('partial ability coverage needs matching peers across all roles', () => {
+  const run=dashboard();
+  for(const [role,key,field] of [
+    ['support','ana','enemies_slept'],['damage','mei','enemies_frozen'],['tank','reinhardt','earthshatter_stuns']
+  ]) {
+    const result=run(`(() => {
+      const hero={key:${JSON.stringify(key)},role:${JSON.stringify(role)}};
+      const field=${JSON.stringify(field)}+'_avg_per_10_min', metric='utility:'+field;
+      const peer=(median,n=40)=>({n,median,q25:median*.75,q75:median*1.25});
+      const rosterAverage={hero_damage_done_avg_per_10_min:5000,healing_done_avg_per_10_min:8000,deaths_avg_per_10_min:5};
+      const context='context:life_grip_deaths_prevented_avg_per_10_min';
+      profile={competitive:{pc:{season:25,[hero.role]:{division:'platinum'}}}};
+      combinedHero=()=>({games_played:40,time_played:14000});
+      personalSamples=()=>[
+        {mode:'quickplay',seconds:12000,games:30,raw:{average:rosterAverage,hero_specific:{[field]:7,life_grip_deaths_prevented_avg_per_10_min:2}}},
+        {mode:'competitive',seconds:2000,games:10,raw:{average:rosterAverage}}
+      ];
+      const group={scope:'same-rank',division:'platinum',metrics:{
+        damage:peer(5000),healing:peer(8000),deaths:peer(5),[metric]:peer(9),
+        [abilityPeerKey({key:metric,mode:'competitive'},hero.role)]:peer(20),
+        [abilityPeerKey({key:context,mode:'quickplay'},hero.role)]:peer(1.5)
+      }};
+      referenceResult=()=>({own:{division:'platinum',season:25},current:group});
+      const before=performanceAssessment(hero), initial=comparisonRows(hero,before).find(r=>r.key===metric);
+      group.metrics[abilityPeerKey({key:metric,mode:'quickplay'},hero.role)]=peer(6);
+      const after=performanceAssessment(hero),rows=comparisonRows(hero,after);
+      return {initial,scored:after.rows.find(r=>r.key===metric),shown:rows.find(r=>r.key===metric),context:rows.find(r=>r.key===context)};
+    })()`);
+    assert.equal(result.initial.value,7);
+    assert.equal(result.initial.baseline,null);
+    assert.equal(result.initial.scored,false);
+    assert.equal(result.scored.baseline,6);
+    assert.equal(result.shown.value,7);
+    assert.equal(result.shown.abilityScope.mode,'quickplay');
+    assert.equal(result.context.baseline,1.5);
+    assert.equal(result.context.scored,false);
+  }
 });
 
 test('Counterwatch takes precedence for matched scores and retains career-only metrics', () => {
