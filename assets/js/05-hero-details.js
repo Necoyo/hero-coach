@@ -177,6 +177,7 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
     :m.source==='counterwatch'?'Counterwatch avg · '+benchmarkSample(m)
     :(community?'Career median · ':'')+benchmarkSample(m);
   label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored||missingMitigation?'':' · context only'):m.n?'Only '+m.n+' references':context));
+  if(missingMitigation&&m.baseline!==null)label.append(node('small','Benchmark only. Your public profile doesn’t report MIT.'));
   const rare=(ability||abilityContext)&&[m.value,m.baseline].some(v=>v>0&&v<1);
   const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
   const format=rare||needsDetail?rareRateFormat.format:fmt;

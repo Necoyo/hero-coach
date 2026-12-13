@@ -963,14 +963,18 @@ test('Scoreboard MIT preserves the benchmark and distinguishes a missing persona
     const assessment = {rows:[], group:{source:'counterwatch',metrics:{mitigation:{average:14000,n:25000,source:'counterwatch'}}}};
     node = (tag, text='') => ({tag, text, children:[], append(...items){this.children.push(...items)}, setAttribute(){}});
     combinedHero = () => ({games_played:50, time_played:36000});
-    const row = () => comparisonTable(hero,assessment).children[0].children[2].children
+    const row = (comparison=assessment) => comparisonTable(hero,comparison).children[0].children[2].children
       .find(row => row.children[0].text === 'Damage Mitigated (MIT)').children;
     personalSamples = () => [{mode:'quickplay',seconds:600,raw:{hero_specific:{overhealth_created_avg_per_10_min:500}}}];
     const missing = row();
+    const noBenchmark = row({rows:[],group:{metrics:{}}});
     personalSamples = () => [{mode:'quickplay',seconds:600,raw:{average:{damage_mitigated_avg_per_10_min:0}}}];
-    return [missing[0].children[0].text, missing[1].text, missing[2].text, missing[3].children[0].text, row()[1].text];
+    const zero = row();
+    return [missing[0].children.map(note=>note.text).join(' | '), missing[1].text, missing[2].text, missing[3].children[0].text,
+      zero[1].text, zero[0].children.length, noBenchmark[0].children.length];
   })()`);
-  assert.deepEqual([...cells], ['Counterwatch avg · 25,000 matches','Match data needed','14,000','—','0']);
+  assert.deepEqual([...cells], ['Counterwatch avg · 25,000 matches | Benchmark only. Your public profile doesn’t report MIT.',
+    'Match data needed','14,000','—','0',1,1]);
 });
 
 test('one-mode measurements remain visible with coverage and without a combined difference', () => {
