@@ -84,9 +84,7 @@ function supportOutputWeights(weights,utilityKeys,metrics){
  };
 }
 function personalRates(hero){
- const keys={hero_damage_done_avg_per_10_min:'damage',healing_done_avg_per_10_min:'healing',deaths_avg_per_10_min:'deaths',eliminations_avg_per_10_min:'elims',final_blows_avg_per_10_min:'finals',assists_avg_per_10_min:'assists',damage_mitigated_avg_per_10_min:'mitigation'};
- const result={};for(const m of heroMetrics(hero)){const k=keys[m.key]||(usefulUtility(m.key)?'utility:'+m.key:null);if(k&&Number.isFinite(m.value)&&m.value>=0)result[k]=m.value;}
- return result;
+ return personalMeasurements(hero.key);
 }
 function metricName(key,hero){
  if(typeof key!=='string'||!key)return 'Other stat';

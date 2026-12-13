@@ -146,6 +146,29 @@ test('every measured core stat is present in the explanation for its role', () =
   for (const role of ['support','damage','tank']) assert.ok(run("comparisonRows({role:'"+role+"'},a).some(r=>r.key==='elims'&&r.scored)"));
 });
 
+test('real elimination rates reach the comparison table for all roles', () => {
+  const run=dashboard();
+  run(`
+    const heroStats=Object.fromEntries(['mizuki','reinhardt','torbjorn','mercy','sigma'].map(key=>[key,{time_played:1200}]));
+    data={quickplay:{source:'OWAPI.EU',stats:{heroes:heroStats}}};
+    career={quickplay:{source:'OWAPI.EU',stats:{
+      mizuki:{game:{time_played:1200},average:{eliminations_avg_per_10_min:11.08}},
+      reinhardt:{game:{time_played:1200},combat:{eliminations:28}},
+      torbjorn:{game:{time_played:1200},combat:{eliminations:32}},
+      mercy:{game:{time_played:1200},combat:{eliminations:0}}
+    }}};
+    const eliminations=(key,role)=>comparisonRows({key,role},{
+      rows:[],group:{metrics:{elims:{n:17111,average:10.3,source:'counterwatch'}}}
+    }).find(row=>row.key==='elims');
+  `);
+  assert.equal(run("eliminations('mizuki','support').value"),11.08);
+  assert.equal(run("eliminations('reinhardt','tank').value"),14);
+  assert.equal(run("eliminations('torbjorn','damage').value"),16);
+  assert.equal(run("eliminations('mercy','support').value"),0);
+  assert.equal(run("eliminations('sigma','tank').value"),null);
+  assert.equal(run("eliminations('mizuki','support').baseline"),10.3);
+});
+
 test('one Quick Play game shows real hero rates and specific guidance without settling the pick', () => {
   const run=dashboard();
   const result=run(`(()=>{
