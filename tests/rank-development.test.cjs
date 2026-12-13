@@ -973,8 +973,8 @@ test('Scoreboard MIT preserves the benchmark and distinguishes a missing persona
     return [missing[0].children.map(note=>note.text).join(' | '), missing[1].text, missing[2].text, missing[3].children[0].text,
       zero[1].text, zero[0].children.length, noBenchmark[0].children.length];
   })()`);
-  assert.deepEqual([...cells], ['Counterwatch avg · 25,000 matches | Benchmark only. Your public profile doesn’t report MIT.',
-    'Match data needed','14,000','—','0',1,1]);
+  assert.deepEqual([...cells], ['Counterwatch 5v5 Ranked avg · 25,000 matches | Benchmark only. Your public profile doesn’t report MIT.',
+    '—','14,000','—','0',1,2]);
 });
 
 test('one-mode measurements remain visible with coverage and without a combined difference', () => {
@@ -994,7 +994,35 @@ test('one-mode measurements remain visible with coverage and without a combined 
     return [protection[1].text,protection[1].children[0].text,protection[2].text,protection[3].children[0].text,
       overhealth[1].text,overhealth[1].children[0].text,overhealth[3].children[0].text];
   })()`);
-  assert.deepEqual([...result],['22','Competitive only · 6 min','Unavailable','—','1,000','Quick Play only · 33 min','—']);
+  assert.deepEqual([...result],['22','Competitive only · 6 min','—','Short personal sample','1,000','Quick Play only · 33 min','—']);
+});
+
+test('one Competitive game stays tentative when a tank has extensive Quick Play history', () => {
+  const run=dashboard();
+  const result=run(`(() => {
+    const hero={key:'reinhardt',name:'Reinhardt',role:'tank'};
+    profile={competitive:{pc:{season:25,tank:{division:'platinum'}}}};
+    combinedHero=()=>({games_played:151,time_played:70654});
+    personalSamples=()=>[
+      {mode:'quickplay',seconds:70196,games:150,raw:{average:{hero_damage_done_avg_per_10_min:6500,deaths_avg_per_10_min:6}}},
+      {mode:'competitive',seconds:458,games:1,raw:{hero_specific:{players_protected_avg_per_10_min:22.29}}}
+    ];
+    const key='utility:players_protected_avg_per_10_min';
+    const group={scope:'same-rank',division:'platinum',metrics:{
+      damage:{median:6400,n:40,q25:5000,q75:8000},deaths:{median:6,n:40,q25:5,q75:8},
+      [key]:{median:7,n:90},
+      [tankProtectionPeerKey({key,mode:'competitive'})]:{median:11,n:30}
+    }};
+    referenceResult=()=>({own:{division:'platinum',season:25},current:group});
+    const a=performanceAssessment(hero), row=comparisonRows(hero,a).find(m=>m.key===key);
+    return {row,verdict:comparisonVerdict(row,true),scored:a.rows.some(m=>m.key===key)};
+  })()`);
+  assert.equal(result.row.baseline,11);
+  assert.equal(result.row.modeSample.games,1);
+  assert.equal(result.row.modeSample.seconds,458);
+  assert.equal(result.verdict.label,'Short personal sample');
+  assert.equal(result.verdict.tone,'tentative');
+  assert.equal(result.scored,false);
 });
 
 test('tank protection adds one measured contribution with matched peers and a shared mitigation budget', () => {

@@ -138,10 +138,10 @@ function suitability(hero,stats,meta){
 }
 
 // Use explicit API fields. Missing metrics remain null, never zero.
-function careerMetric(hero,category,key) {
-  const rows=Object.values(career).map(e=>e.stats?.[hero]).filter(s=>s?.game?.time_played>0 && Number.isFinite(s[category]?.[key]));
-  const t=rows.reduce((a,s)=>a+s.game.time_played,0);
-  return t ? rows.reduce((a,s)=>a+s[category][key]*s.game.time_played,0)/t : null;
+function careerMetric(samples,category,key) {
+  const rows=samples.filter(({raw})=>Number.isFinite(raw?.[category]?.[key]));
+  const seconds=rows.reduce((total,row)=>total+row.seconds,0);
+  return seconds ? rows.reduce((total,{raw,seconds})=>total+raw[category][key]*seconds,0)/seconds : null;
 }
 const roleCriteria = {
   support:{title:"Support contribution",text:"Healing, offensive pressure, finishing blows, survival and hero-specific utility together form the support profile. This includes saves, assists, amplification and disruption where measured by the source. High healing alone does not prove strong overall contribution.",fields:[['Healing done','healing_done','healing'],['Hero damage','hero_damage_done'],['Final blows','final_blows'],['Deaths ↓','deaths','deaths'],['Assists','assists','assists']]},
@@ -156,29 +156,35 @@ function personalSamples(key){
   const stale=entry?.source==='OverFast'&&(careerErrors[mode]||(Number.isFinite(entry.at)&&detail?.at<entry.at));
   const raw=matching&&!stale?detail?.stats?.[key]:null;
   const seconds=raw?.game?.time_played||summary?.time_played;
-  if(seconds>0)samples.push({mode,raw,summary,seconds,missingDetails:entry?.source==='OverFast'&&!raw});
+  const games=raw?.game?.games_played??summary?.games_played;
+  if(seconds>0)samples.push({mode,raw,summary,seconds,games,missingDetails:entry?.source==='OverFast'&&!raw});
  }
  return samples;
+}
+function rateSample(samples){
+ const seconds=samples.reduce((time,sample)=>time+sample.seconds,0);
+ const games=samples.every(sample=>Number.isFinite(sample.games))?samples.reduce((total,sample)=>total+sample.games,0):null;
+ return {seconds,games,early:seconds<1800||(games!==null&&games<5)};
 }
 function personalMeasurements(key,samples=personalSamples(key)){
  return HeroCoachReference.combineRates(samples).metrics;
 }
 function mitigationMetric(key){return personalMeasurements(key).mitigation??null;}
 function heroMetrics(hero) {
-  const result=[],criteria=roleCriteria[hero.role],measured=personalMeasurements(hero.key);
+  const samples=personalSamples(hero.key),result=[],criteria=roleCriteria[hero.role],measured=personalMeasurements(hero.key,samples);
   for(const [label,field] of criteria?.fields||[]){
     const key=field+'_avg_per_10_min',id=Object.keys(HeroCoachReference.fields).find(k=>HeroCoachReference.fields[k]===field);
-    const value=id?(measured[id]??null):careerMetric(hero.key,'average',key)??careerMetric(hero.key,'average','obj_contest_time_avg_per_10_min');
-    if(field==='damage_mitigated'&&value===null)continue;
+    const value=id?(measured[id]??null):careerMetric(samples,'average',key)??careerMetric(samples,'average','obj_contest_time_avg_per_10_min');
+    if(value===null)continue;
     result.push({label:label+' / 10 min',value,key,core:true});
   }
-  let environmental=careerMetric(hero.key,'combat','environmental_kills_avg_per_10_min');
-  if(environmental===null){const samples=Object.values(career).map(e=>e.stats?.[hero.key]).filter(s=>s?.game?.time_played>0&&Number.isFinite(s.combat?.environmental_kills));const seconds=samples.reduce((a,s)=>a+s.game.time_played,0);if(seconds)environmental=600*samples.reduce((a,s)=>a+s.combat.environmental_kills,0)/seconds;}
+  let environmental=careerMetric(samples,'combat','environmental_kills_avg_per_10_min');
+  if(environmental===null){const recorded=samples.filter(({raw})=>Number.isFinite(raw?.combat?.environmental_kills));const seconds=recorded.reduce((a,s)=>a+s.seconds,0);if(seconds)environmental=600*recorded.reduce((a,s)=>a+s.raw.combat.environmental_kills,0)/seconds;}
   if(environmental!==null)result.push({label:'Environmental kills / 10 min',value:environmental,key:'environmental_kills_avg_per_10_min',core:true});
-  const keys=new Set(Object.values(career).flatMap(e=>Object.keys(e.stats?.[hero.key]?.hero_specific||{})));
+  const keys=new Set(samples.flatMap(({raw})=>Object.keys(raw?.hero_specific||{})));
   for(const key of [...keys].sort())if(key.endsWith('_avg_per_10_min') && !/self_healing|best|most_in/.test(key)){
     const canonical=HeroCoachReference.canonicalRateKey(key);
-    const value=usefulUtility(key)?measured['utility:'+canonical]??null:careerMetric(hero.key,'hero_specific',key);
+    const value=usefulUtility(key)?measured['utility:'+canonical]??null:careerMetric(samples,'hero_specific',key);
     if(value!==null&&!result.some(m=>m.key===canonical))result.push({label:metricName(canonical,hero)+' / 10 min',value,key:canonical,core:false});
   }
   return result;

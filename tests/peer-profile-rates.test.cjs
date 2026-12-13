@@ -47,6 +47,18 @@ test('a short observed mode cannot stand in for the whole career', () => {
   assert.equal(covered.metrics.healing, 6300);
 });
 
+test('real alternate fields are available as context without replacing missing core metrics', () => {
+  const raw={average:{all_damage_done_avg_per_10_min:5401},assists:{offensive_assists:12},
+    hero_specific:{damage_deflected:1500,damage_reflected_avg_per_10_min:800}};
+  const played=sample('quickplay',1200,raw);
+  assert.deepEqual(combineRates([played]).metrics,{});
+  assert.deepEqual(combineRates([played],{includeContext:true}).metrics,{
+    'context:all_damage_done_avg_per_10_min':5401,
+    'context:offensive_assists_avg_per_10_min':6,
+    'context:damage_deflected_avg_per_10_min':800
+  });
+});
+
 test('matching rates and totals produce the same per-ten result, including zero', () => {
   const reported = sample('quickplay', 1200, {average: {hero_damage_done_avg_per_10_min: 5000, deaths_avg_per_10_min: 0}});
   const totals = sample('quickplay', 1200, {combat: {hero_damage_done: 10000, deaths: 0}});

@@ -90,6 +90,7 @@ function metricName(key,hero){
  if(typeof key!=='string'||!key)return 'Other stat';
  if(referenceLabels[key])return referenceLabels[key];
  const field=key.replace(/^(?:utility|context):/,'').replace(/_avg_per_10_min$/,'');
+ if(field==='all_damage_done')return 'All damage';
  if(field==='damage_amplified'&&hero?.key==='zenyatta')return 'Damage amplified by Discord';
  const words=field.replaceAll('_',' ').replace(/\b(emp|bob)\b/gi,word=>word.toUpperCase());
  return words.charAt(0).toUpperCase()+words.slice(1);
@@ -99,17 +100,18 @@ function peerMetricDirection(row,canPraiseSurvival){
  if(row.key==='deaths'&&row.effect>0&&!canPraiseSurvival)return 0;
  return Math.sign(row.effect);
 }
-function tankProtectionComparison(group,samples){
- if(!['same-rank','target-rank'].includes(group?.scope))return null;
+function tankProtectionComparisons(group,samples,measurements){
+ if(!['same-rank','target-rank'].includes(group?.scope))return [];
  // Choose one ability using measurement quality, before looking at which
  // comparison makes the player look better. Never compare across mode scopes.
- const options=tankProtectionReadings(samples).flatMap(reading=>{
+ const options=tankProtectionReadings(samples,measurements).flatMap(reading=>{
   const peer=group.metrics[tankProtectionPeerKey(reading)];
-  if(!(peer?.n>=10)||!Number.isFinite(peer.median)||peer.median<=0)return [];
+  if(!(peer?.n>=3)||!Number.isFinite(peer.median)||peer.median<0)return [];
   const weight=reading.limit*(reading.seconds/(reading.seconds+1800))*(peer.n/(peer.n+20));
-  return [{...reading,peer,weight}];
+  const sample=rateSample(reading.mode?samples.filter(sample=>sample.mode===reading.mode):samples);
+  return [{...reading,peer,weight,sample}];
  });
- return options.sort((a,b)=>b.weight-a.weight)[0]??null;
+ return options.sort((a,b)=>b.weight-a.weight);
 }
 function performanceAreas(rows,canPraiseSurvival,role){
  const groups=new Map();
@@ -173,12 +175,16 @@ function performanceAssessment(hero){
  // both a minimum sample and half the matched group report the counter.
  const minimum=abilityReferenceMinimum(group);
  const usableBenchmark=b=>b&&b.n>=(group.source==='counterwatch'&&b.source!=='counterwatch'?10:3)&&Number.isFinite(benchmarkValue(b));
- const protection=hero.role==='tank'?tankProtectionComparison(group,samples):null;
+ const protection=hero.role==='tank'?tankProtectionComparisons(group,samples)
+  .find(item=>!item.sample.early&&item.peer.n>=10&&item.peer.median>0):null;
  const values=protection?{...ownRates,[protection.key]:protection.value}:ownRates;
+ const {modeMetrics}=HeroCoachReference.combineRates(samples);
  const utilityKeys=Object.keys(values).filter(k=>{
   const b=group.metrics[k];
-  return k.startsWith('utility:')&&k!=='utility:knockback_kills_avg_per_10_min'&&b?.n>=minimum&&usableBenchmark(b)
-   &&(hero.role!=='tank'||!tankProtectionLimits[k])
+  if(!k.startsWith('utility:')||k==='utility:knockback_kills_avg_per_10_min'||b?.n<minimum||!usableBenchmark(b))return false;
+  const measured=samples.filter(({mode})=>Number.isFinite(modeMetrics[mode]?.[k]));
+  if(measured.length&&measured.length<samples.length&&rateSample(measured).early)return false;
+  return (hero.role!=='tank'||!tankProtectionLimits[k])
    &&(hero.role!=='support'||!supportRescueMetric(k)||benchmarkValue(b)>0);
  });
  const outputWeights=hero.role==='support'?supportOutputWeights(weights,utilityKeys,group.metrics)
@@ -199,7 +205,7 @@ function performanceAssessment(hero){
   const scale=Math.max(spread,Math.abs(baseline)*.25,floor),direction=key==='deaths'?-1:1;
   const effect=Math.max(-1,Math.min(1,direction*(value-baseline)/scale));
   const confidence=community?.86*b.n/(b.n+100):b.n/(b.n+8);
-  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline,protection:defensive?{mode:protection.mode,seconds:protection.seconds}:null});
+  rows.push({key,label:metricName(key,hero),value,baseline,n:b.n,source:b.source,effect,weight,confidence,difference:value-baseline,protection:defensive?{mode:protection.mode,...protection.sample}:null});
  }
  if(!rows.some(r=>r.key==='deaths')||!rows.some(r=>r.key===primary))return {...empty,rows,group,scope:group.scope,reason:'Survival and '+primary+' need compatible comparisons before personal fit can be scored.'};
  const coverage=rows.reduce((n,r)=>n+r.weight,0),sample=Math.min(n/(n+15),seconds/(seconds+5400));

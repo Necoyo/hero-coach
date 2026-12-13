@@ -28,11 +28,15 @@ function competitiveRankSet(profile,platform){
 }
 
 const utilityFields=new Set(['players_saved','players_resurrected','players_protected','damage_amplified','healing_amplified','enemies_slept','negative_effects_cleansed','knockback_kills','damage_absorbed','ultimates_negated','enemies_hindered','enemies_frozen','enemies_trapped','earthshatter_stuns']);
+const rateSuffix='_avg_per_10_min';
+const fieldAliases={successful_resurrections:'players_resurrected',resurrects:'players_resurrected',
+ damage_reflected:'damage_deflected',earthshatter_stun:'earthshatter_stuns',ultimate_negated:'ultimates_negated'};
 function canonicalRateKey(key){
- return key.replace(/_+avg_per_10_min$/,'_avg_per_10_min').replace(/^(?:successful_resurrections|resurrects)(?=_avg_per_10_min$)/,'players_resurrected');
+ const field=key.replace(/_+avg_per_10_min$/,'');
+ return (fieldAliases[field]||field)+rateSuffix;
 }
 function usefulUtility(key){
- return typeof key==='string'&&key.endsWith('_avg_per_10_min')&&utilityFields.has(canonicalRateKey(key).slice(0,-'_avg_per_10_min'.length));
+ return typeof key==='string'&&key.endsWith(rateSuffix)&&utilityFields.has(canonicalRateKey(key).slice(0,-rateSuffix.length));
 }
 const fields={damage:'hero_damage_done',healing:'healing_done',deaths:'deaths',finals:'final_blows',elims:'eliminations',assists:'assists',mitigation:'damage_mitigated'};
 const summaryFields={healing:'healing',deaths:'deaths',elims:'eliminations',assists:'assists'};
@@ -62,18 +66,34 @@ function modeRates(raw,summary,includeContext){
   if(value===undefined&&summaryFields[key])value=summary?.average?.[summaryFields[key]];
   if(observed(value))rates[key]=value;
  }
- for(const [sourceKey,value] of Object.entries(raw?.hero_specific||{})){
-  if(!usefulUtility(sourceKey)||!observed(value))continue;
-  const key=canonicalRateKey(sourceKey),metric='utility:'+key;
-  if(sourceKey===key||rates[metric]===undefined)rates[metric]=value;
+ const specific=raw?.hero_specific,seconds=raw?.game?.time_played;
+ const recordedAbilities={};
+ for(const [sourceKey,value] of Object.entries(specific||{})){
+  if(!observed(value))continue;
+  const isRate=sourceKey.endsWith(rateSuffix);
+  const key=canonicalRateKey(sourceKey),field=key.slice(0,-rateSuffix.length);
+  const prefix=utilityFields.has(field)?'utility:':includeContext&&contextFields.includes(field)?'context:':null;
+  if(!prefix||(!isRate&&(!includeContext||!(seconds>0&&Number.isFinite(seconds)))))continue;
+  // Use the source's measured rate before deriving one from a career total.
+  const priority=isRate?(sourceKey===key?3:2):1;
+  const metric=prefix+key;
+  if((recordedAbilities[metric]||0)>=priority)continue;
+  recordedAbilities[metric]=priority;
+  rates[metric]=isRate?value:value*600/seconds;
  }
  const knockback=raw?.game?.knockback_kills_avg_per_10_min;
  if(observed(knockback))rates['utility:knockback_kills_avg_per_10_min']=knockback;
- if(includeContext&&raw?.hero_specific){
-  for(const field of contextFields){
-   const key=field+'_avg_per_10_min',specific=raw.hero_specific;
-   const perTen=specific[key],total=specific[field],seconds=raw.game?.time_played;
-   if(observed(perTen))rates['context:'+key]=perTen;
+ if(includeContext){
+  const supplemental=[
+   ['damage','all_damage_done',raw?.combat?.all_damage_done],
+   ['assists','offensive_assists',raw?.assists?.offensive_assists],
+   ['assists','defensive_assists',raw?.assists?.defensive_assists]
+  ];
+  for(const [core,field,total] of supplemental){
+   if(rates[core]!==undefined)continue;
+   const key=field+rateSuffix;
+   const perTen=[raw?.average?.[key],raw?.assists?.[key]].find(observed);
+   if(perTen!==undefined)rates['context:'+key]=perTen;
    else if(observed(total)&&seconds>0&&Number.isFinite(seconds))rates['context:'+key]=total*600/seconds;
   }
  }
@@ -110,8 +130,7 @@ const tankProtectionLimits={
  'context:adaptive_shielding_created_avg_per_10_min':.05
 };
 const tankProtectionPeerSeconds=1200;
-function tankProtectionReadings(samples){
- const {metrics,modeMetrics}=combineRates(samples,{includeContext:true});
+function tankProtectionReadings(samples,{metrics,modeMetrics}=combineRates(samples,{includeContext:true})){
  const readings=[];
  for(const [key,limit] of Object.entries(tankProtectionLimits)){
   const observedModes=samples.flatMap(({mode,seconds})=>{
