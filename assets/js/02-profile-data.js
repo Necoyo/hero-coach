@@ -147,9 +147,12 @@ function advancesProfileCounters(current, candidate){
   // Providers can disagree by a few seconds on the same cumulative playtime.
   return games>0?seconds>=-5:seconds>0;
 }
-async function loadPersonal(token, onStatsLoaded){
-  providerDiagnostics=[];const missing=new Set(Object.keys(modes));let freshProfile=false,roleSummaryAttempted=false;
-  for(const mode of missing)errors[mode]="Not refreshed yet.";
+async function loadPersonal(token){
+  // Keep the displayed profile intact while the sources are being compared.
+  const next={data:{...data},career:{...career},errors:{},profile};
+  const diagnostics=[];
+  const missing=new Set(Object.keys(modes));let freshProfile=false,roleSummaryAttempted=false;
+  for(const mode of missing)next.errors[mode]="Not refreshed yet.";
   const choices=profileProvider==='auto'?['eu','overfast']:[profileProvider];
   for(const source of choices){
     if(token!==generation)return;
@@ -158,48 +161,59 @@ async function loadPersonal(token, onStatsLoaded){
     if(source==='eu'){
       const url=euURL();
       try{
-        const bundle=adaptEU(await request(url));if(token!==generation)return;
+        const payload=await request(url);if(token!==generation)return;
+        const bundle=adaptEU(payload);
         for(const mode of [...missing])if(bundle.modes[mode]){
-          data[mode]={stats:bundle.modes[mode],at:Date.now(),source:'OWAPI.EU',url};
-          if(validCareer(bundle.career[mode]))career[mode]={stats:bundle.career[mode],at:Date.now(),source:'OWAPI.EU'};else delete career[mode];
-          missing.delete(mode);delete errors[mode];delete careerErrors[mode];
+          next.data[mode]={stats:bundle.modes[mode],at:Date.now(),source:'OWAPI.EU',url};
+          if(validCareer(bundle.career[mode]))next.career[mode]={stats:bundle.career[mode],at:Date.now(),source:'OWAPI.EU'};else delete next.career[mode];
+          missing.delete(mode);delete next.errors[mode];
         }
-        profile=bundle.profile;profileError=false;freshProfile=true;
-        providerDiagnostics.push({name:'OWAPI.EU',url,ok:true,message:"Public profile loaded · "+Object.keys(bundle.modes).map(m=>modes[m]).join(' + ')});
-      }catch(error){providerDiagnostics.push({name:'OWAPI.EU',url,ok:false,message:errorText(error)});for(const mode of missing)errors[mode]=errorText(error);}
+        next.profile=bundle.profile;freshProfile=true;
+        diagnostics.push({name:'OWAPI.EU',url,ok:true,message:"Public profile loaded · "+Object.keys(bundle.modes).map(m=>modes[m]).join(' + ')});
+      }catch(error){diagnostics.push({name:'OWAPI.EU',url,ok:false,message:errorText(error)});for(const mode of missing)next.errors[mode]=errorText(error);}
     }else{
-      await Promise.all([...missing].map(mode=>loadMode(mode,token)));
+      await Promise.all([...missing].map(mode=>loadMode(mode,token,next)));
       if(token!==generation)return;
       for(const mode of [...missing]){
-        providerDiagnostics.push({name:'OverFast · '+modes[mode],url:endpoint(mode),ok:!errors[mode],message:errors[mode]||"Profile stats loaded."});
-        if(!errors[mode]){missing.delete(mode);delete career[mode];}
+        diagnostics.push({name:'OverFast · '+modes[mode],url:endpoint(mode),ok:!next.errors[mode],message:next.errors[mode]||"Profile stats loaded."});
+        if(!next.errors[mode]){missing.delete(mode);delete next.career[mode];}
       }
-      if(!roleSummaryAttempted){const loaded=await loadProfile(token);roleSummaryAttempted=true;freshProfile=freshProfile||loaded;providerDiagnostics.push({name:"OverFast · role ranks",url:'https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',ok:loaded,message:loaded?"Profile and role ranks loaded.":"Role ranks could not be refreshed."});}
-    }
-    if (missing.size < Object.keys(modes).length && onStatsLoaded) {
-      onStatsLoaded();
-      onStatsLoaded = null;
+      if(!roleSummaryAttempted){
+        const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary';
+        const loaded=await loadProfile(url,token,next);
+        if(token!==generation)return;
+        roleSummaryAttempted=true;freshProfile=freshProfile||loaded;
+        diagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks loaded.":"Role ranks could not be refreshed."});
+      }
     }
   }
   // OWAPI.EU can provide career stats and role ratings separately. In automatic
   // mode, merge OverFast's summary to fill any missing role-specific rank.
   if(profileProvider==='auto'&&freshProfile&&!roleSummaryAttempted){
-    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',loaded=await loadProfile(token);
-    roleSummaryAttempted=true;providerDiagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks merged.":"Role ranks could not be refreshed; available profile ranks were kept."});
+    notice("Comparing public profile sources…");
+    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',loaded=await loadProfile(url,token,next);
+    if(token!==generation)return;
+    diagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks merged.":"Role ranks could not be refreshed; available profile ranks were kept."});
   }
-  profileError=!freshProfile;
   if(profileProvider==='auto')for(const mode of Object.keys(modes)){
-    if(!data[mode] || data[mode].source!=='OWAPI.EU' || errors[mode])continue;
+    if(token!==generation)return;
+    const primary=next.data[mode];
+    if(primary?.source!=='OWAPI.EU' || next.errors[mode])continue;
     const url=endpoint(mode);
     try{const alternate=await request(url);if(token!==generation)return;
       if(!valid(alternate))throw new Error("No usable alternative stats.");
-      const old=data[mode].stats.general,newer=alternate.general;
+      const old=primary.stats.general,newer=alternate.general;
       const advanced=advancesProfileCounters(old,newer);
-      if(advanced){data[mode]={stats:alternate,source:'OverFast',at:Date.now(),url};delete career[mode];}
+      if(advanced){next.data[mode]={stats:alternate,source:'OverFast',at:Date.now(),url};delete next.career[mode];}
       const reason=newer.games_played>old.games_played?"More games reported. Used OverFast.":"More playtime reported. Used OverFast.";
-      providerDiagnostics.push({name:'OverFast · '+modes[mode],url,ok:true,message:advanced?reason:"No advance in comparable counters. Kept OWAPI.EU."});
-    }catch(error){providerDiagnostics.push({name:"OverFast · comparison "+modes[mode],url,ok:false,message:errorText(error)});}
+      diagnostics.push({name:'OverFast · '+modes[mode],url,ok:true,message:advanced?reason:"No advance in comparable counters. Kept OWAPI.EU."});
+    }catch(error){diagnostics.push({name:"OverFast · comparison "+modes[mode],url,ok:false,message:errorText(error)});}
   }
+  if(token!==generation)return;
+  ({data,career,errors,profile}=next);
+  profileError=!freshProfile;
+  providerDiagnostics=diagnostics;
+  for(const mode of Object.keys(modes))if(!errors[mode])delete careerErrors[mode];
 }
 function renderProviders(){
   byId('profileProvider').value=profileProvider;

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 function dashboard() {
   const context = vm.createContext({localStorage:{getItem:()=>null}, URLSearchParams});
   const dir = path.join(__dirname, '../assets/js');
-  for (const file of fs.readdirSync(dir).filter(name=>/^0[0-5]-/.test(name)).sort()) {
+  for (const file of fs.readdirSync(dir).filter(name=>/^0[0-6]-/.test(name)).sort()) {
     vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),context);
   }
   return code=>vm.runInContext(code,context);
@@ -26,6 +26,37 @@ test('automatic profile selection tolerates small playtime differences when the 
   assert.equal(run('advances(100,59998)'),false);
   assert.equal(run('advances(99,60600)'),false);
   assert.equal(run('advances(101,null)'),false);
+});
+
+test('refresh keeps the displayed totals until both profile sources have been compared', async () => {
+  const run=dashboard();
+  run(`
+    const stats=(games,seconds)=>({general:{games_played:games,time_played:seconds},heroes:{}});
+    data={
+      competitive:{stats:stats(17,11541),source:'OverFast'},
+      quickplay:{stats:stats(4013,1913900),source:'OverFast'}
+    };
+    const payload={modes:{competitive:stats(16,11541),quickplay:stats(4012,1913902)},career:{},profile:{username:'Necoy'}};
+    let comparingQuickPlay, finishQuickPlay;
+    const comparisonStarted=new Promise(resolve=>{comparingQuickPlay=resolve});
+    const quickPlayResponse=new Promise(resolve=>{finishQuickPlay=resolve});
+    adaptEU=()=>payload;
+    notice=()=>{};
+    request=async url=>{
+      if(url===euURL())return payload;
+      if(url.endsWith('/summary'))return payload.profile;
+      if(url===endpoint('competitive'))return stats(17,11541);
+      comparingQuickPlay();
+      return quickPlayResponse;
+    };
+    const completed=loadPersonal(generation);
+  `);
+  await run('comparisonStarted');
+  assert.equal(run('combinedGeneral().games_played'),4030);
+  run('finishQuickPlay(stats(4014,1914500))');
+  await run('completed');
+  assert.equal(run('combinedGeneral().games_played'),4031);
+  assert.equal(run('data.quickplay.source'),'OverFast');
 });
 
 test('unknown roles use Platinum comparisons and Masters practice regardless of Open Queue and other role ranks', () => {

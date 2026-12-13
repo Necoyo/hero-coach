@@ -66,22 +66,24 @@ async function loadCareer(mode,token) {
     delete careerErrors[mode];
   } catch (error) { if (token === generation) careerErrors[mode] = errorText(error); }
 }
-async function loadMode(mode,token) {
+async function loadMode(mode,token,next) {
   const url = endpoint(mode);
   try {
     const stats = await request(url);
     if (token !== generation) return;
     if (!valid(stats)) throw new Error("The source returned no usable profile stats.");
-    data[mode] = {stats,at:Date.now(),source:"OverFast"};
-    delete errors[mode];
-  } catch (error) { if (token === generation) errors[mode] = errorText(error); }
+    next.data[mode] = {stats,at:Date.now(),source:"OverFast"};
+    delete next.errors[mode];
+  } catch (error) { if (token === generation) next.errors[mode] = errorText(error); }
 }
-async function loadProfile(token) {
-  const url = "https://overfast-api.tekrop.fr/players/" + encodeURIComponent(account.player) + "/summary";
+async function loadProfile(url,token,next) {
   try {
     const result = await request(url);
-    if (token === generation && typeof result.username === "string") {profile=mergeRankSummary(profile,result,account.platform);profileError=false;return true;}
-  } catch { if (token === generation && !profile) profileError = true; }
+    if (token === generation && typeof result.username === "string") {
+      next.profile=mergeRankSummary(next.profile,result,account.platform);
+      return true;
+    }
+  } catch {}
   return false;
 }
 async function loadCatalog() {
@@ -108,10 +110,7 @@ async function refresh({checkSite = false} = {}) {
     void loadCatalog().then(() => {
       if (token === generation && !busy) render();
     }).catch(error => console.warn("Could not update the hero list", error));
-    await loadPersonal(token, () => {
-      notice("Profile stats loaded. Checking role ranks and alternate sources…");
-      render();
-    });
+    await loadPersonal(token);
     if(token!==generation)return;
     if (Object.keys(errors).length === Object.keys(modes).length) {
       render();
