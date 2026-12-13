@@ -994,7 +994,7 @@ test('one-mode measurements remain visible with coverage and without a combined 
     return [protection[1].text,protection[1].children[0].text,protection[2].text,protection[3].children[0].text,
       overhealth[1].text,overhealth[1].children[0].text,overhealth[3].children[0].text];
   })()`);
-  assert.deepEqual([...result],['22','Competitive only · 6 min','—','Short personal sample','1,000','Quick Play only · 33 min','—']);
+  assert.deepEqual([...result],['22','Competitive only · 6 min','19','Short personal sample','1,000','Quick Play only · 33 min','—']);
 });
 
 test('one Competitive game stays tentative when a tank has extensive Quick Play history', () => {
@@ -1052,11 +1052,14 @@ test('tank protection adds one measured contribution with matched peers and a sh
     const weaker=down.rows.find(m=>m.protection);
     delete group.metrics[index(players,'competitive')];
     delete group.metrics[index(health,'quickplay')];
+    const fallback=performanceAssessment(hero).rows.find(row=>row.protection);
+    delete group.metrics[players];
+    delete group.metrics[index(players,'quickplay')];
     const unmatched=performanceAssessment(hero);
     return {row,visible,weaker,upScore:up.rankingScore,downScore:down.rankingScore,
       budget:row.weight+up.rows.find(m=>m.key==='mitigation').weight,
       selected:up.rows.filter(m=>m.protection).length,area:up.areas.includes('Protection'),
-      unmatched:unmatched.rows.some(r=>r.key===players||r.key===health)};
+      fallback,unmatched:unmatched.rows.some(r=>r.key===players||r.key===health)};
   })()`);
   assert.equal(result.row.baseline,12);
   assert.equal(result.row.protection.mode,'competitive');
@@ -1068,13 +1071,14 @@ test('tank protection adds one measured contribution with matched peers and a sh
   assert.equal(result.budget,.20);
   assert.ok(result.upScore>0&&result.downScore<0);
   assert.equal(result.weaker.key,result.row.key,'selection must ignore the direction of the player’s result');
+  assert.equal(result.fallback.abilityScope.benchmarkMode,'career');
   assert.equal(result.unmatched,false);
 });
 
-test('partial ability coverage needs matching peers across all roles', () => {
+test('all roles pool measured modes and prefer the Competitive target for abilities', () => {
   const run=dashboard();
   for(const [role,key,field] of [
-    ['support','ana','enemies_slept'],['damage','mei','enemies_frozen'],['tank','reinhardt','earthshatter_stuns']
+    ['support','lifeweaver','players_saved'],['damage','mei','enemies_frozen'],['tank','reinhardt','earthshatter_stuns']
   ]) {
     const result=run(`(() => {
       const hero={key:${JSON.stringify(key)},role:${JSON.stringify(role)}};
@@ -1084,9 +1088,10 @@ test('partial ability coverage needs matching peers across all roles', () => {
       const context='context:life_grip_deaths_prevented_avg_per_10_min';
       profile={competitive:{pc:{season:25,[hero.role]:{division:'platinum'}}}};
       combinedHero=()=>({games_played:40,time_played:14000});
+      let competitiveMeasurement={};
       personalSamples=()=>[
         {mode:'quickplay',seconds:12000,games:30,raw:{average:rosterAverage,hero_specific:{[field]:7,life_grip_deaths_prevented_avg_per_10_min:2}}},
-        {mode:'competitive',seconds:2000,games:10,raw:{average:rosterAverage}}
+        {mode:'competitive',seconds:2000,games:10,raw:{average:rosterAverage,hero_specific:competitiveMeasurement}}
       ];
       const group={scope:'same-rank',division:'platinum',metrics:{
         damage:peer(5000),healing:peer(8000),deaths:peer(5),[metric]:peer(9),
@@ -1094,19 +1099,27 @@ test('partial ability coverage needs matching peers across all roles', () => {
         [abilityPeerKey({key:context,mode:'quickplay'},hero.role)]:peer(1.5)
       }};
       referenceResult=()=>({own:{division:'platinum',season:25},current:group});
-      const before=performanceAssessment(hero), initial=comparisonRows(hero,before).find(r=>r.key===metric);
+      const ranked=performanceAssessment(hero), initial=comparisonRows(hero,ranked).find(r=>r.key===metric);
       group.metrics[abilityPeerKey({key:metric,mode:'quickplay'},hero.role)]=peer(6);
+      competitiveMeasurement={[field]:3};
       const after=performanceAssessment(hero),rows=comparisonRows(hero,after);
-      return {initial,scored:after.rows.find(r=>r.key===metric),shown:rows.find(r=>r.key===metric),context:rows.find(r=>r.key===context)};
+      group.metrics[abilityPeerKey({key:metric,mode:'competitive'},hero.role)]=peer(20,4);
+      const fallback=performanceAssessment(hero).rows.find(r=>r.key===metric);
+      return {initial,scored:after.rows.find(r=>r.key===metric),shown:rows.find(r=>r.key===metric),context:rows.find(r=>r.key===context),fallback};
     })()`);
     assert.equal(result.initial.value,7);
-    assert.equal(result.initial.baseline,null);
-    assert.equal(result.initial.scored,false);
-    assert.equal(result.scored.baseline,6);
-    assert.equal(result.shown.value,7);
-    assert.equal(result.shown.abilityScope.mode,'quickplay');
+    assert.equal(result.initial.baseline,20);
+    assert.equal(result.initial.scored,true);
+    assert.equal(result.initial.modeSample.mode,'quickplay');
+    assert.equal(result.initial.abilityScope.benchmarkMode,'competitive');
+    assert.equal(result.scored.baseline,20);
+    assert.equal(result.shown.value,(7*12000+3*2000)/14000);
+    assert.equal(result.shown.abilityScope.mode,null);
+    assert.equal(result.shown.abilityScope.benchmarkMode,'competitive');
     assert.equal(result.context.baseline,1.5);
     assert.equal(result.context.scored,false);
+    assert.equal(result.fallback.baseline,9);
+    assert.equal(result.fallback.abilityScope.benchmarkMode,'career');
   }
 });
 
