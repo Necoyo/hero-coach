@@ -40,7 +40,8 @@ test('Flashpoint breaks a close tie without changing the pool or the index',()=>
   assert.equal(run('order(pool,"")'),'moira,juno');
   assert.equal(run('order([moira,candidate("juno",4.49)])'),'juno,moira');
   assert.equal(run('order([moira,candidate("juno",2.5)])'),'juno,moira');
-  assert.equal(run('order([moira,candidate("juno",2.49)])'),'moira,juno');
+  assert.equal(run('order([moira,candidate("juno",2)])'),'juno,moira');
+  assert.equal(run('order([moira,candidate("juno",1.99)])'),'moira,juno');
   assert.equal(run('order([moira,{...juno,level:"limited"}])'),'moira,juno');
   assert.equal(run('order([moira,{...juno,level:"unassessed"}])'),'moira,juno');
   assert.equal(run('order([moira])'),'moira');
@@ -57,7 +58,7 @@ test('compare every candidate with the original leader without overriding aim or
   const run=app();
   assert.equal(run('order([moira,candidate("ana",4.9),candidate("brigitte",4.8),juno])'),'juno,moira,ana');
   assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",4.4)])'),'juno,moira,ana');
-  assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",2.4)])'),'moira,ana,juno');
+  assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",1.8)])'),'moira,juno,ana');
   assert.equal(run('closePickGap("support",moira,candidate("juno",4.4))'),null);
   assert.equal(run('order([{...moira,aimFit:{order:8}},{...juno,aimFit:{order:7}}])'),'moira,juno');
   assert.equal(run('closePickGap("damage",moira,{...juno,band:2})'),null);
@@ -65,16 +66,18 @@ test('compare every candidate with the original leader without overriding aim or
   run('roleRanking=()=>[moira,{...juno,fit:{eligible:false}},candidate("ana",4.6,{stats:null})]');
   assert.equal(run('order(eligiblePicks("support"))'),'moira');
 });
-test('mark exactly one strongest established fit even when it cannot lead or is outside the three',()=>{
+test('extra suggestions are supported, available and separate from the personal three',()=>{
   const run=app();
   run(`
-    const far=candidate('juno',1);
+    const far=candidate('juno',-1);
     const four=[moira,candidate('ana',4),candidate('brigitte',3),far];
     const read=(pool,needs=flash,allies=[])=>mapOrder(pool,'support',needs,null,allies).bestFit?.hero.key;
   `);
   assert.equal(run('read(four)'),'juno');
   assert.equal(run('mapOrder(four,"support",flash).bestFit.usual'),4);
   assert.equal(run('order(four)'),'moira,ana,brigitte');
+  assert.equal(run('mapOrder(four,"support",flash).others.map(x=>x.hero.key).join()'),'juno');
+  assert.equal(run('mapOrder(four,"support",flash,null,["juno"]).others.length'),0);
   assert.equal(run('read(four,"")'),undefined);
   assert.equal(run('read(four,flash,["juno"])'),undefined);
   assert.equal(run('read([moira,{...juno,level:"limited"}])'),undefined);
@@ -90,9 +93,9 @@ test('a larger fit edge can bridge a larger personal gap, without chaining promo
     const pool=[candidate('mizuki',5),candidate('lucio',3),candidate('juno',2.4)];
     const city=mapSearch('new junk city')[0].needs;
   `);
-  assert.equal(run('order(pool,city)'),'lucio,mizuki,juno');
+  assert.equal(run('order(pool,city)'),'lucio,juno,mizuki');
   assert.equal(run('mapOrder(pool,"support",city).bestFit.hero.key'),'juno');
-  assert.equal(run('order([moira,candidate("lucio",3)],"move close hold")'),'lucio,moira');
+  assert.equal(run('order([moira,candidate("lucio",3.2)],"move close hold")'),'lucio,moira');
   assert.equal(run('order([moira,candidate("mercy",3)],"move close hold")'),'moira,mercy');
 });
 test('DPS and Tank can bridge one band while retaining personal and Tank safeguards',()=>{
@@ -139,6 +142,64 @@ test('mismatched, stale or thin comparisons are discarded and conflicting trends
   assert.equal(run('compareRates("juno",{all:entry(52,{patch:4}),map:entry(46,{patch:5})})'),null);
   assert.equal(run('compareRates("juno",{all:entry(52),map:{...entry(46),at:Date.now()-3600001}})'),null);
   assert.ok(run('compareRates("juno",{all:entry(52),map:entry(46)}).limited'));
+});
+test('all 1705 reviews use known maps, heroes and source links with no duplicate votes',()=>{
+  const run=app();
+  assert.equal(run('Object.keys(mapResearch).length'),31);
+  assert.equal(run('Object.keys(heroGuide).length'),55);
+  assert.ok(run(`
+    mapGuide.every(({key})=>{
+      const entries=mapResearch[key];
+      return Object.keys(entries).length===55&&Object.keys(heroGuide).every(hero=>{
+        const [publicTrend,masterTrend,n,...sources]=entries[hero];
+        const unique=new Set(sources.filter(x=>x[1]).map(([id])=>id<2?'spilo':id));
+        return [publicTrend,masterTrend].every(x=>[-1,0,1].includes(x))&&Number.isInteger(n)&&n>=0
+          &&sources.every(([id,w])=>reviewSources[id][1].startsWith('https://')&&Math.abs(w)<=1)
+          &&unique.size===sources.filter(x=>x[1]).length;
+      });
+    })
+  `));
+});
+test('only applicable opinions affect the review component and disagreement cancels it',()=>{
+  const run=app();
+  run('const review=mapResearch.aatlis;review.moira=[1,1,120];');
+  assert.equal(run('mapEvidence("aatlis","moira").value'),0);
+  assert.equal(run('review.moira.push([2,.35]);mapEvidence("aatlis","moira").value'),.35);
+  assert.equal(run('review.moira.push([3,-.25]);mapEvidence("aatlis","moira").value'),0);
+  assert.ok(run('mapEvidence("aatlis","moira").mixed'));
+  assert.equal(run('mapEvidence("","moira").value'),0);
+  assert.equal(run('review.moira=[0,0,0,[0,0,220]];mapEvidence("aatlis","moira").value'),0);
+});
+test('relative popularity, win lift and confidence each change the bounded adjustment',()=>{
+  const run=app();
+  run(`
+    const adjusted=(r,map='')=>mapAdjustment({...juno,match:fitFor('juno',flash),rates:r},map,flash);
+    const flat={pick:5,usualPick:5,delta:0,limited:false};
+    const up={...flat,pick:11,delta:5};
+  `);
+  assert.equal(run('adjusted(null).points'),2);
+  assert.equal(run('adjusted(flat).points'),2);
+  assert.equal(run('adjusted({...flat,pick:11}).points'),2.75);
+  assert.equal(run('adjusted({...flat,pick:11,limited:true}).points'),2.375);
+  assert.equal(run('adjusted({...flat,delta:-5}).points'),1);
+  assert.equal(run('adjusted({...flat,delta:-5,limited:true}).points'),1.5);
+  assert.equal(run('adjusted(up).points'),3);
+  assert.ok(run('adjusted(up).capped'));
+  assert.equal(run('mapAdjustment({...moira,match:fitFor("moira",flash),rates:{...flat,pick:1,delta:-8}},"",flash).points'),-3);
+  assert.equal(run('mapOrder([moira,juno],"support","").picks[0].adjustment'),null);
+});
+test('a direct review can resolve equally suitable close picks without bypassing a personal lead',()=>{
+  const run=app();
+  run(`
+    const tie=[candidate('lucio',5),juno];
+    const test=pool=>mapOrder(pool,'support',flash,null,[],'aatlis');
+    mapResearch.aatlis.juno=[0,0,0,[3,.4]];
+    mapResearch.aatlis.lucio=[0,0,0];
+  `);
+  assert.ok(run('test(tie).changed'));
+  assert.ok(!run('test([tie[0],candidate("juno",1)]).changed'));
+  assert.ok(!run('test([tie[0],{...juno,level:"limited"}]).changed'));
+  assert.ok(!run('mapOrder(tie,"support",flash).changed'));
 });
 test('late map responses cannot replace a newer result and switching back reuses the matched pair',async()=>{
   const calls=[],updates=[],timers=new Map();
@@ -194,7 +255,7 @@ test('teammates remove taken heroes while preserving original rank and scores',(
   assert.equal(run('mapOrder([moira,juno],"support",flash,null,["moira","juno"]).picks.length'),0);
   assert.equal(run('mapOrder([moira,juno],"support",flash,null,["juno"]).picks[0].hero.key'),'moira');
   assert.equal(run('mapOrder([moira,candidate("juno",3)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'juno');
-  assert.equal(run('mapOrder([moira,candidate("juno",2)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'moira');
+  assert.equal(run('mapOrder([moira,candidate("juno",1.9)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'moira');
   assert.equal(run('teamPlan(["reinhardt","mei"],flash).trait'),'speed');
   assert.equal(run('teamFit("juno",flash,teamPlan(["reinhardt","mei"],flash)).weight-fitFor("juno",flash).weight'),1);
   assert.equal(run('generalPicks("support",flash,["juno","lucio"]).some(p=>["juno","lucio"].includes(p.hero.key))'),false);

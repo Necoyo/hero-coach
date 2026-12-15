@@ -6,7 +6,7 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=2c9b5bfa6190">
+  <link rel="stylesheet" href="style.css?v=bd037a934f4d">
 <script defer src="../assets/js/00-peer-profiles.js?v=d11edd1286e4"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -17,8 +17,9 @@
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
   <script defer src="guide.js?v=9903c3d248a3"></script>
   <script defer src="match.js?v=29583f03b9ed"></script>
-  <script defer src="ranking.js?v=53a5414509f8"></script>
-  <script defer src="page.js?v=de6e4504314f"></script>
+  <script defer src="evidence.js?v=e1fdf85ced5a"></script>
+  <script defer src="ranking.js?v=3f80e9751369"></script>
+  <script defer src="page.js?v=81602ad0984d"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -82,9 +83,13 @@
           <span id="context" hidden></span>
         </div>
         <p id="explain" aria-live="polite"></p>
-        <aside id="extraFit" aria-label="Additional map recommendation" hidden></aside>
         <div id="picks"></div>
         <div class="rates" id="rates" hidden></div>
+        <details id="extraFit" hidden>
+          <summary>Other heroes suited to this map</summary>
+          <p>These heroes cover the main priority but fell outside your top three after personal comparisons.</p>
+          <div id="otherHeroes"></div>
+        </details>
         <details id="caution" hidden>
           <summary>Which heroes may struggle here?</summary>
           <p id="cautionReason"></p>
@@ -98,10 +103,11 @@
       <details class="notes">
         <summary>How Map Picks works</summary>
         <p>Load a public profile to start with your Hero Coach ranking for Competitive and Quick Play. Your Coach index stays the same. If your role rank is unavailable, the default benchmark is Platinum. You can choose a different benchmark in Hero Coach.</p>
-        <p><strong>Best map fit</strong> highlights the established hero who best covers the map’s priorities, including heroes outside your usual top three. Your personal ranking breaks ties. If nobody with enough evidence covers the main priority, you won’t see this label.</p>
-        <p>To take first place, a hero must cover the main priority and beat your favourite by at least two fit points. A larger advantage can offset a wider personal gap, up to 2.5 points on the role’s comparison measure. Both heroes need enough evidence. Less Aim, performance bands and Tank survival checks still apply. Clear restores your usual order.</p>
+        <p>For each of the three places, we start with your highest remaining Coach pick. A challenger needs a strong fit, at least as much ability coverage and an advantage that clears the personal gap by more than 0.1 points. A gap over 3 points keeps the personal pick ahead. Evidence, Less Aim, performance bands and Tank checks still apply.</p>
+        <p><strong>Map adjustment</strong> uses ability fit (40%), coaching and player opinions (25%), relative win rate (20%) and relative pick rate (15%). The adjustment ranges from −3 to +3. Each card shows the calculation. Clear restores your usual order.</p>
+        <p>Opinions are dated coaching judgments and player preferences. A lone opinion has limited weight. Missing or conflicting views are neutral. Choose a specific map to see sources. Regional trends and historical pro appearances are background only.</p>
         <p>Fit labels reflect our assessment of movement, distance, height and objective control. General suggestions show examples for the selected role. They do not use personal scores.</p>
-        <p>Competitive rates compare a hero on this map with that same hero across all maps. They describe the player population. A clear difference against a challenger can prevent a switch. Pick rate is for context only. Missing rates leave the ability guidance available.</p>
+        <p>Competitive rates compare the same hero here and across all maps. Unverified samples have half weight. Missing data adds zero. A clear negative win trend can prevent a switch. None of these numbers predicts your personal win rate.</p>
         <p>Side and section choices adjust which strengths matter most. Teammates take their heroes out of the available pool. A hero who already fits well can gain one fit point for covering a team need. Rates always describe the whole map across both sides and all team combinations.</p>
         <p>Use Copy setup link to reopen a selection in another browser. The link carries the map or mode, role, side, area, teammates and Less Aim setting. Load your own profile to personalise the results.</p>
         <p>Guidance reviewed 15 December 2026 · <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/">OverFast</a> · <a href="../#advice">Hero Coach</a></p>

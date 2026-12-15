@@ -31,7 +31,7 @@ function compareRates(key,pair,now=Date.now()){
   if(patch!==base)return null;
   const sizes=[metaSampleSize(here),metaSampleSize(usual)];
   if(sizes.some(n=>n!==null&&n<100))return null;
-  return {here:here.winrate,usual:usual.winrate,delta:here.winrate-usual.winrate,pick:here.pickrate,
+  return {here:here.winrate,usual:usual.winrate,delta:here.winrate-usual.winrate,pick:here.pickrate,usualPick:usual.pickrate,
     limited:!patch||sizes.includes(null)};
 }
 function rateConflict(lead,other){
@@ -48,43 +48,86 @@ function mapBenchmarkLabel(role){
     ?label+' · rank unavailable (default)':label;
 }
 
-// Map Picks has a wider, bounded comparison window than Hero Coach. Never
-// add the allowance to a player's score or compare against a promoted hero.
-function canPromote(role,lead,item){
-  if(lead.level!=='supported'||item.level!=='supported'||!lead.match?.reviewed||!item.match?.reviewed)return false;
-  const edge=item.match.weight-lead.match.weight;
-  if(item.match.weight<4||edge<2||compareLessAim(lead.aimFit,item.aimFit))return false;
-  const allowance=Math.min(2.5,.5+.5*edge);
-  if(role==='support')return lead.peerOrder-item.peerOrder<=allowance;
+// No source can take another source's budget. A missing measurement contributes zero.
+const mapWeights={strategy:.4,opinion:.25,win:.2,pick:.15};
+const bounded=value=>Math.max(-1,Math.min(1,value));
+function mapEvidence(mapKey,hero){
+  const [publicTrend,masterTrend,appearances,...opinions]=mapResearch[mapKey]?.[hero]||[0,0,0];
+  const votes=opinions.filter(([,weight])=>weight!==0);
+  const mixed=votes.some(([,weight])=>weight>0)&&votes.some(([,weight])=>weight<0);
+  const value=mixed?0:bounded(votes.reduce((n,[,weight])=>n+weight,0));
+  return {value,opinions,mixed,publicTrend,masterTrend,appearances,count:votes.length};
+}
+function mapAdjustment(item,mapKey,needs){
+  const {match,rates,hero}=item;
+  if(!match?.reviewed)return null;
+  const evidence=mapEvidence(mapKey,hero.key);
+  // Two priorities in mode-only advice, three on a map. Team help can
+  // improve a strong fit by one step, but never lift it past the ceiling.
+  const ceiling=needs.split(' ').length===2?6:7;
+  const strategy=match.weight>=4?Math.min(1,.5+.5*(match.weight-4)/(ceiling-4)):match.weight/3-1;
+  const reliability=!rates?0:rates.limited ? .5 : 1;
+  const win=rates?bounded(rates.delta/5)*reliability:0;
+  // Smooth small rates before comparing them. Doubling a tiny pick rate
+  // should not earn the same credit as doubling a well-established one.
+  const pick=rates?bounded(Math.log2((1+rates.pick)/(1+rates.usualPick)))*reliability:0;
+  // An average signal of +/-0.30 gives +/-1.5 points, reaching the
+  // maximum at +/-0.60. Keep the four contributions for the explanation.
+  const components={strategy:5*mapWeights.strategy*strategy,opinion:5*mapWeights.opinion*evidence.value,
+    win:5*mapWeights.win*win,pick:5*mapWeights.pick*pick};
+  const sum=Object.values(components).reduce((total,x)=>total+x,0);
+  const points=Number(Math.max(-3,Math.min(3,sum)).toFixed(4));
+  return {points,components,evidence,capped:Math.abs(sum)>3};
+}
 
-  // A neighbouring performance band costs half a point. Preserve Tank
-  // survival and contribution safeguards even when the map fit is perfect.
+// Compare with the personal leader for this slot, never a chain of
+// promoted challengers. Keep the underlying Coach order and scores intact.
+function personalGap(role,lead,item){
+  if(lead.level!=='supported'||item.level!=='supported'||!lead.adjustment||!item.adjustment)return null;
+  if(!Number.isFinite(lead.parts?.total)||!Number.isFinite(item.parts?.total))return null;
+  if(compareLessAim(lead.aimFit,item.aimFit))return null;
+  const indexGap=lead.parts.total-item.parts.total;
+  if(role==='support')return Math.max(0,indexGap,lead.peerOrder-item.peerOrder);
   const bands=Math.abs(lead.band-item.band);
-  if(bands>1)return false;
+  if(bands>1)return null;
   if(role==='tank'){
     const a=lead.tankCore,b=item.tankCore;
-    if(!a||!b||b.gaps>a.gaps||b.survivalGap>a.survivalGap||a.impactBand-b.impactBand>1)return false;
+    if(!a||!b||b.gaps>a.gaps||b.survivalGap>a.survivalGap||a.impactBand-b.impactBand>1)return null;
   }
-  return Math.max(0,lead.closeIndex-item.closeIndex)+.5*bands<=allowance;
+  return Math.max(0,indexGap,lead.closeIndex-item.closeIndex)+.5*bands;
 }
-function mapOrder(pool,role,needs,pair,allies=[]){
+function mapOrder(pool,role,needs,pair,allies=[],mapKey=''){
   const team=teamPlan(allies,needs);
-  const list=pool.map((item,index)=>({...item,usual:index+1,
-    match:needs?teamFit(item.hero.key,needs,team):null,rates:compareRates(item.hero.key,pair)}))
+  const list=pool.map((item,index)=>({...item,usual:index+1}))
     .filter(item=>!allies.includes(item.hero.key));
   const lead=list[0];
-  let winner=lead,bestFit=null,conflict=false;
-  // Coach order breaks equal fits. A failed comparison rules out only that
-  // candidate. The ability highlight is independent of promotion eligibility.
   for(const item of list){
-    if(item.level!=='supported'||!item.match?.reviewed||item.match.weight<4)continue;
-    if(!bestFit||item.match.weight>bestFit.match.weight)bestFit=item;
-    if(item===lead||!canPromote(role,lead,item))continue;
-    if(rateConflict(lead.rates,item.rates)){conflict=true;continue;}
-    if(item.match.weight>winner.match.weight)winner=item;
+    item.match=needs?teamFit(item.hero.key,needs,team):null;
+    item.rates=needs?compareRates(item.hero.key,pair):null;
+    item.adjustment=mapAdjustment(item,mapKey,needs);
   }
-  if(winner!==lead)list.unshift(...list.splice(list.indexOf(winner),1));
-  return {picks:list.slice(0,3),lead,bestFit,changed:winner!==lead,conflict:conflict&&winner===lead};
+  const eligible=list.filter(x=>x.level==='supported'&&x.match?.reviewed&&x.match.weight>=4);
+  const bestFit=eligible.reduce((best,x)=>!best||x.match.weight>best.match.weight?x:best,null);
+  const picks=[];
+  // A small margin avoids flips from rounding or tiny population changes.
+  let conflict=false;
+  while(list.length&&picks.length<3){
+    const base=list[0];
+    let best=base,margin=.1;
+    for(const other of list.slice(1)){
+      const gap=personalGap(role,base,other);
+      if(!Number.isFinite(gap)||gap>3||other.match.weight<4||other.match.weight<base.match.weight)continue;
+      const gain=other.adjustment.points-base.adjustment.points-gap;
+      if(gain<=margin+1e-8)continue;
+      if(rateConflict(base.rates,other.rates)){if(!picks.length)conflict=true;continue;}
+      best=other; margin=gain;
+    }
+    picks.push(best);
+    list.splice(list.indexOf(best),1);
+  }
+  const others=eligible.filter(x=>!picks.includes(x))
+    .sort((a,b)=>b.adjustment.points-a.adjustment.points||a.usual-b.usual);
+  return {picks,lead,bestFit,others,changed:picks[0]!==lead,conflict:conflict&&picks[0]===lead};
 }
 function generalPicks(role,needs,allies=[]){
   const team=teamPlan(allies,needs);
