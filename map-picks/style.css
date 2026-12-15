@@ -95,6 +95,18 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 .identity{max-width:64%;text-shadow:0 2px 6px #081727}
 .art small{color:#b4e9ff}
 .first .art small{color:var(--gold)}
+.bestFit:not(.first){border-color:var(--mint)}
+.bestFit .art small,#extraFit small{background:var(--mint);color:#0e2930;text-shadow:none;font-weight:800;letter-spacing:.045em;font-size:.74rem;line-height:1.35;text-transform:uppercase;display:inline-block;padding:.18rem .46rem;border-radius:.24rem}
+#extraFit{display:grid;grid-template-columns:4.7rem minmax(12rem,auto) 1fr;align-items:center;gap:1.15rem;margin-bottom:1rem;padding:.85rem 1.15rem;border:1px solid #467e82;border-left:4px solid var(--mint);border-radius:.48rem;background:linear-gradient(110deg,#193c49,var(--panel) 70%)}
+#extraFit img{width:100%;aspect-ratio:1;object-fit:contain}
+#extraFit:not(:has(img)) .fitName{grid-column:1/3}
+.fitName{grid-column:2}
+.fitName strong,.fitName span{display:block}
+.fitName strong{font-size:1.25rem}
+.fitName span{color:var(--muted);font-size:.88rem}
+.fitReason{border-left:1px solid #467383;padding-left:1.15rem;font-size:.95rem}
+.fitReason strong,.fitReason .teamTip{color:var(--mint)}
+.fitReason p{color:#deebfa}
 h3{margin-top:.45rem;font-size:clamp(1.8rem,3vw,2.75rem);overflow-wrap:anywhere}
 .copy{padding:1.15rem 1.35rem 1.35rem;flex:1;gap:.65rem}
 .stats,.fit{justify-content:space-between;flex-wrap:wrap;font-size:.94rem;gap:.4rem}
@@ -139,6 +151,8 @@ dialog details label{margin-top:.85rem}
   .heading{min-height:10rem;padding:1.6rem 0 3rem}
 }
 @media(max-width:38rem){
+  #extraFit{grid-template-columns:3.75rem 1fr;gap:.55rem .85rem;padding:.85rem}
+  .fitReason{grid-column:1/-1;border:none;padding:0}
   .bar{gap:.5rem;min-height:3.55rem}
   .home,.profile{font-size:.86rem}
   .profile{padding:.4rem .55rem;gap:.3rem}

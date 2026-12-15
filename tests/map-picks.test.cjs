@@ -38,7 +38,9 @@ test('Flashpoint breaks a close tie without changing the pool or the index',()=>
   assert.equal(run('mapOrder(pool,"support",flash).picks[0].usual'),2);
   assert.equal(run('mapOrder(pool,"support",flash).picks[0].parts.total'),54.7);
   assert.equal(run('order(pool,"")'),'moira,juno');
-  assert.equal(run('order([moira,candidate("juno",4.49)])'),'moira,juno');
+  assert.equal(run('order([moira,candidate("juno",4.49)])'),'juno,moira');
+  assert.equal(run('order([moira,candidate("juno",2.5)])'),'juno,moira');
+  assert.equal(run('order([moira,candidate("juno",2.49)])'),'moira,juno');
   assert.equal(run('order([moira,{...juno,level:"limited"}])'),'moira,juno');
   assert.equal(run('order([moira,{...juno,level:"unassessed"}])'),'moira,juno');
   assert.equal(run('order([moira])'),'moira');
@@ -51,15 +53,72 @@ test('two Escort maps can choose different heroes',()=>{
   assert.equal(run('order(pool,mapSearch("dorado")[0].needs)'),'lifeweaver,ana');
   assert.equal(run('order(pool,mapSearch("havana")[0].needs)'),'ana,lifeweaver');
 });
-test('use the full eligible pool without jumping a gap or overriding aim and Tank comparisons',()=>{
+test('compare every candidate with the original leader without overriding aim or changing Coach',()=>{
   const run=app();
   assert.equal(run('order([moira,candidate("ana",4.9),candidate("brigitte",4.8),juno])'),'juno,moira,ana');
-  assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",4.4)])'),'moira,ana,juno');
+  assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",4.4)])'),'juno,moira,ana');
+  assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",2.4)])'),'moira,ana,juno');
+  assert.equal(run('closePickGap("support",moira,candidate("juno",4.4))'),null);
   assert.equal(run('order([{...moira,aimFit:{order:8}},{...juno,aimFit:{order:7}}])'),'moira,juno');
   assert.equal(run('closePickGap("damage",moira,{...juno,band:2})'),null);
   assert.equal(run('closePickGap("tank",{...moira,tankCore:{gaps:0}},{...juno,tankCore:{gaps:1}})'),null);
   run('roleRanking=()=>[moira,{...juno,fit:{eligible:false}},candidate("ana",4.6,{stats:null})]');
   assert.equal(run('order(eligiblePicks("support"))'),'moira');
+});
+test('mark exactly one strongest established fit even when it cannot lead or is outside the three',()=>{
+  const run=app();
+  run(`
+    const far=candidate('juno',1);
+    const four=[moira,candidate('ana',4),candidate('brigitte',3),far];
+    const read=(pool,needs=flash,allies=[])=>mapOrder(pool,'support',needs,null,allies).bestFit?.hero.key;
+  `);
+  assert.equal(run('read(four)'),'juno');
+  assert.equal(run('mapOrder(four,"support",flash).bestFit.usual'),4);
+  assert.equal(run('order(four)'),'moira,ana,brigitte');
+  assert.equal(run('read(four,"")'),undefined);
+  assert.equal(run('read(four,flash,["juno"])'),undefined);
+  assert.equal(run('read([moira,{...juno,level:"limited"}])'),undefined);
+  assert.equal(run('read([juno,candidate("lucio",4.6)])'),'juno');
+  assert.equal(run('read([moira,{...juno,level:"limited"},candidate("lucio",4.6)])'),'lucio');
+  assert.equal(run('order([moira,{...juno,level:"limited"},candidate("lucio",4.6)])'),'lucio,moira,juno');
+  assert.equal(run('order([{...moira,level:"limited"},juno])'),'moira,juno');
+  assert.equal(run('heroKits.juno={abilities:[]};read(four)'),undefined);
+});
+test('a larger fit edge can bridge a larger personal gap, without chaining promotions',()=>{
+  const run=app();
+  run(`
+    const pool=[candidate('mizuki',5),candidate('lucio',3),candidate('juno',2.4)];
+    const city=mapSearch('new junk city')[0].needs;
+  `);
+  assert.equal(run('order(pool,city)'),'lucio,mizuki,juno');
+  assert.equal(run('mapOrder(pool,"support",city).bestFit.hero.key'),'juno');
+  assert.equal(run('order([moira,candidate("lucio",3)],"move close hold")'),'lucio,moira');
+  assert.equal(run('order([moira,candidate("mercy",3)],"move close hold")'),'moira,mercy');
+});
+test('DPS and Tank can bridge one band while retaining personal and Tank safeguards',()=>{
+  const run=app();
+  run(`
+    const core={gaps:0,survivalGap:0,impactBand:2};
+    const dps=(band,n)=>mapOrder([candidate('torbjorn',5),candidate('soldier-76',n,{band})],'damage','move close high').changed;
+    const tank=c=>mapOrder([candidate('orisa',5,{tankCore:core}),candidate('sigma',4,{band:2,tankCore:c})],'tank','range high move').changed;
+  `);
+  assert.equal(run('dps(3,2.5)'),true);
+  assert.equal(run('dps(2,2.5)'),false);
+  assert.equal(run('dps(2,3)'),true);
+  assert.equal(run('dps(1,5)'),false);
+  assert.equal(run('tank({...core,impactBand:1})'),true);
+  assert.equal(run('tank({...core,impactBand:0})'),false);
+  assert.equal(run('tank({...core,gaps:1})'),false);
+  assert.equal(run('tank({...core,survivalGap:1})'),false);
+  assert.equal(run('tank(null)'),false);
+});
+test('benchmark labels distinguish missing ranks, known Platinum and manual choices by role',()=>{
+  const run=app();
+  assert.match(run('mapBenchmarkLabel("support")'),/Platinum benchmark · rank unavailable \(default\)/);
+  run('profile={competitive:{pc:{support:{division:"platinum",tier:5}}}}');
+  assert.match(run('mapBenchmarkLabel("support")'),/Platinum benchmark$/);
+  assert.match(run('mapBenchmarkLabel("tank")'),/rank unavailable/);
+  assert.match(run('rankOverrides.tank="gold";mapBenchmarkLabel("tank")'),/Gold benchmark · manual selection$/);
 });
 test('real role ranking filters ignored heroes and Clear returns the same order as Coach',()=>{
   const run=app();
@@ -74,6 +133,7 @@ test('real role ranking filters ignored heroes and Clear returns the same order 
 test('mismatched, stale or thin comparisons are discarded and conflicting trends can veto',()=>{
   const run=app();
   assert.equal(run('order([moira,juno],flash,{all:entry(52),map:entry(46)})'),'moira,juno');
+  assert.equal(run('mapOrder([moira,juno],"support",flash,{all:entry(52),map:entry(46)}).bestFit.hero.key'),'juno');
   assert.equal(run('order([moira,juno],flash,{all:entry(52),map:entry(51)})'),'juno,moira');
   assert.equal(run('compareRates("juno",{all:entry(52),map:entry(46,{matches:2})})'),null);
   assert.equal(run('compareRates("juno",{all:entry(52,{patch:4}),map:entry(46,{patch:5})})'),null);
@@ -133,7 +193,8 @@ test('teammates remove taken heroes while preserving original rank and scores',(
   assert.equal(run('mapOrder([moira,juno],"support",flash,null,["moira"]).picks[0].usual'),2);
   assert.equal(run('mapOrder([moira,juno],"support",flash,null,["moira","juno"]).picks.length'),0);
   assert.equal(run('mapOrder([moira,juno],"support",flash,null,["juno"]).picks[0].hero.key'),'moira');
-  assert.equal(run('mapOrder([moira,candidate("juno",3)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'moira');
+  assert.equal(run('mapOrder([moira,candidate("juno",3)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'juno');
+  assert.equal(run('mapOrder([moira,candidate("juno",2)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'moira');
   assert.equal(run('teamPlan(["reinhardt","mei"],flash).trait'),'speed');
   assert.equal(run('teamFit("juno",flash,teamPlan(["reinhardt","mei"],flash)).weight-fitFor("juno",flash).weight'),1);
   assert.equal(run('generalPicks("support",flash,["juno","lucio"]).some(p=>["juno","lucio"].includes(p.hero.key))'),false);

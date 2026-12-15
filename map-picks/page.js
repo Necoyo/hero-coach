@@ -242,11 +242,34 @@ function setAccount(next){ switchCoachProfile(next); }
   byId('profileProvider').onchange=()=>{profileProvider=byId('profileProvider').value;if(hasAccount)persist();};
   byId('refresh').onclick=()=>load(account);
 
-  function pickCard(item,index,general){
+  // Name the advantage that distinguishes the heroes when both already
+  // cover the main priority.
+  function advantage(item,other,needs){
+    const traits=p=>heroGuide[p.hero.key]?.[0].split(' ')||[];
+    const own=traits(item),theirs=traits(other);
+    const key=needs.split(' ').find(k=>own.includes(k)&&!theirs.includes(k));
+    return key?fitNames[key].toLowerCase():'team synergy';
+  }
+  function showExtraFit(item){
+    const box=byId('extraFit');
+    box.hidden=!item;
+    box.replaceChildren();
+    if(!item)return;
+    const {hero,usual,match,parts}=item;
+    const title=node('div','','fitName');
+    title.append(node('small','Best map fit'),node('strong',hero.name),node('span','Usual #'+usual+' · Coach index '+parts.total.toFixed(1)));
+    const why=node('div','','fitReason');
+    why.append(node('strong',match.reason),node('p',match.tip));
+    if(match.teamTip)why.append(node('p',match.teamTip,'teamTip'));
+    box.append(portrait(hero),title,why);
+  }
+  function pickCard(item,index,general,bestFit){
     const {hero,usual,match,parts,level}=item;
     const card=node('article','','pick'+(!general&&!index?' first':''));
+    const best=item===bestFit;
+    card.classList.toggle('bestFit',best);
     const art=node('div','','art'),title=node('div','','identity');
-    const position=general?'Example':index===0?'Top pick':'Alternative';
+    const position=best?'Best map fit':index===0?'Top pick':usual===1?'Personal #1':'Alternative';
     const rank=node('small',general?roleNames[selectedRole]:('0'+(index+1)+'  /  '+position));
     title.append(rank,node('h3',hero.name));
     const img=portrait(hero);img.loading='eager';
@@ -287,7 +310,7 @@ function setAccount(next){ switchCoachProfile(next); }
     const role=roleNames[selectedRole],label=chosen?.name||modeGuide[mode]?.[0];
     const intro=general&&!needs;
     const list=byId('picks');
-    let picks=[],explain='',heroes=[];
+    let picks=[],explain='',heroes=[],bestFit=null;
     if(general){
       if(needs){
         heroes=catalog.filter(h=>h.role===selectedRole);
@@ -301,14 +324,15 @@ function setAccount(next){ switchCoachProfile(next); }
       heroes=pool.map(p=>p.hero);
       const result=mapOrder(pool,selectedRole,needs,pair,allies);
       picks=result.picks;
+      bestFit=result.bestFit;
       const lead=picks[0]?.hero.name;
       if(!picks.length)explain=pool.length?'Teammates have taken all your eligible picks. Check the team or choose another role.':'No eligible '+role+' picks for this profile. Try another role or check hidden heroes in Hero Coach.';
-      else if(result.changed)explain=lead+' moves up from #'+picks[0].usual+'. You perform similarly on '+lead+' and '+result.lead.hero.name+'. '+picks[0].match.reason+' gives '+lead+' the edge here.';
+      else if(result.changed)explain=lead+' moves up from #'+picks[0].usual+' for '+advantage(picks[0],result.lead,needs)+'. '+result.lead.hero.name+' remains your '+(result.lead.usual===1?'personal #1.':'highest available Coach pick.');
       else if(picks[0].usual>1)explain=pool[0].hero.name+' is already on your team. '+lead+' is your strongest available pick.';
       else if(result.conflict)explain='The map rates and ability fit disagree. Keeping '+lead+' first.';
       else if(!needs)explain='Your usual Hero Coach order. Choose a map or mode to check the fit.';
       else if(picks[0].level!=='supported')explain='Keeping your usual order until there’s enough evidence for a switch.';
-      else if(picks.slice(1).some(p=>p.match.weight>picks[0].match.weight))explain='Your results favour '+lead+' enough to keep the top spot despite a better fit elsewhere.';
+      else if(bestFit&&bestFit!==picks[0])explain=lead+' stays first in your personal ranking. Consider '+bestFit.hero.name+' for '+advantage(bestFit,picks[0],needs)+'.';
       else explain=lead+' stays your top '+role+' pick here.';
       if(busy||referencePending.has([account.player.toLowerCase(),account.platform].join('|')))explain+=' Updating comparisons…';
     }
@@ -317,15 +341,17 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('context').textContent=title||(chosen?'Map advice':mode?'Mode advice':'Hero Coach');
     byId('cta').hidden=!general||busy;
     byId('explain').textContent=explain;
-    list.replaceChildren(...picks.map((item,i)=>pickCard(item,i,general)));
+    showExtraFit(bestFit&&!picks.includes(bestFit)?bestFit:null);
+    list.replaceChildren(...picks.map((item,i)=>pickCard(item,i,general,bestFit)));
     showCautions(heroes,needs,picks);
     byId('browse').hidden=!intro;
-    const info=byId('rates');info.hidden=!chosen;
+    const info=byId('rates');info.hidden=!chosen&&general;
+    info.textContent=info.hidden?'':mapBenchmarkLabel(selectedRole);
     if(chosen){
       const rated=picks.filter(p=>p.rates);
       const state=rateState==='loading'?'Checking map rates…':!rated.length?'Map rates unavailable. Using ability fit only.':
         (rated.length<picks.length?'Partial coverage. ':'')+(rated.some(p=>p.rates.limited)?'Match count or patch unverified. ':'')+'Population rates via OverFast.';
-      info.textContent=metaLabel(selectedRole)+' · Whole map · '+state;
+      info.textContent+=' · Whole map · '+state;
     }
   }
   const loadRates=createRateLoader(request,(status,value)=>{
