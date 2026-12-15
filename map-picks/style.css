@@ -179,3 +179,81 @@ dialog details label{margin-top:.85rem}
 }
 @media(max-width:23rem){.options{flex-wrap:wrap}.roles button{padding:.5rem}.profile svg:first-child{display:none}.modes button{font-size:.71rem;padding:.25rem .1rem}}
 @media(prefers-reduced-motion:reduce){.tile img{transition:none}}
+
+/* Optional match choices */
+.options:has(#teamButton:not([hidden])){margin:1rem 0 .65rem}
+#teamButton{border-color:#49617e;margin-left:auto;margin-right:.9rem;font-size:.95rem;background:var(--panel)}
+#teamButton:hover,#sides button:hover,.allyChoices button:hover{border-color:var(--mint)}
+#faces{display:flex;padding-left:.3rem}
+#faces:empty{display:none}
+#faces img{display:block;width:1.75rem;height:1.75rem;border-radius:50%;object-fit:cover;background:#465f7e;box-shadow:0 0 0 2px var(--panel);margin-left:-.32rem}
+#round,#areaLabel,#sides,.teamFooter,#cautionHeroes,#cautionHeroes>div{display:flex;align-items:center}
+#round{gap:.9rem;padding-bottom:1rem;flex-wrap:wrap}
+#round button,#round select{min-height:2.55rem;font-size:.92rem;padding:.45rem .8rem}
+#sides{background:#142135;border:1px solid var(--line);border-radius:.4rem;padding:.12rem}
+#sides button{min-height:2.25rem;color:var(--muted)}
+#sides [aria-pressed=true]{background:#2c4a5a;color:var(--mint);border-color:#619a9a}
+#areaLabel{font-size:.92rem;color:var(--muted);gap:.55rem}
+#area{color:var(--text);font-weight:600;min-width:11rem}
+#copySetup{margin-left:auto;color:var(--mint);white-space:nowrap}
+#linkFeedback,#setupURL{margin-bottom:.8rem;color:var(--mint);font-size:.9rem}
+#setupURL{width:100%;border-radius:.3rem;padding:.5rem;border:1px solid var(--line)}
+.copy .teamTip{font-size:.9rem;color:var(--mint)}
+#team{width:min(50rem,94%);max-height:92dvh;overflow:auto;padding:1.25rem 1.5rem}
+#team[open]{display:flex;flex-direction:column;gap:.65rem}
+#findAlly{flex:none}
+#team h3{font-size:1.2rem;margin:.8rem 0 .6rem;color:var(--muted)}
+#rosterChoices{overflow:auto;overscroll-behavior:contain;padding:.3rem .6rem .5rem .3rem;min-height:9rem}
+.allyChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}
+.allyChoices button{position:relative;background:#23374f;justify-content:flex-start;padding:.25rem .4rem;line-height:1.1;text-align:left;font-size:.91rem;overflow-wrap:anywhere}
+.allyChoices img,#cautionHeroes img{width:2.15rem;height:2.15rem;object-fit:contain;background:#37516c;border-radius:.25rem}
+.allyChoices [aria-pressed=true]{background:#30545e;color:#b1fff2;border-color:var(--mint)}
+.allyChoices [aria-pressed=true]:after{content:"✓";position:absolute;top:-.25rem;right:-.2rem;background:var(--mint);color:#163d46;border-radius:50%;text-align:center;width:1rem;height:1rem}
+.teamFooter{gap:1rem;justify-content:space-between;padding-top:.7rem;border-top:1px solid var(--line)}
+#teamCount{color:var(--muted);font-weight:650}
+#resetTeam{border-color:var(--line)}
+#caution{margin-top:1.15rem;background:#16263b;border-radius:.4rem;padding:1rem 1.2rem;border:1px solid var(--line)}
+#caution summary{color:#ffcb98}
+#cautionHeroes{flex-wrap:wrap;gap:.75rem 1.4rem}
+#cautionHeroes>div{gap:.45rem;font-size:.91rem}
+#cautionHeroes span{color:var(--muted)}
+@media(max-width:50rem){
+  #round{gap:.55rem}
+  .allyChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .options{flex-wrap:wrap}
+  #teamButton{margin-right:0}
+  #areaLabel>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #area{min-width:0}
+  #round button,#round select{font-size:.85rem;padding:.45rem .55rem}
+  #copySetup{padding-inline:0}
+}
+@media(max-width:38rem){
+  .options:has(#teamButton:not([hidden])){display:grid;grid-template-columns:1fr auto}
+  #teamButton{grid-column:1;grid-row:2;justify-self:start;margin-left:0;min-height:2.45rem;font-size:.85rem;padding:.4rem .65rem}
+  #teamButton:has(#faces:empty){border-style:dashed}
+  .roles{flex:1}
+  #team{padding:1rem}
+  #rosterChoices{padding-right:.3rem}
+  .allyChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .allyChoices button{font-size:.83rem}
+  .teamFooter{gap:.4rem}
+  .teamFooter button{font-size:.85rem;padding:.5rem .7rem}
+  #round{padding-bottom:.65rem;position:relative}
+  #round:has(#sides[hidden]):has(#areaLabel[hidden]){padding-bottom:0}
+  #round button,#round select{font-size:.81rem;padding:.4rem .45rem}
+  #round #copySetup{position:absolute;bottom:calc(100% + .75rem);right:0;min-height:2.25rem;padding-inline:.15rem}
+  #areaLabel{flex:1;min-width:9.25rem}
+  #sides{flex:1}
+  #sides button{flex:1}
+  #cautionHeroes>div{flex-wrap:wrap}
+}
+@media(max-width:24rem){
+  .roles{flex:none}
+  #areaLabel{min-width:9rem}
+  #round #copySetup{font-size:.77rem}
+  #sides button{padding-inline:.25rem}
+  #sides{gap:0}
+  #faces img{width:1.55rem;height:1.55rem}
+  #team{padding:.75rem}
+  .allyChoices img{width:1.8rem;height:1.8rem}
+}

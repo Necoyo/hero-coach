@@ -18,6 +18,11 @@ The companion page at `map-picks/` loads the same numbered data, scoring and pro
 - `map-picks/guide.js` lists standard maps, each mode’s priorities, ability tags and reviewed coaching tips. Check the [OverFast map list](https://overfast-api.tekrop.fr/maps) for changes. Update the review date and verify hero tips alongside the reviewed kits after a rework.
 - `ranking.js` compares close contenders to the original Coach leader and checks matching Competitive rates. Each priority is worth 4, 2 or 1 fit points in order. A promotion needs the primary trait and a two-point advantage. A conflicting map trend can veto a change. These thresholds are coaching heuristics. The Coach index is unchanged.
 - `page.js` handles profile selection, search, map cards and results. The map cache lasts at most an hour in memory and never replaces an all-map benchmark.
+- `match.js` supplies section priorities and the side and teammate adjustments. A team fit adds at most one point to a strong map fit. A taken hero is excluded, while each remaining pick keeps its original Coach position. Whole-map population statistics cannot establish side or point win rates.
+
+The setup link carries game choices in its URL fragment. It contains no player identifiers, scores or career data. It works without saved browser state. In a private session, use Load profile to fetch a public profile. There is no match log.
+
+For objective name checks, see [Blizzard’s Antarctic Peninsula rework](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/04/), the [Control stage list](https://boostpirate.com/guides/overwatch-control-maps-guide) and the Flashpoint references for [Suravasa](https://overwatch.fandom.com/wiki/Suravasa), [Aatlis](https://overwatchmaps.gg/aatlis) and [New Junk City](https://overwatch.fandom.com/wiki/New_Junk_City). The order of strengths is our editorial advice.
 
 ## Ranked benchmarks
 

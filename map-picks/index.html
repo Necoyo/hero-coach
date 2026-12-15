@@ -6,7 +6,7 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=7fef2d2b3951">
+  <link rel="stylesheet" href="style.css?v=541090886b03">
 <script defer src="../assets/js/00-peer-profiles.js?v=d11edd1286e4"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -16,8 +16,9 @@
 <script defer src="../assets/js/06-data-sources.js?v=db9619aee2fd"></script>
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
   <script defer src="guide.js?v=9903c3d248a3"></script>
-  <script defer src="ranking.js?v=c9fc1fa008eb"></script>
-  <script defer src="page.js?v=8cb74ce4c12a"></script>
+  <script defer src="match.js?v=29583f03b9ed"></script>
+  <script defer src="ranking.js?v=64f56c85b28a"></script>
+  <script defer src="page.js?v=9efed46954c4"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -61,8 +62,18 @@
       </section>
       <div class="options">
         <div role="group" id="roles" class="roles" aria-label="Role"></div>
+        <button id="teamButton" aria-haspopup="dialog" hidden><span id="faces" aria-hidden="true"></span><span id="teamLabel">+ Teammates</span></button>
         <label class="toggle"><input id="lessAim" type="checkbox" role="switch"><span></span>Less Aim</label>
       </div>
+      <div id="round" hidden>
+        <div id="sides" role="group" aria-label="Side" hidden>
+          <button data-key="">Both</button><button data-key="attack">Attack</button><button data-key="defence">Defence</button>
+        </div>
+        <label id="areaLabel" hidden><span>Section</span><select id="area"></select></label>
+        <button id="copySetup" title="Copy a link with your game choices, without profile details">Copy setup link</button>
+      </div>
+      <div id="linkFeedback" role="status" hidden></div>
+      <input id="setupURL" aria-label="Setup link" readonly hidden>
       <div id="headerNotice" hidden><span id="status" role="status"></span> <button class="textAction" id="reconnect">Profile settings</button></div>
       <section aria-labelledby="resultsTitle" id="results">
         <div class="sectionTitle">
@@ -73,6 +84,11 @@
         <p id="explain" aria-live="polite"></p>
         <div id="picks"></div>
         <div class="rates" id="rates" hidden></div>
+        <details id="caution" hidden>
+          <summary>Which heroes may struggle here?</summary>
+          <p id="cautionReason"></p>
+          <div id="cautionHeroes"></div>
+        </details>
       </section>
       <section id="browse" aria-label="Map gallery">
         <div id="gallery"></div>
@@ -84,11 +100,20 @@
         <p>We use the same close-pick test as Hero Coach. Only established heroes within half a point on the role’s comparison measure can move ahead. The map or mode must give a clear advantage. Clearing it restores the original order.</p>
         <p>Fit labels reflect our assessment of movement, distance, height and objective control. General suggestions show examples for the selected role. They do not use personal scores.</p>
         <p>Competitive rates compare a hero on this map with that same hero across all maps. They describe the player population. A clear difference against a challenger can prevent a switch. Pick rate is for context only. Missing rates leave the ability guidance available.</p>
+        <p>Side and section choices adjust which strengths matter most. Teammates take their heroes out of the available pool. A hero who already fits well can gain one fit point for covering a team need. Rates always describe the whole map across both sides and all team combinations.</p>
+        <p>Use Copy setup link to reopen a selection in another browser. The link carries the map or mode, role, side, area, teammates and Less Aim setting. Load your own profile to personalise the results.</p>
         <p>Guidance reviewed 15 December 2026 · <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/">OverFast</a> · <a href="../#advice">Hero Coach</a></p>
       </details>
       <footer>Fan-made tools by Necoyo <span>Overwatch and game artwork © Blizzard Entertainment</span></footer>
     </div>
   </main>
+  <dialog id="team" aria-labelledby="teamTitle">
+    <div class="sectionTitle"><h2 id="teamTitle">Your teammates</h2><button id="cancelTeam" aria-label="Cancel team changes">×</button></div>
+    <p>Choose up to four heroes already on your team.</p>
+    <input id="findAlly" type="search" placeholder="Find a hero" aria-label="Find a teammate’s hero" autocomplete="off">
+    <div id="rosterChoices"></div>
+    <div class="teamFooter"><button id="resetTeam">Clear team</button><span id="teamCount" role="status"></span><button class="action" id="applyTeam">Apply team</button></div>
+  </dialog>
   <dialog id="profiles" aria-labelledby="dialogTitle">
     <div class="sectionTitle"><h2 id="dialogTitle">Player profile</h2><button id="close" aria-label="Close profiles">×</button></div>
     <p>Shared with Hero Coach in this browser.</p>

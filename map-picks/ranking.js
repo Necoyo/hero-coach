@@ -41,9 +41,11 @@ function rateConflict(lead,other){
   const margin=lead.limited||other.limited?3:2;
   return other.delta<=-margin/2 && lead.delta-other.delta>=margin;
 }
-function mapOrder(pool,role,needs,pair){
+function mapOrder(pool,role,needs,pair,allies=[]){
+  const team=teamPlan(allies,needs);
   const list=pool.map((item,index)=>({...item,usual:index+1,
-    match:needs?fitFor(item.hero.key,needs):null,rates:compareRates(item.hero.key,pair)}));
+    match:needs?teamFit(item.hero.key,needs,team):null,rates:compareRates(item.hero.key,pair)}))
+    .filter(item=>!allies.includes(item.hero.key));
   const lead=list[0];
   let winner=lead,conflict=false;
   if(lead?.match?.reviewed){
@@ -57,11 +59,12 @@ function mapOrder(pool,role,needs,pair){
     }
   }
   if(winner!==lead)list.unshift(...list.splice(list.indexOf(winner),1));
-  return {picks:list.slice(0,3),changed:winner!==lead,conflict:conflict&&winner===lead};
+  return {picks:list.slice(0,3),lead,changed:winner!==lead,conflict:conflict&&winner===lead};
 }
-function generalPicks(role,needs){
-  return catalog.filter(hero=>hero.role===role&&!ignoredHeroes.has(hero.key))
-    .map(hero=>({hero,match:fitFor(hero.key,needs)}))
+function generalPicks(role,needs,allies=[]){
+  const team=teamPlan(allies,needs);
+  return catalog.filter(hero=>hero.role===role&&!ignoredHeroes.has(hero.key)&&!allies.includes(hero.key))
+    .map(hero=>({hero,match:teamFit(hero.key,needs,team)}))
     .filter(x=>x.match.reviewed&&x.match.weight)
     .sort((a,b)=>b.match.weight-a.match.weight||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
 }

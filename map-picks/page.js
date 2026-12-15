@@ -4,6 +4,7 @@ function setAccount(next){ switchCoachProfile(next); }
   const roleNames={support:'Support',damage:'DPS',tank:'Tank'};
   const search=byId('search'),matches=byId('matches'),dialog=byId('profiles');
   let chosen=null,mode='',hasAccount=false,rateState='idle',pair=null,expanded=false;
+  let side='',section='',allies=[],draft=[],lastLink='';
   const icon=id=>{
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     const use=document.createElementNS(svg.namespaceURI,'use');
@@ -53,16 +54,118 @@ function setAccount(next){ switchCoachProfile(next); }
     if(hasAccount)persist();
     render();
   };
-  function select(key,m=null){
+  function select(key,m=null,setup=null){
     mode=key;chosen=m;hideMenu();
+    side=setup?.side||'';
+    section=setup?.section||'';
+    if(!mode)allies=[];
+    if(setup){
+      allies=setup.allies;
+      selectedRole=setup.role;
+      personal=setup.aim;
+    }
+    const area=byId('area');
+    area.replaceChildren(new Option('Whole map',''));
+    for(const name of Object.keys(mapSections(chosen)))area.add(new Option(name,name));
+    area.value=section;
+    byId('areaLabel').querySelector('span').textContent=['control','flashpoint'].includes(mode)?'Point':'Section';
+    byId('caution').open=false;
     byId('panorama').src=m?.image||'../assets/images/gibraltar-desktop.jpg';
     byId('place').hidden=!m;
     byId('placeName').textContent=m?.name||'';
     byId('country').textContent=m?.location||'';
-    byId('subtitle').textContent=m?.tip||modeGuide[mode]?.[1]||'Find the right hero for your next match.';
     render();
   }
   byId('panorama').onerror=function(){if(this.src.startsWith('https://overfast-api.'))this.removeAttribute('src');};
+
+  for(const b of byId('sides').children)b.onclick=()=>{side=b.dataset.key;render();};
+  byId('area').onchange=e=>{section=e.target.value;render();};
+  const teamDialog=byId('team'),findAlly=byId('findAlly');
+  function markAllies(){
+    byId('teamCount').textContent=draft.length+' / 4';
+    byId('resetTeam').disabled=!draft.length;
+    for(const b of byId('rosterChoices').querySelectorAll('button')){
+      const active=draft.includes(b.dataset.hero);
+      b.setAttribute('aria-pressed',String(active));
+      b.disabled=!active&&draft.length>=4;
+    }
+  }
+  function showRoster(){
+    const root=byId('rosterChoices');
+    const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    const q=norm(findAlly.value);
+    root.replaceChildren();
+    for(const role of ['tank','damage','support']){
+      const heroes=catalog.filter(h=>h.role===role&&norm(h.name).includes(q));
+      if(!heroes.length)continue;
+      const choices=node('div','','allyChoices');
+      root.append(node('h3',roleNames[role]),choices);
+      for(const h of heroes){
+        const b=node('button');b.dataset.hero=h.key;b.append(portrait(h),node('span',h.name));
+        b.onclick=()=>{
+          if(draft.includes(h.key))draft=draft.filter(k=>k!==h.key);
+          else if(draft.length<4)draft.push(h.key);
+          markAllies();
+          if(q){findAlly.value='';showRoster();findAlly.focus();}
+        };
+        choices.append(b);
+      }
+    }
+    if(!root.childElementCount)root.append(node('p','No matching heroes.'));
+    root.scrollTop=0;markAllies();
+  }
+  findAlly.oninput=showRoster;
+  byId('teamButton').onclick=()=>{
+    draft=[...allies];findAlly.value='';showRoster();teamDialog.showModal();
+  };
+  byId('cancelTeam').onclick=()=>teamDialog.close();
+  byId('resetTeam').onclick=()=>{draft=[];findAlly.value='';showRoster();};
+  byId('applyTeam').onclick=()=>{allies=draft;teamDialog.close();render();};
+
+  function roundControls(){
+    byId('round').hidden=byId('teamButton').hidden=!mode;
+    byId('sides').hidden=!hasSides(mode);mark('sides',side);
+    byId('areaLabel').hidden=!chosen;
+    const heroes=allies.map(k=>catalog.find(h=>h.key===k)).filter(Boolean);
+    byId('teamLabel').textContent=heroes.length?'Team ('+heroes.length+')':'+ Teammates';
+    byId('teamButton').title=heroes.map(h=>h.name).join(', ')||'Choose teammates';
+    byId('faces').replaceChildren(...heroes.map(h=>portrait(h)));
+    const link=setupFragment(chosen,mode,selectedRole,side,section,allies,personal);
+    if(lastLink!==link){
+      lastLink=link;
+      byId('linkFeedback').hidden=byId('setupURL').hidden=true;
+    }
+  }
+  byId('copySetup').onclick=async()=>{
+    const link=lastLink;
+    const value=location.origin+location.pathname+link;
+    const note=byId('linkFeedback'),field=byId('setupURL');
+    try{
+      await navigator.clipboard.writeText(value);
+      if(link!==lastLink)return;
+      note.textContent='Setup link copied. Profile details are excluded.';
+      field.hidden=true;
+    }catch{
+      if(link!==lastLink)return;
+      note.textContent='Copy this setup link. Profile details are excluded.';
+      field.hidden=false;field.value=value;field.focus();field.select();
+    }
+    note.hidden=false;
+  };
+  function showCautions(heroes,needs,picks){
+    const container=byId('caution');
+    const harder=difficultPicks(heroes,needs,new Set([...allies,...picks.map(p=>p.hero.key)]));
+    container.hidden=!harder.length;
+    if(!harder.length)return;
+    byId('cautionReason').textContent='These heroes are less suited to '+harder[0].priority.toLowerCase()+
+      '. '+tradeoffs[needs.split(' ')[0]];
+    const rows=harder.map(({hero,strength})=>{
+      const item=node('div');
+      item.append(portrait(hero),node('strong',hero.name),node('span','Best for '+strength.toLowerCase()));
+      return item;
+    });
+    byId('cautionHeroes').replaceChildren(...rows);
+  }
 
   let options=[],cursor=-1;
   function hideMenu(){
@@ -162,6 +265,7 @@ function setAccount(next){ switchCoachProfile(next); }
       const fit=node('div','','fit');
       fit.append(node('strong',match.label,match.weight>=4?'good':''),node('span',match.reason||''));
       copy.append(fit,node('p',match.tip));
+      if(match.teamTip)copy.append(node('p','Team fit · '+match.teamTip,'teamTip'));
     }else{
       const strong=parts?.assessment?.areas;
       copy.append(node('p',fmt(item.stats.games_played)+' games · '+percent(winrate(item.stats))+' wins'));
@@ -178,25 +282,29 @@ function setAccount(next){ switchCoachProfile(next); }
   function draw(){
     const personalData=Object.keys(data).length>0;
     const general=!personalData;
-    const needs=chosen?.needs||modeGuide[mode]?.[2];
+    const {needs,title,tip}=roundPlan(chosen,mode,section,side);
+    byId('subtitle').textContent=tip||'Find the right hero for your next match.';
     const role=roleNames[selectedRole],label=chosen?.name||modeGuide[mode]?.[0];
     const intro=general&&!needs;
     const list=byId('picks');
-    let picks=[],explain='';
+    let picks=[],explain='',heroes=[];
     if(general){
       if(needs){
-        picks=generalPicks(selectedRole,needs);
+        heroes=catalog.filter(h=>h.role===selectedRole);
+        picks=generalPicks(selectedRole,needs,allies);
         for(const p of picks)p.rates=compareRates(p.hero.key,pair);
       }
       explain=busy?'Loading '+displayTag()+'… Showing general guidance for now.':
         needs?'General suggestions for '+role+'. Load a profile to rank heroes you play.':'Browse maps or load your Hero Coach profile for personal picks.';
     }else{
       const pool=eligiblePicks(selectedRole);
-      const result=mapOrder(pool,selectedRole,needs,pair);
+      heroes=pool.map(p=>p.hero);
+      const result=mapOrder(pool,selectedRole,needs,pair,allies);
       picks=result.picks;
       const lead=picks[0]?.hero.name;
-      if(!picks.length)explain='No eligible '+role+' picks for this profile. Try another role or check hidden heroes in Hero Coach.';
-      else if(result.changed)explain=lead+' moves up from #'+picks[0].usual+'. You perform similarly on '+lead+' and '+pool[0].hero.name+'. '+picks[0].match.reason+' gives '+lead+' the edge here.';
+      if(!picks.length)explain=pool.length?'Teammates have taken all your eligible picks. Check the team or choose another role.':'No eligible '+role+' picks for this profile. Try another role or check hidden heroes in Hero Coach.';
+      else if(result.changed)explain=lead+' moves up from #'+picks[0].usual+'. You perform similarly on '+lead+' and '+result.lead.hero.name+'. '+picks[0].match.reason+' gives '+lead+' the edge here.';
+      else if(picks[0].usual>1)explain=pool[0].hero.name+' is already on your team. '+lead+' is your strongest available pick.';
       else if(result.conflict)explain='The map rates and ability fit disagree. Keeping '+lead+' first.';
       else if(!needs)explain='Your usual Hero Coach order. Choose a map or mode to check the fit.';
       else if(picks[0].level!=='supported')explain='Keeping your usual order until there’s enough evidence for a switch.';
@@ -206,17 +314,18 @@ function setAccount(next){ switchCoachProfile(next); }
     }
     byId('resultsTitle').textContent=intro?'Choose a map':label?label+' · '+role:'Your '+role+' picks';
     byId('context').hidden=general;
-    byId('context').textContent=chosen?'Map advice':mode?'Mode advice':'Hero Coach';
+    byId('context').textContent=title||(chosen?'Map advice':mode?'Mode advice':'Hero Coach');
     byId('cta').hidden=!general||busy;
     byId('explain').textContent=explain;
     list.replaceChildren(...picks.map((item,i)=>pickCard(item,i,general)));
+    showCautions(heroes,needs,picks);
     byId('browse').hidden=!intro;
     const info=byId('rates');info.hidden=!chosen;
     if(chosen){
       const rated=picks.filter(p=>p.rates);
       const state=rateState==='loading'?'Checking map rates…':!rated.length?'Map rates unavailable. Using ability fit only.':
         (rated.length<picks.length?'Partial coverage. ':'')+(rated.some(p=>p.rates.limited)?'Match count or patch unverified. ':'')+'Population rates via OverFast.';
-      info.textContent=metaLabel(selectedRole)+' · '+state;
+      info.textContent=metaLabel(selectedRole)+' · Whole map · '+state;
     }
   }
   const loadRates=createRateLoader(request,(status,value)=>{
@@ -224,6 +333,7 @@ function setAccount(next){ switchCoachProfile(next); }
     if(status==='ready'||status==='missing')draw();
   });
   function update(){
+    roundControls();
     mark('roles',selectedRole);mark('modes',mode);
     byId('clear').disabled=!mode;
     byId('player').textContent=hasAccount?displayTag():'Load profile';
@@ -239,7 +349,13 @@ function setAccount(next){ switchCoachProfile(next); }
   restore();
   hasAccount=Object.keys(data).length>0;
   try{personal=JSON.parse(localStorage.getItem(storageKey))?.personal===true;}catch{}
-  render();
+  const setup=parseSetup(location.hash);
+  if(setup)select(setup.mode,setup.map,setup);else render();
+  window.addEventListener('hashchange',()=>{
+    const next=parseSetup(location.hash);
+    if(next)select(next.mode,next.map,next);
+    else if(!location.hash)select('');
+  });
   if(hasAccount){
     queueReferences();
     void refresh();

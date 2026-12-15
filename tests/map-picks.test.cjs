@@ -96,3 +96,56 @@ test('late map responses cannot replace a newer result and switching back reuses
   assert.equal(updates.at(-1)[0],'ready');
   assert.equal(calls.length,2);
 });
+test('all maps have three sections or five Flashpoints and every role has suggestions',()=>{
+  const run=app();
+  for(const key of run('mapGuide.map(m=>m.key)')){
+    const count=run('Object.keys(mapSections(mapGuide.find(m=>m.key==='+JSON.stringify(key)+'))).length');
+    assert.equal(count,run('mapGuide.find(m=>m.key==='+JSON.stringify(key)+').mode==="flashpoint"?5:3'),key);
+  }
+  assert.equal(run(`
+    const gaps=[];
+    for(const map of mapGuide){
+      for(const area of ['',...Object.keys(mapSections(map))]){
+        for(const side of (hasSides(map.mode)?['','attack','defence']:[''])){
+          const plan=roundPlan(map,map.mode,area,side);
+          const priorities=plan.needs.split(' ');
+          if(!plan.tip||priorities.some(p=>!fitNames[p])||new Set(priorities).size!==priorities.length)gaps.push(map.key);
+          for(const role of ['support','damage','tank']){
+            if(!generalPicks(role,plan.needs).length)gaps.push([map.key,area,side,role].join('/'));
+          }
+        }
+      }
+    }
+    gaps.join()
+  `),'');
+});
+test('sides and named points change advice without applying payload rules on Control',()=>{
+  const run=app();
+  run('const kings=mapSearch("kings row")[0],ilios=mapSearch("ilios")[0]');
+  assert.notEqual(run('roundPlan(kings,"hybrid","Capture point","attack").needs'),
+    run('roundPlan(kings,"hybrid","Capture point","defence").needs'));
+  assert.equal(run('roundPlan(ilios,"control","Ruins","attack").needs'),'range high move');
+  assert.equal(run('roundPlan(ilios,"control","Well","").needs'),'hold move close');
+  assert.equal(run('roundPlan(ilios,"control","","").needs'),run('ilios.needs'));
+});
+test('teammates remove taken heroes while preserving original rank and scores',()=>{
+  const run=app();
+  assert.equal(run('mapOrder([moira,juno],"support",flash,null,["moira"]).picks[0].usual'),2);
+  assert.equal(run('mapOrder([moira,juno],"support",flash,null,["moira","juno"]).picks.length'),0);
+  assert.equal(run('mapOrder([moira,juno],"support",flash,null,["juno"]).picks[0].hero.key'),'moira');
+  assert.equal(run('mapOrder([moira,candidate("juno",3)],"support",flash,null,["reinhardt","mei"]).picks[0].hero.key'),'moira');
+  assert.equal(run('teamPlan(["reinhardt","mei"],flash).trait'),'speed');
+  assert.equal(run('teamFit("juno",flash,teamPlan(["reinhardt","mei"],flash)).weight-fitFor("juno",flash).weight'),1);
+  assert.equal(run('generalPicks("support",flash,["juno","lucio"]).some(p=>["juno","lucio"].includes(p.hero.key))'),false);
+  assert.equal(run('ignoredHeroes.add("ana");difficultPicks(catalog,flash,new Set(["moira"])).some(p=>["moira","ana"].includes(p.hero.key))'),false);
+});
+test('portable links validate choices, cap teammates and exclude profile information',()=>{
+  const run=app();
+  const link=run('const link=setupFragment(mapSearch("kings row")[0],"hybrid","damage","attack","Capture point",["juno","dva"],true);link');
+  assert.ok(!link.toLowerCase().includes('necoy')&&!link.includes('2548'));
+  assert.equal(run('const parsed=parseSetup(link);[parsed.map.key,parsed.role,parsed.side,parsed.section,...parsed.allies,parsed.aim].join()'),'kings-row,damage,attack,Capture point,juno,dva,true');
+  assert.equal(run('parseSetup("#mode=constructor")'),null);
+  assert.equal(run('const filtered=parseSetup("#map=ilios&area=Temple&side=attack&role=bad&team=bad,juno,juno,dva,ana,mei,ashe");filtered.allies.join()'),'juno,dva,ana,mei');
+  assert.equal(run('filtered.side+filtered.section+filtered.role'),'support');
+  assert.equal(run('parseSetup("#mode=flashpoint&role=tank").role'),'tank');
+});
