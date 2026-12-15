@@ -114,7 +114,7 @@ async function refresh({checkSite = false,nextAccount = account} = {}) {
       token = generation;
     }
     notice(checkSite?"Checking for a site update…":"Starting profile refresh…");
-    for (const id of ["refresh","file","profileProvider"]) byId(id).disabled=true;
+    for (const id of ["refresh","file","profileProvider"]) if(byId(id))byId(id).disabled=true;
     if (switching) render(); else renderAdvice();
     if (checkSite && await reloadUpdatedSite(signal)) return;
     if (token !== generation) return;
@@ -160,7 +160,7 @@ async function refresh({checkSite = false,nextAccount = account} = {}) {
     if (profileRefresh === controller) {
       profileRefresh = undefined;
       busy = false;
-      for (const id of ["refresh","file","profileProvider"]) byId(id).disabled=false;
+      for (const id of ["refresh","file","profileProvider"]) if(byId(id))byId(id).disabled=false;
       try{renderAdvice();}catch(error){notice("Dashboard controls could not be refreshed: "+errorText(error),true);}
     }
   }

@@ -217,13 +217,20 @@ function roleRanking(role){
   ||a.hero.name.localeCompare(b.hero.name));
  return compareSmallerSamples(ranked);
 }
+function eligiblePicks(role){
+ return roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
+}
+function closePickGap(role,lead,other){
+ if(lead?.level!=='supported'||other?.level!=='supported'||(role!=='support'&&other.band!==lead.band)
+   ||compareLessAim(lead.aimFit,other.aimFit)||compareTankTiebreak(lead.tankCore,other.tankCore))return null;
+ const gap=role==='support'?lead.peerOrder-other.peerOrder:lead.closeIndex-other.closeIndex;
+ return gap<=.5?gap:null;
+}
 function recommendations(role){
- const ranked=roleRanking(role).filter(item=>item.fit.eligible&&played(item.stats));
+ const ranked=eligiblePicks(role);
  const picks=ranked.slice(0,3), third=picks[2], runnerUp=ranked[3];
- if(third?.level==='supported'&&runnerUp?.level==='supported'&&(role==='support'||runnerUp.band===third.band)&&!compareLessAim(third.aimFit,runnerUp.aimFit)&&!compareTankTiebreak(third.tankCore,runnerUp.tankCore)){
-  const gap=role==='support'?third.peerOrder-runnerUp.peerOrder:third.closeIndex-runnerUp.closeIndex;
-  if(gap<=.5)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
- }
+ const gap=closePickGap(role,third,runnerUp);
+ if(gap!==null)picks[2]={...picks[2],closeAlternative:{name:runnerUp.hero.name,gap}};
  return picks.map((item,index)=>{
   const {level}=item;
   return {...item,provisional:level!=='supported',label:(index+1)+'. '+(level==='unassessed'?'Unassessed option':level==='limited'?'Provisional option':index===0?'Main candidate':'Alternative main')};
@@ -279,6 +286,35 @@ function recentSignal(hero){
   return {n,w};
 }
 let savedAccounts = {};
+function switchCoachProfile(next) {
+  lastIgnored=null;
+  persist();
+  generation++;
+  providerDiagnostics=[];
+  updateEvidence="No comparison for this profile yet.";
+  account = next;
+  selectedHero=null;
+  // Keep the aim preference when changing player.
+  data = {};
+  errors = {};
+  profile = null;
+  profileError = false;
+  career = {};
+  for (const key of Object.keys(careerErrors)) delete careerErrors[key];
+
+  goalRanks = {support:"auto",damage:"auto",tank:"auto"};
+  rankOverrides = {support:"auto",damage:"auto",tank:"auto"};
+  const saved = savedAccounts[accountKey()];
+  restoreIgnored(saved?.ignoredHeroes);
+  for (const mode of Object.keys(modes)) if (valid(saved?.data?.[mode]?.stats)) data[mode] = {...saved.data[mode],source:saved.data[mode].source||"Saved locally"};
+  profile = saved?.profile || null;
+  for (const role of ["support","damage","tank"]) {
+    if (saved?.goalRanks?.[role] === "auto" || (ranks[saved?.goalRanks?.[role]] && saved.goalRanks[role] !== "all")) goalRanks[role] = saved.goalRanks[role];
+    if (saved?.rankOverrides?.[role] === "auto" || ranks[saved?.rankOverrides?.[role]]) rankOverrides[role] = saved.rankOverrides[role];
+  }
+  for (const mode of Object.keys(modes)) if (validCareer(saved?.career?.[mode]?.stats)) career[mode] = saved.career[mode];
+  persist();
+}
 function persist() {
   savedAccounts[accountKey()] = {data,profile,career,goalRanks,rankOverrides,ignoredHeroes:[...ignoredHeroes]};
   try {

@@ -1,0 +1,98 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.join(__dirname,'..');
+
+function app(extra={}){
+  const c=vm.createContext({localStorage:{getItem:()=>null},URLSearchParams,AbortController,...extra});
+  const run=s=>vm.runInContext(s,c);
+  const html=fs.readFileSync(path.join(root,'map-picks/index.html'),'utf8');
+  for(const [,file] of html.matchAll(/<script defer src="([^"?]+)/g)){
+    if(file!=='page.js')run(fs.readFileSync(path.join(root,'map-picks',file),'utf8'));
+  }
+  run(`
+    const candidate=(key,n,props={})=>({hero:catalog.find(h=>h.key===key),level:'supported',peerOrder:n,closeIndex:n,
+      band:3,stats:{games_played:100,games_won:54},fit:{eligible:true},parts:{total:50+n},...props});
+    const moira=candidate('moira',5),juno=candidate('juno',4.7);
+    const flash=modeGuide.flashpoint[2];
+    const order=(pool,needs=flash,pair)=>mapOrder(pool,'support',needs,pair).picks.map(p=>p.hero.key).join(',');
+    const entry=(winrate,more={})=>({at:Date.now(),rows:[{hero:'moira',winrate:50,pickrate:3},{hero:'juno',winrate,pickrate:10,...more}]});
+  `);
+  return run;
+}
+
+test('standard map catalogue, search aliases, aliases without accents and reviewed hero coverage',()=>{
+  const run=app();
+  assert.equal(run('new Set(mapGuide.map(m=>m.key)).size'),31);
+  assert.ok(run('mapGuide.every(m=>modeGuide[m.mode]&&m.needs.split(" ").every(t=>fitNames[t]))'));
+  assert.ok(run('catalog.every(h=>heroGuide[h.key]&&fitFor(h.key,flash).reviewed&&heroGuide[h.key][0].split(" ").every(t=>fitNames[t]))'));
+  assert.equal(run('mapSearch("kings row")[0].key'),'kings-row');
+  assert.equal(run('mapSearch("esperanca")[0].name'),'Esperança');
+  assert.equal(run('Array.from(new Set(mapSearch("payload").map(m=>m.mode))).sort().join()'),'escort,hybrid');
+  assert.ok(run('["control","flashpoint"].every(k=>mapSearch("point").some(m=>m.mode===k))'));
+  assert.ok(run('Object.values(modeGuide).every(([,tip,needs])=>["tank","support","damage"].every(r=>generalPicks(r,needs).length===3))'));
+});
+test('Flashpoint breaks a close tie without changing the pool or the index',()=>{
+  const run=app();
+  assert.equal(run('const pool=[moira,juno];order(pool)'),'juno,moira');
+  assert.equal(run('mapOrder(pool,"support",flash).picks[0].usual'),2);
+  assert.equal(run('mapOrder(pool,"support",flash).picks[0].parts.total'),54.7);
+  assert.equal(run('order(pool,"")'),'moira,juno');
+  assert.equal(run('order([moira,candidate("juno",4.49)])'),'moira,juno');
+  assert.equal(run('order([moira,{...juno,level:"limited"}])'),'moira,juno');
+  assert.equal(run('order([moira,{...juno,level:"unassessed"}])'),'moira,juno');
+  assert.equal(run('order([moira])'),'moira');
+  assert.equal(run('order([])'),'');
+  assert.equal(run('heroKits.juno={abilities:[]};order(pool)'),'moira,juno');
+});
+test('two Escort maps can choose different heroes',()=>{
+  const run=app();
+  run('const pool=[candidate("ana",3),candidate("lifeweaver",2.8)];');
+  assert.equal(run('order(pool,mapSearch("dorado")[0].needs)'),'lifeweaver,ana');
+  assert.equal(run('order(pool,mapSearch("havana")[0].needs)'),'ana,lifeweaver');
+});
+test('use the full eligible pool without jumping a gap or overriding aim and Tank comparisons',()=>{
+  const run=app();
+  assert.equal(run('order([moira,candidate("ana",4.9),candidate("brigitte",4.8),juno])'),'juno,moira,ana');
+  assert.equal(run('order([moira,candidate("ana",4.7),candidate("juno",4.4)])'),'moira,ana,juno');
+  assert.equal(run('order([{...moira,aimFit:{order:8}},{...juno,aimFit:{order:7}}])'),'moira,juno');
+  assert.equal(run('closePickGap("damage",moira,{...juno,band:2})'),null);
+  assert.equal(run('closePickGap("tank",{...moira,tankCore:{gaps:0}},{...juno,tankCore:{gaps:1}})'),null);
+  run('roleRanking=()=>[moira,{...juno,fit:{eligible:false}},candidate("ana",4.6,{stats:null})]');
+  assert.equal(run('order(eligiblePicks("support"))'),'moira');
+});
+test('real role ranking filters ignored heroes and Clear returns the same order as Coach',()=>{
+  const run=app();
+  run(`data={competitive:{at:Date.now(),stats:{general:{games_played:200},heroes:{
+    moira:{...moira.stats,time_played:60000},juno:{...juno.stats,time_played:60000}
+  }}}};`);
+  assert.equal(run('eligiblePicks("support").length'),2);
+  assert.equal(run('order(eligiblePicks("support"),"")'),run('recommendations("support").map(p=>p.hero.key).join()'));
+  assert.equal(run('ignoredHeroes.add("juno");order(eligiblePicks("support"))'),'moira');
+  assert.ok(run('generalPicks("support",flash).every(p=>p.hero.key!=="juno")'));
+});
+test('mismatched, stale or thin comparisons are discarded and conflicting trends can veto',()=>{
+  const run=app();
+  assert.equal(run('order([moira,juno],flash,{all:entry(52),map:entry(46)})'),'moira,juno');
+  assert.equal(run('order([moira,juno],flash,{all:entry(52),map:entry(51)})'),'juno,moira');
+  assert.equal(run('compareRates("juno",{all:entry(52),map:entry(46,{matches:2})})'),null);
+  assert.equal(run('compareRates("juno",{all:entry(52,{patch:4}),map:entry(46,{patch:5})})'),null);
+  assert.equal(run('compareRates("juno",{all:entry(52),map:{...entry(46),at:Date.now()-3600001}})'),null);
+  assert.ok(run('compareRates("juno",{all:entry(52),map:entry(46)}).limited'));
+});
+test('late map responses cannot replace a newer result and switching back reuses the matched pair',async()=>{
+  const calls=[],updates=[],timers=new Map();
+  const run=app({setTimeout:fn=>{timers.set(fn,fn);return fn;},clearTimeout:id=>timers.delete(id),
+    fetchRates:url=>new Promise(resolve=>calls.push({url,resolve})),report:(key,pair)=>updates.push([key,pair])});
+  run('const choose=createRateLoader(fetchRates,report);const select=url=>choose({url,baseline:entry(50)});select("first")');
+  const first=[...timers.values()].at(-1)();
+  run('select("second")');
+  const second=[...timers.values()].at(-1)();
+  calls[1].resolve(run('entry(47).rows'));await second;
+  calls[0].resolve(run('entry(51).rows'));await first;
+  assert.equal(updates.filter(x=>x[0]==='ready').length,1);
+  assert.equal(updates.at(-1)[1].map.rows[1].winrate,47);
+  run('choose(null);select("second")');
+  assert.equal(updates.at(-1)[0],'ready');
+  assert.equal(calls.length,2);
+});

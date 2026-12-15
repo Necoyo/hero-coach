@@ -11,6 +11,14 @@ This is a static site: GitHub Pages serves the files directly. There is no serve
 
 The JavaScript sections intentionally keep their existing shared browser state to avoid changing advice or refresh behavior during this extraction. Load them in numeric order; startup is last. This keeps the site build-free on GitHub Pages while making each area easier to locate and edit.
 
+## Map Picks
+
+The companion page at `map-picks/` loads the same numbered data, scoring and profile scripts as Hero Coach. Keep their version strings in both HTML files in sync. The two pages share browser storage. Only the map page applies the situational tiebreaker. Run `node --test tests/*.test.cjs` to check both.
+
+- `map-picks/guide.js` lists standard maps, each mode’s priorities, ability tags and reviewed coaching tips. Check the [OverFast map list](https://overfast-api.tekrop.fr/maps) for changes. Update the review date and verify hero tips alongside the reviewed kits after a rework.
+- `ranking.js` compares close contenders to the original Coach leader and checks matching Competitive rates. Each priority is worth 4, 2 or 1 fit points in order. A promotion needs the primary trait and a two-point advantage. A conflicting map trend can veto a change. These thresholds are coaching heuristics. The Coach index is unchanged.
+- `page.js` handles profile selection, search, map cards and results. The map cache lasts at most an hour in memory and never replaces an all-map benchmark.
+
 ## Ranked benchmarks
 
 The Counterwatch workflow collects the public **Stats per 10** table for 5v5 Ranked once a day. It publishes only hero averages, rank divisions, match counts and the source date. One small snapshot supplies all supported PC divisions. The public-profile workflow provides career medians for console, divisions or heroes without a compatible match sample, and metrics absent from the Counterwatch table.

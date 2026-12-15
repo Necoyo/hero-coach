@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map Picks · Overwatch Tools</title>
+  <meta name="theme-color" content="#101b2c">
+  <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
+  <link rel="stylesheet" href="style.css?v=7fef2d2b3951">
+<script defer src="../assets/js/00-peer-profiles.js?v=d11edd1286e4"></script>
+<script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
+<script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
+<script defer src="../assets/js/03-advice-engine.js?v=4274d3755a56"></script>
+<script defer src="../assets/js/04-recommendations.js?v=16f0ffe66079"></script>
+<script defer src="../assets/js/05-hero-details.js?v=c6dc1df562fc"></script>
+<script defer src="../assets/js/06-data-sources.js?v=db9619aee2fd"></script>
+<script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
+  <script defer src="guide.js?v=9903c3d248a3"></script>
+  <script defer src="ranking.js?v=c9fc1fa008eb"></script>
+  <script defer src="page.js?v=8cb74ce4c12a"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+    <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 017-6h2a7 6 0 017 6v2Z"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 119 11 9 9 0 01-8-5M3 4v6h6"/></symbol>
+    <symbol id="support" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"/></symbol>
+    <symbol id="damage" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 20V8l2-4 2 4v12zm7 0V6l2-4 2 4v14zm7 0V8l2-4 2 4v12z"/></symbol>
+    <symbol id="tank" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 5q9-6 18 0v7q0 6-9 10-9-4-9-10Z"/></symbol>
+    <symbol id="control" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="escort" viewBox="0 0 24 24"><path d="M2 16V9h4l3-4h7l4 4h2v7zm4 3h3m6 0h3m-9-9h6"/></symbol>
+    <symbol id="hybrid" viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12Zm-4 9 2-3h4l2 3v4H8Z"/></symbol>
+    <symbol id="push" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m9-14 7 7-7 7"/></symbol>
+    <symbol id="flashpoint" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
+  </svg>
+  <nav><div class="wrap bar">
+    <a class="home" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-6h4v6h5V9"/></svg>Overwatch Tools</a>
+    <a class="coach" href="../">Hero Coach <span aria-hidden="true">↗</span></a>
+    <button class="profile" id="profileButton" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#person"/></svg><span id="player">Load profile</span><svg aria-hidden="true"><use href="#down"/></svg></button>
+  </div></nav>
+  <main>
+    <header>
+      <img class="panorama" alt="" id="panorama" src="../assets/images/gibraltar-desktop.jpg">
+      <div class="wrap heading">
+        <div><h1>Map <em>Picks</em></h1><p id="subtitle">Find the right hero for your next match.</p></div>
+        <div class="place" id="place" hidden><svg aria-hidden="true"><use href="#pin"/></svg><div><strong id="placeName"></strong><small id="country"></small></div></div>
+      </div>
+    </header>
+    <div class="wrap">
+      <section class="picker" aria-label="Map or mode">
+        <div class="search">
+          <svg aria-hidden="true"><use href="#find"/></svg>
+          <input type="search" id="search" autocomplete="off" placeholder="Search maps or modes" aria-label="Search maps or modes" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list">
+          <button type="button" class="arrow" id="openList" aria-label="Browse all maps" tabindex="-1"><svg aria-hidden="true"><use href="#down"/></svg></button>
+          <div id="matches" role="listbox" aria-label="Matching maps" hidden></div>
+        </div>
+        <div class="modes" id="modes" role="group" aria-label="Choose a mode"></div>
+        <button id="clear" class="clear" disabled><svg aria-hidden="true"><use href="#reset"/></svg>Clear</button>
+      </section>
+      <div class="options">
+        <div role="group" id="roles" class="roles" aria-label="Role"></div>
+        <label class="toggle"><input id="lessAim" type="checkbox" role="switch"><span></span>Less Aim</label>
+      </div>
+      <div id="headerNotice" hidden><span id="status" role="status"></span> <button class="textAction" id="reconnect">Profile settings</button></div>
+      <section aria-labelledby="resultsTitle" id="results">
+        <div class="sectionTitle">
+          <h2 id="resultsTitle">Choose a map</h2>
+          <button type="button" class="action" id="cta">Load profile</button>
+          <span id="context" hidden></span>
+        </div>
+        <p id="explain" aria-live="polite"></p>
+        <div id="picks"></div>
+        <div class="rates" id="rates" hidden></div>
+      </section>
+      <section id="browse" aria-label="Map gallery">
+        <div id="gallery"></div>
+        <button id="more" class="more" aria-expanded="false" aria-controls="gallery">View all maps</button>
+      </section>
+      <details class="notes">
+        <summary>How Map Picks works</summary>
+        <p>Load a public profile to start with your Hero Coach ranking for Competitive and Quick Play. Your Coach index stays the same. Role benchmarks, evidence quality and Less Aim also affect the order. A provisional pick keeps its place until there’s enough evidence.</p>
+        <p>We use the same close-pick test as Hero Coach. Only established heroes within half a point on the role’s comparison measure can move ahead. The map or mode must give a clear advantage. Clearing it restores the original order.</p>
+        <p>Fit labels reflect our assessment of movement, distance, height and objective control. General suggestions show examples for the selected role. They do not use personal scores.</p>
+        <p>Competitive rates compare a hero on this map with that same hero across all maps. They describe the player population. A clear difference against a challenger can prevent a switch. Pick rate is for context only. Missing rates leave the ability guidance available.</p>
+        <p>Guidance reviewed 15 December 2026 · <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/">OverFast</a> · <a href="../#advice">Hero Coach</a></p>
+      </details>
+      <footer>Fan-made tools by Necoyo <span>Overwatch and game artwork © Blizzard Entertainment</span></footer>
+    </div>
+  </main>
+  <dialog id="profiles" aria-labelledby="dialogTitle">
+    <div class="sectionTitle"><h2 id="dialogTitle">Player profile</h2><button id="close" aria-label="Close profiles">×</button></div>
+    <p>Shared with Hero Coach in this browser.</p>
+    <div id="presets"></div>
+    <form id="accountForm">
+      <label class="tag">BattleTag<input id="tag" placeholder="Player#1234" required maxlength="45" pattern=".{2,32}#[0-9]{3,12}" autocomplete="off" title="Enter your complete BattleTag, including # and the number."></label>
+      <label>Platform<select id="platform"><option value="pc">PC</option><option value="console">Console</option></select></label>
+      <label>Region<select id="region"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label>
+      <button class="action" type="submit">Load profile</button>
+    </form>
+    <details><summary>Data and connection</summary>
+      <label>Profile source<select id="profileProvider"><option value="auto">Automatic</option><option value="eu">OWAPI.EU</option><option value="overfast">OverFast</option></select></label>
+      <p id="connectionStatus">Load a public profile to get personal picks.</p>
+      <p id="privacyHelp" hidden>Check Career Profile Visibility in Overwatch’s social settings.</p>
+      <div id="providerDiagnostics"></div>
+      <p id="storageNote">Profile data is saved in this browser.</p><p id="historyStorage"></p>
+      <button type="button" id="refresh" class="more">Refresh current profile</button>
+    </details>
+  </dialog>
+  <noscript>Enable JavaScript to view Map Picks.</noscript>
+</body>
+</html>

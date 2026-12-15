@@ -1,35 +1,10 @@
 // Hero Coach application section: 07-account-controls.js
 function setAccount(next) {
-  lastIgnored=null;byId("dismissalFeedback").hidden=true;
-  persist();
-  generation++;
-  providerDiagnostics=[];
-  updateEvidence="No comparison for this profile yet.";
-  account = next;
-  selectedHero=null;
-  // Keep the aim preference when changing player.
-  data = {};
-  errors = {};
-  profile = null;
-  profileError = false;
-  career = {};
-  for (const key of Object.keys(careerErrors)) delete careerErrors[key];
-
-  goalRanks = {support:"auto",damage:"auto",tank:"auto"};
-  rankOverrides = {support:"auto",damage:"auto",tank:"auto"};
-  const saved = savedAccounts[accountKey()];
-  restoreIgnored(saved?.ignoredHeroes);
-  for (const mode of Object.keys(modes)) if (valid(saved?.data?.[mode]?.stats)) data[mode] = {...saved.data[mode],source:saved.data[mode].source||"Saved locally"};
-  profile = saved?.profile || null;
-  for (const role of ["support","damage","tank"]) {
-    if (saved?.goalRanks?.[role] === "auto" || (ranks[saved?.goalRanks?.[role]] && saved.goalRanks[role] !== "all")) goalRanks[role] = saved.goalRanks[role];
-    if (saved?.rankOverrides?.[role] === "auto" || ranks[saved?.rankOverrides?.[role]]) rankOverrides[role] = saved.rankOverrides[role];
-  }
-  for (const mode of Object.keys(modes)) if (validCareer(saved?.career?.[mode]?.stats)) career[mode] = saved.career[mode];
+  byId("dismissalFeedback").hidden=true;
+  switchCoachProfile(next);
   byId("battletag").value = displayTag().split("#")[0]; byId("tagNumber").value = displayTag().split("#")[1];
   byId("platform").value = account.platform;
   byId("region").value = account.region;
-  persist();
 }
 const siteUpdateParam = "hero-coach-update";
 function siteAssets(page) {
