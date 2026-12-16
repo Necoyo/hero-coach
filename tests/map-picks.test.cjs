@@ -148,17 +148,66 @@ test('all 1705 reviews use known maps, heroes and source links with no duplicate
   assert.equal(run('Object.keys(mapResearch).length'),31);
   assert.equal(run('Object.keys(heroGuide).length'),55);
   assert.ok(run(`
-    mapGuide.every(({key})=>{
+    mapGuide.every(map=>{
+      const {key,mode}=map,sections=Object.keys(mapSections(map));
       const entries=mapResearch[key];
       return Object.keys(entries).length===55&&Object.keys(heroGuide).every(hero=>{
         const [publicTrend,masterTrend,n,...sources]=entries[hero];
-        const unique=new Set(sources.filter(x=>x[1]).map(([id])=>id<2?'spilo':id));
+        const sides=hasSides(mode)?['','attack','defence']:[''];
         return [publicTrend,masterTrend].every(x=>[-1,0,1].includes(x))&&Number.isInteger(n)&&n>=0
-          &&sources.every(([id,w])=>reviewSources[id][1].startsWith('https://')&&Math.abs(w)<=1)
-          &&unique.size===sources.filter(x=>x[1]).length;
+          &&sources.every(([id,w,at,scope])=>reviewSources[id][1].startsWith('https://')
+            &&(w===null||Number.isFinite(w)&&Math.abs(w)<=1)
+            &&(at===undefined||Number.isInteger(at)&&at>=0)
+            &&(!scope||sides.includes(scope[0])&&scope.slice(1).every(s=>sections.includes(s))))
+          &&sides.every(side=>['',...sections].every(section=>{
+            const evidence=mapEvidence(key,hero,{side,section});
+            const votes=evidence.opinions.filter(x=>x[1]!==0);
+            return new Set(votes.map(([id])=>id<2?'spilo':reviewSources[id][1])).size===votes.length;
+          }));
       });
     })
   `));
+});
+test('named advice, archives and missing reviews remain distinguishable',()=>{
+  const run=app();
+  run('const pairs=Object.values(mapResearch).flatMap(r=>Object.values(r))');
+  assert.equal(run('pairs.filter(r=>r.length>3).length'),1041);
+  assert.equal(run('pairs.filter(r=>r.slice(3).some(x=>x[1]!==0)).length'),946);
+  assert.equal(run('mapEvidence("aatlis","doctrine").opinions.length'),0);
+  assert.ok(run('mapEvidence("dorado","juno").mixed'));
+  assert.equal(run('mapEvidence("dorado","juno").value'),0);
+  assert.ok(run('mapEvidence("new-junk-city","juno").value>0'));
+  assert.ok(run('mapEvidence("havana","juno").opinions.some(x=>x[1]===0)'));
+});
+test('a scoped recommendation requires its side and point and never substitutes a side win rate',()=>{
+  const run=app();
+  run(`
+    const cautions=(side,section)=>mapEvidence('kings-row','reinhardt',{side,section}).opinions
+      .filter(([id,w])=>reviewSources[id][0].includes('JonyCs')&&w<0).length;
+    const mapTest=(side,section)=>mapOrder([moira,juno],'support','move speed high',
+      {all:entry(49),map:entry(53)},[],'dorado',{side,section}).picks.find(x=>x.hero.key==='juno');
+  `);
+  assert.equal(run('cautions("attack","Final stretch")'),1);
+  for(const side of ['', 'attack', 'defence'])for(const section of ['', 'Capture point', 'Second stretch','Final stretch']){
+    if(side!=='attack'||section!=='Final stretch')assert.equal(run(`cautions("${side}","${section}")`),0);
+  }
+  assert.equal(run('mapTest("attack","First stretch").rates.here'),53);
+  assert.equal(run('mapTest("defence","Final stretch").rates.here'),53);
+  assert.equal(run('mapEvidence("ilios","lucio",{section:"Well"}).count-mapEvidence("ilios","lucio",{section:"Ruins"}).count'),1);
+});
+test('positive advice needs corroboration with zero matching priorities, cautions still count',()=>{
+  const run=app();
+  run(`
+    const calc=needs=>mapAdjustment({hero:{key:'torbjorn'},match:fitFor('torbjorn',needs)},'new-junk-city',needs);
+    const route='move speed high';
+  `);
+  assert.ok(run('calc(route).held'));
+  assert.equal(run('calc(route).components.opinion'),0);
+  assert.ok(run('calc("hold close move").components.opinion>0'));
+  assert.ok(run('mapResearch["new-junk-city"].torbjorn.push([2,.1]);calc(route).components.opinion>0'));
+  assert.ok(run('mapResearch["new-junk-city"].torbjorn=[0,0,0,[2,-.12]];calc(route).components.opinion<0'));
+  assert.ok(run('mapResearch["new-junk-city"].torbjorn.push([3,null]);calc(route).evidence.mixed'));
+  assert.equal(run('calc(route).components.opinion'),0);
 });
 test('only applicable opinions affect the review component and disagreement cancels it',()=>{
   const run=app();

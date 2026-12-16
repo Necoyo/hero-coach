@@ -258,7 +258,7 @@ function setAccount(next){ switchCoachProfile(next); }
     }));
   }
   function adjustmentDetails(item){
-    const {components,evidence,points,capped}=item.adjustment;
+    const {components,evidence,points,capped,held}=item.adjustment;
     const details=node('details','','calculation');
     details.dataset.hero=item.hero.key;
     const heading=node('summary','Map adjustment');
@@ -271,18 +271,25 @@ function setAccount(next){ switchCoachProfile(next); }
       row.append(node('span',name),node('strong',signed(value)));
       details.append(row);
     }
-    const total=item.parts.total+points;
-    details.append(node('p','Adjusted index '+total.toFixed(2)+(capped?' · adjustment capped':'')+'. Role comparisons still apply.'));
+    if(item.parts){
+      const total=item.parts.total+points;
+      details.append(node('p','Adjusted index '+total.toFixed(2)+(capped?' · adjustment capped':'')+'. Role comparisons still apply.'));
+    }else{
+      details.append(node('p','General picks use the adjustment to break ties in ability fit.'));
+    }
     if(!chosen){
       details.append(node('p','Choose a map for published opinions and population rates.'));
       return details;
     }
-    const note=evidence.mixed?'Mixed views · neutral':!evidence.count?'No applicable opinion · neutral':
+    const note=held?'One favourable source · no bonus without a matching strength or a second source':
+      evidence.mixed?'Mixed views · neutral':!evidence.count?'No applicable opinion · neutral':
       evidence.count===1?'One source · limited weight':'Several sources agree';
     details.append(node('strong',note,'reviewNote'));
-    for(const [id,weight,at] of evidence.opinions){
+    for(const [id,weight,at,scope] of evidence.opinions){
       const [label,url]=reviewSources[id];
-      const link=node('a',label+(weight===0?' · historical':weight>0?' · favourable':' · caution'));
+      const status=weight===null?'mixed':weight===0?'historical':weight>0?'favourable':'caution';
+      const stage=scope?[scope[0]==='attack'?'Attack':scope[0]==='defence'?'Defence':'',scope.slice(1).join(' or ')].filter(Boolean).join(' · '):'';
+      const link=node('a',[label,stage,status].filter(Boolean).join(' · '),'opinionSource');
       link.href=url+(at?'&t='+at+'s':'');link.target='_blank';link.rel='noopener noreferrer';
       details.append(link);
     }
@@ -326,11 +333,11 @@ function setAccount(next){ switchCoachProfile(next); }
       copy.append(node('p',fmt(item.stats.games_played)+' games · '+percent(winrate(item.stats))+' wins'));
       if(strong?.length)copy.append(node('p',strong.length+' performance '+(strong.length===1?'area ahead':'areas ahead')+' of the hero benchmark.'));
     }
-    if(!general&&item.level==='supported'&&item.adjustment)copy.append(adjustmentDetails(item));
+    if(item.adjustment&&(general?chosen:item.level==='supported'))copy.append(adjustmentDetails(item));
     if(item.rates){
       const r=item.rates;
       const row=node('div','','delta');
-      row.append(node('small','Population win rate'),node('div',percent(r.here)+' here · '+percent(r.usual)+' all maps'),node('small','Pick rate '+percent(r.pick)+' here · '+percent(r.usualPick)+' all maps'));
+      row.append(node('small','Population win rate · whole map'),node('div',percent(r.here)+' here · '+percent(r.usual)+' all maps'),node('small','Pick rate '+percent(r.pick)+' here · '+percent(r.usualPick)+' all maps'));
       copy.append(row);
     }
     card.append(copy);return card;
@@ -347,15 +354,14 @@ function setAccount(next){ switchCoachProfile(next); }
     if(general){
       if(needs){
         heroes=catalog.filter(h=>h.role===selectedRole);
-        picks=generalPicks(selectedRole,needs,allies);
-        for(const p of picks)p.rates=compareRates(p.hero.key,pair);
+        picks=generalPicks(selectedRole,needs,allies,chosen?.key,pair,{side,section});
       }
       explain=busy?'Loading '+displayTag()+'… Showing general guidance for now.':
         needs?'General suggestions for '+role+'. Load a profile to rank heroes you play.':'Browse maps or load your Hero Coach profile for personal picks.';
     }else{
       const pool=eligiblePicks(selectedRole);
       heroes=pool.map(p=>p.hero);
-      const result=mapOrder(pool,selectedRole,needs,pair,allies,chosen?.key);
+      const result=mapOrder(pool,selectedRole,needs,pair,allies,chosen?.key,{side,section});
       picks=result.picks;
       others=result.others;
       const lead=picks[0]?.hero.name;
@@ -391,7 +397,7 @@ function setAccount(next){ switchCoachProfile(next); }
       const rated=picks.filter(p=>p.rates);
       const state=rateState==='loading'?'Checking map rates…':!rated.length?'Map rates unavailable. Population adjustment is neutral.':
         (rated.length<picks.length?'Partial coverage. ':'')+(rated.some(p=>p.rates.limited)?'Match count or patch unverified. ':'')+'Population rates via OverFast.';
-      info.textContent+=' · Whole map · '+state;
+      info.textContent+=(hasSides(mode)?' · Whole map, both sides · ':' · Whole map · ')+state;
     }
   }
   const loadRates=createRateLoader(request,(status,value)=>{

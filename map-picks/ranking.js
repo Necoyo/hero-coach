@@ -51,17 +51,23 @@ function mapBenchmarkLabel(role){
 // No source can take another source's budget. A missing measurement contributes zero.
 const mapWeights={strategy:.4,opinion:.25,win:.2,pick:.15};
 const bounded=value=>Math.max(-1,Math.min(1,value));
-function mapEvidence(mapKey,hero){
-  const [publicTrend,masterTrend,appearances,...opinions]=mapResearch[mapKey]?.[hero]||[0,0,0];
+function mapEvidence(mapKey,hero,{side='',section=''}={}){
+  const [publicTrend,masterTrend,appearances,...records]=mapResearch[mapKey]?.[hero]||[0,0,0];
+  // Whole-map and Both selections do not inherit advice for a single point or side.
+  const opinions=records.filter(([, , ,scope])=>!scope||
+    ((!scope[0]||scope[0]===side)&&(scope.length===1||scope.slice(1).includes(section))));
   const votes=opinions.filter(([,weight])=>weight!==0);
-  const mixed=votes.some(([,weight])=>weight>0)&&votes.some(([,weight])=>weight<0);
+  const mixed=votes.some(([,weight])=>weight===null)||
+    (votes.some(([,weight])=>weight>0)&&votes.some(([,weight])=>weight<0));
   const value=mixed?0:bounded(votes.reduce((n,[,weight])=>n+weight,0));
   return {value,opinions,mixed,publicTrend,masterTrend,appearances,count:votes.length};
 }
-function mapAdjustment(item,mapKey,needs){
+function mapAdjustment(item,mapKey,needs,context){
   const {match,rates,hero}=item;
   if(!match?.reviewed)return null;
-  const evidence=mapEvidence(mapKey,hero.key);
+  const evidence=mapEvidence(mapKey,hero.key,context);
+  // A single favourable recommendation needs corroboration when no priority matches.
+  const held=match.weight===0&&evidence.value>0&&evidence.count===1;
   // Two priorities in mode-only advice, three on a map. Team help can
   // improve a strong fit by one step, but never lift it past the ceiling.
   const ceiling=needs.split(' ').length===2?6:7;
@@ -73,11 +79,11 @@ function mapAdjustment(item,mapKey,needs){
   const pick=rates?bounded(Math.log2((1+rates.pick)/(1+rates.usualPick)))*reliability:0;
   // An average signal of +/-0.30 gives +/-1.5 points, reaching the
   // maximum at +/-0.60. Keep the four contributions for the explanation.
-  const components={strategy:5*mapWeights.strategy*strategy,opinion:5*mapWeights.opinion*evidence.value,
+  const components={strategy:5*mapWeights.strategy*strategy,opinion:held?0:5*mapWeights.opinion*evidence.value,
     win:5*mapWeights.win*win,pick:5*mapWeights.pick*pick};
   const sum=Object.values(components).reduce((total,x)=>total+x,0);
   const points=Number(Math.max(-3,Math.min(3,sum)).toFixed(4));
-  return {points,components,evidence,capped:Math.abs(sum)>3};
+  return {points,components,evidence,held,capped:Math.abs(sum)>3};
 }
 
 // Compare with the personal leader for this slot, never a chain of
@@ -96,7 +102,7 @@ function personalGap(role,lead,item){
   }
   return Math.max(0,indexGap,lead.closeIndex-item.closeIndex)+.5*bands;
 }
-function mapOrder(pool,role,needs,pair,allies=[],mapKey=''){
+function mapOrder(pool,role,needs,pair,allies=[],mapKey='',context){
   const team=teamPlan(allies,needs);
   const list=pool.map((item,index)=>({...item,usual:index+1}))
     .filter(item=>!allies.includes(item.hero.key));
@@ -104,7 +110,7 @@ function mapOrder(pool,role,needs,pair,allies=[],mapKey=''){
   for(const item of list){
     item.match=needs?teamFit(item.hero.key,needs,team):null;
     item.rates=needs?compareRates(item.hero.key,pair):null;
-    item.adjustment=mapAdjustment(item,mapKey,needs);
+    item.adjustment=mapAdjustment(item,mapKey,needs,context);
   }
   const eligible=list.filter(x=>x.level==='supported'&&x.match?.reviewed&&x.match.weight>=4);
   const bestFit=eligible.reduce((best,x)=>!best||x.match.weight>best.match.weight?x:best,null);
@@ -129,12 +135,17 @@ function mapOrder(pool,role,needs,pair,allies=[],mapKey=''){
     .sort((a,b)=>b.adjustment.points-a.adjustment.points||a.usual-b.usual);
   return {picks,lead,bestFit,others,changed:picks[0]!==lead,conflict:conflict&&picks[0]===lead};
 }
-function generalPicks(role,needs,allies=[]){
+function generalPicks(role,needs,allies=[],mapKey='',pair=null,context){
   const team=teamPlan(allies,needs);
   return catalog.filter(hero=>hero.role===role&&!ignoredHeroes.has(hero.key)&&!allies.includes(hero.key))
-    .map(hero=>({hero,match:teamFit(hero.key,needs,team)}))
+    .map(hero=>{
+      const item={hero,match:teamFit(hero.key,needs,team),rates:compareRates(hero.key,pair)};
+      item.adjustment=mapAdjustment(item,mapKey,needs,context);
+      return item;
+    })
     .filter(x=>x.match.reviewed&&x.match.weight)
-    .sort((a,b)=>b.match.weight-a.match.weight||a.hero.name.localeCompare(b.hero.name)).slice(0,3);
+    .sort((a,b)=>b.match.weight-a.match.weight||b.adjustment.points-a.adjustment.points||
+      a.hero.name.localeCompare(b.hero.name)).slice(0,3);
 }
 
 function mapSearch(query){
