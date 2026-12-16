@@ -243,7 +243,10 @@ function setAccount(next){ switchCoachProfile(next); }
   byId('profileProvider').onchange=()=>{profileProvider=byId('profileProvider').value;if(hasAccount)persist();};
   byId('refresh').onclick=()=>load(account);
 
-  const signed=x=>(x>0?'+' : x<0?'−':'')+Math.abs(x).toFixed(2);
+  const signed=x=>{
+    const digits=Math.abs(x).toFixed(2);
+    return digits==='0.00'?digits:(x>0?'+':'−')+digits;
+  };
   function showExtraFit(others){
     const box=byId('extraFit'),root=byId('otherHeroes');
     box.hidden=!others.length;
@@ -297,7 +300,7 @@ function setAccount(next){ switchCoachProfile(next); }
     details.append(node('small','PC pick trends · EU and Americas · 16 Dec 2026'));
     details.append(node('p','All ranks · '+trend(evidence.publicTrend)+' / Grandmaster · '+trend(evidence.masterTrend)+'.'));
     if(evidence.appearances){
-      const link=node('a','OWCS snapshot · '+evidence.appearances+' team appearances');
+      const link=node('a','OWCS snapshot · '+evidence.appearances+(evidence.appearances===1?' team appearance':' team appearances'));
       link.href='https://github.com/napori0929/owcs-stats/blob/c6eb543cdf6da604e2260e61273a84771f452538/data/hero_usage_by_map.csv';
       link.target='_blank';link.rel='noopener noreferrer';details.append(link);
     }
