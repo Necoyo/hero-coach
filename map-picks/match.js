@@ -142,16 +142,20 @@ function difficultPicks(pool,needs,excluded){
     .slice(0,3).map(hero=>({hero,strength:fitNames[heroGuide[hero.key][0].split(' ')[0]],priority:fitNames[priority]}));
 }
 
+const defaultFormat='5v5';
+function teammateLimit(format){return format==='6v6'?5:4;}
+
 // A portable link holds game choices only. Never put a BattleTag, imported
 // profile, hidden picks or scores in a URL.
-function setupFragment(map,mode,role,side,section,allies,aim){
+function setupFragment(map,mode,role,side,section,allies,aim,format=defaultFormat){
   if(!mode)return '';
   const q=new URLSearchParams();
   if(map)q.set('map',map.key);else q.set('mode',mode);
   q.set('role',role);
   if(side)q.set('side',side);
   if(section)q.set('area',section);
-  if(allies.length)q.set('team',allies.join(','));
+  if(format==='6v6')q.set('format',format);
+  if(allies.length)q.set('team',allies.slice(0,teammateLimit(format)).join(','));
   if(aim)q.set('aim','1');
   return '#'+q;
 }
@@ -166,7 +170,8 @@ function parseSetup(hash){
   const side=hasSides(mode)&&Object.hasOwn(sideLabels,requested)?requested:'';
   const area=q.get('area');
   const section=Object.hasOwn(mapSections(map),area)?area:'';
-  const allies=[...new Set((q.get('team')||'').split(','))].filter(k=>catalog.some(h=>h.key===k)).slice(0,4);
-  return {map,mode,role,side,section,allies,aim:q.get('aim')==='1'};
+  const format=q.get('format')==='6v6'?'6v6':defaultFormat;
+  const allies=[...new Set((q.get('team')||'').split(','))].filter(k=>catalog.some(h=>h.key===k)).slice(0,teammateLimit(format));
+  return {map,mode,role,side,section,format,allies,aim:q.get('aim')==='1'};
 }
 

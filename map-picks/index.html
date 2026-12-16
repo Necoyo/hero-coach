@@ -6,7 +6,7 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=244280e12650">
+  <link rel="stylesheet" href="style.css?v=211a6e49aa2f">
 <script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -16,10 +16,10 @@
 <script defer src="../assets/js/06-data-sources.js?v=db9619aee2fd"></script>
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
   <script defer src="guide.js?v=eba56a3daddd"></script>
-  <script defer src="match.js?v=758f0e2dd853"></script>
+  <script defer src="match.js?v=180cb4126609"></script>
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="ranking.js?v=3d2041da1e70"></script>
-  <script defer src="page.js?v=967036def8fa"></script>
+  <script defer src="page.js?v=d601ee5a28ae"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -49,7 +49,7 @@
     <header id="intro">
       <img class="panorama" alt="" src="../assets/images/gibraltar-desktop.jpg">
       <div class="wrap heading">
-        <div><h1>Map <em>Picks</em></h1><p id="subtitle">Find the right hero for your next match.</p></div>
+        <div><h1 id="brand"><a id="mapHome" href="./" title="Reset match and return to Map Picks">Map <em>Picks</em></a></h1><p id="subtitle">Find the right hero for your next match.</p></div>
       </div>
     </header>
     <div class="wrap">
@@ -123,8 +123,8 @@
         <p>Fit labels cover movement, range, height and objective control. Without a profile, general picks use the map adjustment to break ties in ability fit. Regional trends and tournament appearances are background only.</p>
         <p>Competitive rates compare the same hero here and across all maps. Unverified samples have half weight. Missing data adds zero. A clear negative win trend can prevent a switch. None of these numbers predicts your personal win rate.</p>
         <p>On Escort and Hybrid, tap the preview for both sides or choose Attack or Defense directly. Each side changes the route priorities and sets two tasks. Matching both adds 0.50 points, one is neutral and missing both subtracts 0.50. These are coaching estimates. Only advice relevant to your side and section counts. Win and pick rates cover the whole map across both sides.</p>
-        <p>Teammates take their heroes out of the available pool. A hero who already fits well can gain one fit point for covering a team need.</p>
-        <p>Use Copy setup link to reopen a selection in another browser. The link carries the map or mode, role, side, area, teammates and Less Aim setting. Load your own profile to personalise the results.</p>
+        <p>Choose up to four teammates in 5v5 or five in 6v6. Their heroes leave the available pool. A hero who already fits well can gain one fit point for covering a team need. Both formats use the same statistical benchmarks.</p>
+        <p>Use Copy setup link to reopen a selection in another browser. The link carries the map or mode, role, side, area, team size, teammates and Less Aim setting. Select the Map Picks logo to reset the match and keep your profile.</p>
         <p>Guidance reviewed 16 December 2026 · <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/">OverFast</a> · <a href="../#advice">Hero Coach</a></p>
       </details>
       <footer>Fan-made tools by Necoyo <span>Overwatch and game artwork © Blizzard Entertainment</span></footer>
@@ -132,7 +132,13 @@
   </main>
   <dialog id="team" aria-labelledby="teamTitle">
     <div class="sectionTitle"><h2 id="teamTitle">Your teammates</h2><button id="cancelTeam" aria-label="Cancel team changes">×</button></div>
-    <p>Choose up to four heroes already on your team.</p>
+    <div class="teamSetup">
+      <div id="formats" role="group" aria-label="Team size">
+        <button data-key="5v5">5v5</button><button data-key="6v6">6v6</button>
+      </div>
+      <p id="teamLimit" aria-live="polite"></p>
+    </div>
+    <div id="teamSlots" role="group" aria-label="Selected teammates"></div>
     <input id="findAlly" type="search" placeholder="Find a hero" aria-label="Find a teammate’s hero" autocomplete="off">
     <div id="rosterChoices"></div>
     <div class="teamFooter"><button id="resetTeam">Clear team</button><span id="teamCount" role="status"></span><button class="action" id="applyTeam">Apply team</button></div>

@@ -5,6 +5,7 @@ function setAccount(next){ switchCoachProfile(next); }
   const search=byId('search'),matches=byId('matches'),dialog=byId('profiles');
   let chosen=null,mode='',hasAccount=false,rateState='idle',pair=null,expanded=false;
   let side='',section='',allies=[],draft=[],lastLink='';
+  let format=defaultFormat,draftFormat=defaultFormat;
   const icon=id=>{
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     const use=document.createElementNS(svg.namespaceURI,'use');
@@ -27,7 +28,7 @@ function setAccount(next){ switchCoachProfile(next); }
     img.onerror=()=>img.remove();return img;
   }
   const gallery=byId('gallery'),browse=byId('browse'),more=byId('more');
-  const picker=search.closest('.picker');
+  const picker=search.closest('.picker'),home=byId('mapHome');
   const featured=['suravasa','kings-row','watchpoint-gibraltar','ilios','colosseo','new-junk-city'];
   byId('resultsTitle').tabIndex=-1;
   function showPicks(){
@@ -82,7 +83,26 @@ function setAccount(next){ switchCoachProfile(next); }
   }
   group('roles',roleNames,key=>{selectedRole=key;render();});
   group('modes',Object.fromEntries(Object.entries(modeGuide).map(([k,v])=>[k,v[0]])),browseMode);
-  byId('clear').onclick=()=>select('');
+  function clearMap(){
+    if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+    select('');
+  }
+  byId('clear').onclick=clearMap;
+  home.onclick=event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
+    event.preventDefault();
+    selectedRole='support';
+    const resetAim=personal;
+    personal=false;
+    if(resetAim&&hasAccount)persist();
+    document.querySelector('.notes').open=false;
+    findAlly.value='';
+    draft=[];
+    draftFormat=defaultFormat;
+    clearMap();
+    home.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  };
   byId('lessAim').onchange=()=>{
     personal=byId('lessAim').checked;
     if(hasAccount)persist();
@@ -95,9 +115,10 @@ function setAccount(next){ switchCoachProfile(next); }
     expanded=false;
     if(m||setup)browse.hidden=true;
     else showMaps();
-    if(!mode)allies=[];
+    if(!mode){allies=[];format=defaultFormat;}
     if(setup){
       allies=setup.allies;
+      format=setup.format;
       selectedRole=setup.role;
       personal=setup.aim;
     }
@@ -109,6 +130,8 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('caution').open=false;
     byId('extraFit').open=false;
     byId('intro').hidden=!!m;
+    const homeParent=m?picker:byId('brand');
+    if(home.parentNode!==homeParent)homeParent.prepend(home);
     byId('place').hidden=!m;
     if(m){
       byId('panorama').src=m.image;
@@ -123,13 +146,45 @@ function setAccount(next){ switchCoachProfile(next); }
   for(const b of byId('sides').children)b.onclick=()=>{side=b.dataset.key;render();};
   byId('area').onchange=e=>{section=e.target.value;render();};
   const teamDialog=byId('team'),findAlly=byId('findAlly');
+  const slots=byId('teamSlots');
+  function showSlots(limit){
+    slots.replaceChildren();
+    for(const [i,key] of draft.entries()){
+      const hero=catalog.find(h=>h.key===key);
+      const remove=node('button');
+      const name=hero?.name||key;
+      remove.title='Remove '+name;
+      remove.dataset.shortName=name.slice(0,3);
+      remove.setAttribute('aria-label',remove.title);
+      if(hero)remove.append(portrait(hero));
+      remove.append(node('span','×'));
+      remove.onclick=()=>{
+        draft.splice(i,1);
+        markAllies();
+        const remaining=slots.querySelectorAll('button');
+        (remaining[i]||remaining[i-1]||findAlly).focus();
+      };
+      slots.append(remove);
+    }
+    for(let i=draft.length;i<limit;i++){
+      const empty=node('span');
+      empty.append(icon('person'));
+      slots.append(empty);
+    }
+  }
   function markAllies(){
-    byId('teamCount').textContent=draft.length+' / 4';
+    const limit=teammateLimit(draftFormat),over=draft.length>limit;
+    mark('formats',draftFormat);
+    byId('teamLimit').textContent=over?'Remove one teammate to play 5v5.':'Choose up to '+limit+' teammates.';
+    byId('teamLimit').classList.toggle('warning',over);
+    byId('teamCount').textContent=draft.length+' / '+limit;
+    byId('applyTeam').disabled=over;
     byId('resetTeam').disabled=!draft.length;
+    showSlots(limit);
     for(const b of byId('rosterChoices').querySelectorAll('button')){
       const active=draft.includes(b.dataset.hero);
       b.setAttribute('aria-pressed',String(active));
-      b.disabled=!active&&draft.length>=4;
+      b.disabled=!active&&draft.length>=limit;
     }
   }
   function showRoster(){
@@ -146,7 +201,7 @@ function setAccount(next){ switchCoachProfile(next); }
         const b=node('button');b.dataset.hero=h.key;b.append(portrait(h),node('span',h.name));
         b.onclick=()=>{
           if(draft.includes(h.key))draft=draft.filter(k=>k!==h.key);
-          else if(draft.length<4)draft.push(h.key);
+          else if(draft.length<teammateLimit(draftFormat))draft.push(h.key);
           markAllies();
           if(q){findAlly.value='';showRoster();findAlly.focus();}
         };
@@ -157,12 +212,19 @@ function setAccount(next){ switchCoachProfile(next); }
     root.scrollTop=0;markAllies();
   }
   findAlly.oninput=showRoster;
+  for(const button of byId('formats').children)button.onclick=()=>{
+    draftFormat=button.dataset.key;
+    markAllies();
+  };
   byId('teamButton').onclick=()=>{
-    draft=[...allies];findAlly.value='';showRoster();teamDialog.showModal();
+    draftFormat=format;draft=[...allies];findAlly.value='';showRoster();teamDialog.showModal();
   };
   byId('cancelTeam').onclick=()=>teamDialog.close();
   byId('resetTeam').onclick=()=>{draft=[];findAlly.value='';showRoster();};
-  byId('applyTeam').onclick=()=>{allies=draft;teamDialog.close();render();};
+  byId('applyTeam').onclick=()=>{
+    if(draft.length>teammateLimit(draftFormat))return;
+    format=draftFormat;allies=[...draft];teamDialog.close();render();
+  };
 
   function roundControls(){
     byId('round').hidden=!chosen&&!hasSides(mode);
@@ -170,10 +232,12 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('sides').hidden=!hasSides(mode);mark('sides',side);
     byId('areaLabel').hidden=!chosen;
     const heroes=allies.map(k=>catalog.find(h=>h.key===k)).filter(Boolean);
-    byId('teamLabel').textContent=heroes.length?'Team ('+heroes.length+')':'+ Teammates';
+    byId('teamLabel').textContent=format==='6v6'?'Team · 6v6 ('+heroes.length+')':
+      heroes.length?'Team ('+heroes.length+')':'+ Teammates';
+    byId('teamButton').setAttribute('aria-label','Teammates · '+format+' · '+heroes.length+' selected');
     byId('teamButton').title=heroes.map(h=>h.name).join(', ')||'Choose teammates';
     byId('faces').replaceChildren(...heroes.map(h=>portrait(h)));
-    const link=setupFragment(chosen,mode,selectedRole,side,section,allies,personal);
+    const link=setupFragment(chosen,mode,selectedRole,side,section,allies,personal,format);
     if(lastLink!==link){
       lastLink=link;
       byId('linkFeedback').hidden=byId('setupURL').hidden=true;
@@ -450,6 +514,7 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('results').hidden=intro;
     const info=byId('rates');info.hidden=!chosen&&general;
     info.textContent=info.hidden?'':mapBenchmarkLabel(selectedRole);
+    if(!info.hidden&&format==='6v6')info.textContent+=' · 6v6 team uses standard benchmarks';
     if(chosen){
       const rated=picks.filter(p=>p.rates);
       const state=rateState==='loading'?'Checking map rates…':!rated.length?'Map rates unavailable. Population adjustment is neutral.':

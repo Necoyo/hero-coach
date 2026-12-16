@@ -12,7 +12,7 @@ a:hover,.textAction{color:var(--mint)}
 :focus-visible,.toggle:has(:focus-visible){outline:3px solid #90e9ff;outline-offset:3px}
 svg{width:1.22rem;height:1.22rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 h1,h2,h3,p{margin:0}
-h1,h3,.tile strong{font-family:var(--display);font-style:italic;line-height:1;text-transform:uppercase;letter-spacing:-.025em}
+h1,h3,.tile strong,#mapHome{font-family:var(--display);font-style:italic;line-height:1;text-transform:uppercase;letter-spacing:-.025em}
 h2{font-size:clamp(1.4rem,2.1vw,1.9rem);line-height:1.2;letter-spacing:-.025em}
 p,small,footer{color:var(--muted)}
 .wrap{width:min(74rem,92%);margin:auto}
@@ -33,6 +33,10 @@ header{position:relative;isolation:isolate;background:#243854;overflow:hidden;bo
 header:after,.tile:after{content:"";background:linear-gradient(90deg,rgba(9,20,36,.94),rgba(12,26,44,.68) 34%,rgba(12,26,44,.06) 76%),linear-gradient(0deg,#0e1929a6,transparent 58%)}
 .heading{justify-content:space-between;gap:1rem;min-height:clamp(12rem,17vw,15.5rem);padding:2rem 0 3.8rem}
 h1{font-size:clamp(4rem,7.2vw,6.6rem);text-shadow:0 2px 6px #10192c33;letter-spacing:-.035em}
+#mapHome{display:inline-flex;align-items:center;gap:.13em;text-decoration:none;letter-spacing:-.035em}
+#mapHome:hover{color:var(--text);filter:brightness(1.13)}
+#mapHome:focus-visible{border-radius:.2rem}
+.picker #mapHome{flex:none;padding:0 .25rem;min-height:2.75rem;font-size:2rem;font-weight:750}
 em{color:var(--gold)}
 .heading p{color:#f3f6fc;font-weight:550;margin-top:.7rem;max-width:37rem;text-shadow:0 1px 5px #0e1929}
 #intro[hidden]+.wrap .picker{margin-top:1rem}
@@ -61,8 +65,8 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 .roles{gap:.4rem}
 .roles button,#presets button,.more{border-color:var(--line);background:#1b2b40}
 .roles button{min-width:7rem}
-.roles [aria-pressed=true],.action{color:#18202a;background:var(--gold);border-color:#ffca88;font-weight:750}
-.roles [aria-pressed=true]:hover,.action:not(:disabled):hover{background:#ffc981;border-color:#fff1da}
+.roles [aria-pressed=true],#formats [aria-pressed=true],.action{color:#18202a;background:var(--gold);border-color:#ffca88;font-weight:750}
+.roles [aria-pressed=true]:hover,#formats [aria-pressed=true]:hover,.action:not(:disabled):hover{background:#ffc981;border-color:#fff1da}
 .toggle{gap:.6rem;position:relative;font-size:.94rem;font-weight:650}
 .toggle input{position:absolute;opacity:0}
 .toggle span{display:inline-flex;background:#384a61;width:2.6rem;border-radius:1rem;padding:.22rem}
@@ -182,6 +186,10 @@ dialog details label{margin-top:.85rem}
   h1{font-size:3.05rem}
   .heading p{font-size:.92rem;margin-top:.4rem;max-width:90%}
   .picker{padding:.55rem;gap:.35rem;margin-top:-1.4rem}
+  .picker #mapHome{font-size:clamp(1.18rem,5.5vw,1.65rem);padding:0 .1rem}
+  .picker:has(#mapHome) .search>svg{display:none}
+  .picker:has(#mapHome) #search{padding-left:.6rem;font-size:.95rem;text-overflow:ellipsis}
+  .picker:has(#mapHome) #matches{left:auto;right:0;max-width:calc(92vw - 5.3rem)}
   .search{min-width:0}
   .clear{padding:.35rem;font-size:.83rem}
   .clear svg,.roles svg{display:none}
@@ -266,9 +274,23 @@ dialog details label{margin-top:.85rem}
 .copy .teamTip{font-size:.9rem;color:var(--mint)}
 #team{width:min(50rem,94%);max-height:92dvh;overflow:auto;padding:1.25rem 1.5rem}
 #team[open]{display:flex;flex-direction:column;gap:.65rem}
+.teamSetup,#formats,#teamSlots{display:flex;align-items:center}
+.teamSetup{gap:.9rem}
+#formats{gap:.2rem;padding:.2rem;border:1px solid #435974;border-radius:.5rem;background:var(--bg)}
+#formats button{min-width:4.2rem;min-height:2.5rem}
+#teamSlots{gap:.6rem;flex:none}
+#teamSlots>*{width:3.2rem;aspect-ratio:1;border-radius:.4rem}
+#teamSlots>span{display:grid;place-items:center;border:1px dashed #57718e;background:#142236;color:#89a6c6}
+#teamSlots button{position:relative;padding:0;background:#38506d;border:1px solid #76c6be}
+#teamSlots button:not(:has(img)):before{content:attr(data-short-name);font-size:.85rem}
+#teamSlots img{width:100%;height:100%;object-fit:contain}
+#teamSlots button span{position:absolute;top:-.2rem;right:-.2rem;background:#111f32;border:1px solid #89a6c6;
+  width:1.15rem;height:1.15rem;border-radius:50%;line-height:1rem}
+#teamSlots button:hover{border-color:var(--gold)}
+#teamSlots button:hover span{background:var(--gold);color:var(--bg)}
 #findAlly{flex:none}
 #team h3{font-size:1.2rem;margin:.8rem 0 .6rem;color:var(--muted)}
-#rosterChoices{overflow:auto;overscroll-behavior:contain;padding:.3rem .6rem .5rem .3rem;min-height:9rem}
+#rosterChoices{overflow:auto;overscroll-behavior:contain;padding:.3rem .6rem .5rem .3rem;min-height:5rem}
 .allyChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}
 .allyChoices button{position:relative;background:#23374f;justify-content:flex-start;padding:.25rem .4rem;line-height:1.1;text-align:left;font-size:.91rem;overflow-wrap:anywhere}
 .allyChoices img,#cautionHeroes img{width:2.15rem;height:2.15rem;object-fit:contain;background:#37516c;border-radius:.25rem}
@@ -327,6 +349,11 @@ dialog details label{margin-top:.85rem}
   #teamButton:has(#faces:empty){border-style:dashed}
   .roles{flex:1}
   #team{padding:1rem}
+  .teamSetup{gap:.6rem;font-size:.88rem}
+  #formats button{min-width:3.2rem;padding:.35rem}
+  #teamSlots{gap:.45rem}
+  #teamSlots>*{width:min(14vw,3.2rem)}
+  #teamLabel{white-space:nowrap}
   #rosterChoices{padding-right:.3rem}
   .allyChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
   .allyChoices button{font-size:.83rem}
@@ -341,5 +368,6 @@ dialog details label{margin-top:.85rem}
   #sides button{font-size:.8rem;gap:.2rem}
   #area,#teamButton{font-size:.78rem;padding-inline:.2rem}
   #team{padding:.75rem}
+  .teamSetup{font-size:.82rem}
   .allyChoices img{width:1.8rem;height:1.8rem}
 }

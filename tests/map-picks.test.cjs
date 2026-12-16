@@ -395,3 +395,34 @@ test('portable links validate choices, cap teammates and exclude profile informa
   assert.equal(run('setupFragment(null,"escort","support","defense","",[],false)'),'#mode=escort&role=support&side=defense');
   assert.equal(run('parseSetup("#mode=push&side=defense").side'),'');
 });
+test('5v5 and 6v6 setups retain the format and the right number of teammates',()=>{
+  const run=app();
+  run(`
+    const team=['dva','reinhardt','mei','tracer','juno','mercy'];
+    const share=(format,heroes=team)=>setupFragment(mapSearch('dorado')[0],'escort','support',
+      'defense','Final stretch',heroes,true,format);
+    const six=parseSetup(share('6v6'));
+  `);
+  assert.equal(run('six.format'),'6v6');
+  assert.equal(run('six.allies.join()'),'dva,reinhardt,mei,tracer,juno');
+  assert.equal(run('six.side+six.section+six.aim'),'defenseFinal stretchtrue');
+  assert.equal(run('parseSetup(share("6v6",[])).format'),'6v6');
+  assert.equal(run('parseSetup(share()).format'),'5v5');
+  assert.equal(run('parseSetup(share("5v5")).allies.length'),4);
+  assert.equal(run('parseSetup(share("6v6").replace("6v6","7v7")).allies.length'),4);
+  assert.equal(run('parseSetup("#mode=push&format=6v6&team=bad,dva,mei,dva,tracer,juno,mercy,ashe").allies.join()'),
+    'dva,mei,tracer,juno,mercy');
+});
+test('the fifth teammate affects team needs and is excluded from personal and general picks',()=>{
+  const run=app();
+  run(`
+    const team=['dva','reinhardt','mei','tracer','juno'];
+    const five=parseSetup('#mode=flashpoint&format=6v6&team='+team.join(',')).allies;
+    const taken=mapOrder([juno,moira],'support',flash,null,five);
+  `);
+  assert.equal(run('teamPlan(five.slice(0,4),flash).trait'),'speed');
+  assert.equal(run('teamPlan(five,flash).trait'),'move');
+  assert.equal(run('taken.picks.map(p=>p.hero.key).join()'),'moira');
+  assert.equal(run('taken.picks[0].usual'),2);
+  assert.ok(run('generalPicks("support",flash,five).every(item=>!five.includes(item.hero.key))'));
+});

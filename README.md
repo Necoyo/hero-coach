@@ -37,6 +37,8 @@ The companion page at `map-picks/` loads the same numbered data, scoring and pro
 
 The setup link carries game choices in its URL fragment. It contains no player identifiers, scores or career data. It works without saved browser state. In a private session, use Load profile to fetch a public profile. There is no match log.
 
+Teammates defaults to 5v5 with four available slots. Selecting 6v6 opens a fifth slot and includes `format=6v6` in the link. All selected heroes affect team fit and availability. Switching to 5v5 with five teammates requires removing one before applying. Both sizes use the same statistical benchmarks. The Map Picks logo returns to the featured maps, clears the setup link, restores Support and 5v5, and turns off Less Aim while keeping the loaded profile.
+
 For objective name checks, see [Blizzard’s Antarctic Peninsula rework](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/04/), the [Control stage list](https://boostpirate.com/guides/overwatch-control-maps-guide) and the Flashpoint references for [Suravasa](https://overwatch.fandom.com/wiki/Suravasa), [Aatlis](https://overwatchmaps.gg/aatlis) and [New Junk City](https://overwatch.fandom.com/wiki/New_Junk_City). The order of strengths is our editorial advice.
 
 ## Ranked benchmarks
