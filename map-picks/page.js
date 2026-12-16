@@ -32,7 +32,7 @@ function setAccount(next){ switchCoachProfile(next); }
   byId('resultsTitle').tabIndex=-1;
   function showPicks(){
     browse.hidden=true;
-    byId('resultsTitle').focus({preventScroll:true});
+    byId(chosen?'placeName':'resultsTitle').focus({preventScroll:true});
     // Keep side and role switches within reach after collapsing a long gallery.
     picker.scrollIntoView({block:'start'});
   }
@@ -108,13 +108,17 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('areaLabel').querySelector('span').textContent=['control','flashpoint'].includes(mode)?'Point':'Section';
     byId('caution').open=false;
     byId('extraFit').open=false;
-    byId('panorama').src=m?.image||'../assets/images/gibraltar-desktop.jpg';
+    byId('intro').hidden=!!m;
     byId('place').hidden=!m;
+    if(m){
+      byId('panorama').src=m.image;
+      byId('mapMode').replaceChildren(icon(mode),modeGuide[mode][0]);
+    }else byId('panorama').removeAttribute('src');
     byId('placeName').textContent=m?.name||'';
     byId('country').textContent=m?.location||'';
     render();
   }
-  byId('panorama').onerror=function(){if(this.src.startsWith('https://overfast-api.'))this.removeAttribute('src');};
+  byId('panorama').onerror=function(){this.removeAttribute('src');};
 
   for(const b of byId('sides').children)b.onclick=()=>{side=b.dataset.key;render();};
   byId('area').onchange=e=>{section=e.target.value;render();};
@@ -161,7 +165,8 @@ function setAccount(next){ switchCoachProfile(next); }
   byId('applyTeam').onclick=()=>{allies=draft;teamDialog.close();render();};
 
   function roundControls(){
-    byId('round').hidden=byId('teamButton').hidden=!mode;
+    byId('round').hidden=!chosen&&!hasSides(mode);
+    byId('copySetup').hidden=byId('teamButton').hidden=!mode;
     byId('sides').hidden=!hasSides(mode);mark('sides',side);
     byId('areaLabel').hidden=!chosen;
     const heroes=allies.map(k=>catalog.find(h=>h.key===k)).filter(Boolean);
@@ -225,7 +230,7 @@ function setAccount(next){ switchCoachProfile(next); }
       option.id='map-'+m.key;option.setAttribute('role','option');option.setAttribute('aria-selected','false');
       option.append(node('strong',m.name),node('small',modeGuide[m.mode][0]));
       option.onpointerdown=e=>{if(e.pointerType==='mouse')e.preventDefault();};
-      option.onclick=()=>{select(m.mode,m);search.blur();};
+      option.onclick=()=>{select(m.mode,m);showPicks();};
       matches.append(option);
     }
     if(!options.length)matches.append(node('p','No maps found. Try a mode or country.'));
@@ -242,7 +247,7 @@ function setAccount(next){ switchCoachProfile(next); }
     }
     if(e.key==='Enter'&&!matches.hidden){
       e.preventDefault();const m=options[Math.max(0,cursor)];
-      if(m)select(m.mode,m);
+      if(m){select(m.mode,m);showPicks();}
     }
     if(e.key==='Tab')hideMenu();
   };
@@ -394,7 +399,7 @@ function setAccount(next){ switchCoachProfile(next); }
     const personalData=Object.keys(data).length>0;
     const general=!personalData;
     const {needs,title,tip}=roundPlan(chosen,mode,section,side);
-    byId('subtitle').textContent=tip||'Choose a mode to see its maps, or search for a map.';
+    byId(chosen?'mapTip':'subtitle').textContent=tip||'Choose a mode to see its maps, or search for a map.';
     const role=roleNames[selectedRole],label=chosen?.name||modeGuide[mode]?.[0];
     const intro=general&&!needs;
     const list=byId('picks');
@@ -430,9 +435,13 @@ function setAccount(next){ switchCoachProfile(next); }
       else explain=lead+' stays your top '+role+' pick here.';
       if(busy||referencePending.has([account.player.toLowerCase(),account.platform].join('|')))explain+=' Updating comparisons…';
     }
-    byId('resultsTitle').textContent=intro?'Choose a map':label?label+' · '+role+(general&&title?' · '+title:''):'Your '+role+' picks';
+    const heading=byId('resultsTitle');
+    heading.textContent=intro?'Choose a map':chosen?(general?'':'Your ')+role+' picks':
+      label?label+' · '+role+(general&&title?' · '+title:''):'Your '+role+' picks';
+    if(chosen)heading.setAttribute('aria-label',[heading.textContent,chosen.name,title].filter(Boolean).join(' · '));
+    else heading.removeAttribute('aria-label');
     byId('context').hidden=general;
-    byId('context').textContent=title||(chosen?'Map advice':mode?'Mode advice':'Hero Coach');
+    byId('context').textContent=title||(chosen&&hasSides(mode)?'Both sides':chosen?'Map advice':mode?'Mode advice':'Hero Coach');
     byId('cta').hidden=!general||busy;
     byId('explain').textContent=explain;
     showExtraFit(others);

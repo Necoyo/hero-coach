@@ -17,7 +17,7 @@ h2{font-size:clamp(1.4rem,2.1vw,1.9rem);line-height:1.2;letter-spacing:-.025em}
 p,small,footer{color:var(--muted)}
 .wrap{width:min(74rem,92%);margin:auto}
 nav{background:#10192c;border-bottom:1px solid var(--line)}
-.bar,.home,.sectionTitle,.heading,.place,.options,.roles,.modes,.toggle,.fit,.stats,footer{display:flex;align-items:center}
+.bar,.home,.sectionTitle,.heading,.options,.roles,.modes,.toggle,.fit,.stats,footer{display:flex;align-items:center}
 .bar{min-height:4rem;gap:1.65rem;font-weight:650}
 .bar a{text-decoration:none;white-space:nowrap}
 .home{gap:.65rem}
@@ -35,9 +35,7 @@ header:after,.tile:after{content:"";background:linear-gradient(90deg,rgba(9,20,3
 h1{font-size:clamp(4rem,7.2vw,6.6rem);text-shadow:0 2px 6px #10192c33;letter-spacing:-.035em}
 em{color:var(--gold)}
 .heading p{color:#f3f6fc;font-weight:550;margin-top:.7rem;max-width:37rem;text-shadow:0 1px 5px #0e1929}
-.place{align-self:flex-end;gap:.65rem;padding:.55rem .9rem;background:#101b2cda;line-height:1.35;border-radius:.4rem}
-.place svg{color:var(--gold);width:1.65rem;height:1.65rem}
-.place small{display:block}
+#intro[hidden]+.wrap .picker{margin-top:1rem}
 .picker{position:relative;margin-top:-1.7rem;display:flex;align-items:center;padding:.85rem;gap:.8rem;border:1px solid #435974;border-radius:.6rem;background:#192a40;box-shadow:0 8px 24px #040d1b32;z-index:2}
 .search{position:relative;flex:1;min-width:13rem}
 .search>svg,.arrow{position:absolute;top:50%;transform:translateY(-50%)}
@@ -96,8 +94,8 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 .mapSides svg{width:1.05rem;height:1.05rem;stroke-width:2.4}
 [data-side=attack]{color:#ffbf7d}
 [data-side=defense]{color:#9de1ff}
-#sides [data-key=attack][aria-pressed=true],.mapSides [data-side=attack]:hover{background:#523928;color:#ffd2a5;border-color:#eeaa61}
-#sides [data-key=defense][aria-pressed=true],.mapSides [data-side=defense]:hover{background:#224969;color:#c1ecff;border-color:#80c8ee}
+.mapSides [data-side=attack]:hover{background:#523928;color:#ffd2a5;border-color:#eeaa61}
+.mapSides [data-side=defense]:hover{background:#224969;color:#c1ecff;border-color:#80c8ee}
 .tile img{transition:transform .25s ease}
 .tile:after{background:linear-gradient(0deg,#071426eb 0%,#09162980 46%,transparent 100%)}
 .tile:not(:disabled):hover{color:var(--gold)}
@@ -167,7 +165,6 @@ dialog details label{margin-top:.85rem}
   .pick{display:grid;grid-template-columns:36% 1fr}
   .art{padding:.85rem}
   .art img{width:65%;height:98%}
-  .place{display:none}
   .modes button{padding:.5rem .3rem}
   .modes svg{display:none}
   .roles button{min-width:auto}
@@ -227,22 +224,43 @@ dialog details label{margin-top:.85rem}
 @media(max-width:23rem){.options{flex-wrap:wrap}.roles button{padding:.5rem}.profile svg:first-child{display:none}.modes button{font-size:.71rem;padding:.25rem .1rem}}
 @media(prefers-reduced-motion:reduce){.tile img{transition:none}}
 
-/* Optional match choices */
-.options:has(#teamButton:not([hidden])){margin:1rem 0 .65rem}
-#teamButton{border-color:#49617e;margin-left:auto;margin-right:.9rem;font-size:.95rem;background:var(--panel)}
-#teamButton:hover,#sides button:hover,.allyChoices button:hover{border-color:var(--mint)}
+/* Selected map and round */
+#round,#areaLabel,.mapMeta,#mapMode,.teamFooter,#cautionHeroes,#cautionHeroes>div{display:flex;align-items:center}
+#round{margin-top:1rem;gap:1rem}
+#round:has(#place:not([hidden])){
+  position:relative;isolation:isolate;overflow:hidden;justify-content:space-between;
+  min-height:10rem;padding:1.25rem 1.6rem;border:1px solid #48627e;border-radius:.6rem;
+  background:linear-gradient(120deg,#223d58,#43678c)
+}
+#round .panorama{object-position:center 45%}
+#round:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#091629ed,#09162982 37%,transparent 71%),linear-gradient(0deg,#07142694,transparent 76%)}
+#round:has(#place[hidden]):after{display:none}
+#place{min-width:0;text-shadow:0 2px 6px #051123}
+.mapMeta{gap:.65rem;font-weight:700;line-height:1.2}
+#mapMode{gap:.45rem;color:#ffc17e;letter-spacing:.11em;font-size:.86rem;text-transform:uppercase}
+#country{border-left:1px solid #b5c5d6a8;padding-left:.65rem;font-size:.9rem}
+#placeName{margin:.45rem 0 .35rem;font-size:clamp(2rem,4vw,3.55rem);text-wrap:balance;overflow-wrap:anywhere}
+#mapTip{color:var(--text);font-weight:550;line-height:1.35}
+#sides{display:grid;grid-template-columns:repeat(3,1fr);flex:none;gap:.25rem;padding:.3rem;
+  background:#0a1628ed;border:1px solid #71869dbf;border-radius:.65rem;box-shadow:0 4px 16px #04132755}
+#sides button{flex-direction:column;min-width:6.25rem;min-height:4.85rem;gap:.32rem;color:var(--side);font-size:.97rem}
+#sides svg{width:1.55rem;height:1.55rem;stroke-width:2.2}
+#sides [data-key=""]{--side:var(--mint)}
+#sides [data-key=attack]{--side:#ffb365}
+#sides [data-key=defense]{--side:#93d9ff}
+#sides [aria-pressed=false]:hover{border-color:var(--side)}
+#sides [aria-pressed=true]{color:#0d1d30;background:var(--side);font-weight:800;border-color:#ffffff75}
+#sides button:focus-visible{outline-offset:0;outline-color:white}
+.options:has(#teamButton:not([hidden])){margin:1rem 0;gap:1rem;flex-wrap:wrap}
+#teamButton{border-color:#49617e;margin-left:auto;font-size:.95rem;background:var(--panel)}
+#teamButton:hover,.allyChoices button:hover{border-color:var(--mint)}
 #faces{display:flex;padding-left:.3rem}
 #faces:empty{display:none}
 #faces img{display:block;width:1.75rem;height:1.75rem;border-radius:50%;object-fit:cover;background:#465f7e;box-shadow:0 0 0 2px var(--panel);margin-left:-.32rem}
-#round,#areaLabel,#sides,.teamFooter,#cautionHeroes,#cautionHeroes>div{display:flex;align-items:center}
-#round{gap:.9rem;padding-bottom:1rem;flex-wrap:wrap}
-#round button,#round select{min-height:2.55rem;font-size:.92rem;padding:.45rem .8rem}
-#sides{background:#142135;border:1px solid var(--line);border-radius:.4rem;padding:.12rem}
-#sides button{min-height:2.25rem;color:var(--muted)}
-#sides [aria-pressed=true]{background:#2c4a5a;color:var(--mint);border-color:#619a9a}
 #areaLabel{font-size:.92rem;color:var(--muted);gap:.55rem}
-#area{color:var(--text);font-weight:600;min-width:11rem}
-#copySetup{margin-left:auto;color:var(--mint);white-space:nowrap}
+#area{color:var(--text);font-weight:600;min-width:0;padding:.4rem .65rem;min-height:2.7rem}
+#copySetup{color:var(--mint);white-space:nowrap;padding:.5rem;font-size:.9rem}
 #linkFeedback,#setupURL{margin-bottom:.8rem;color:var(--mint);font-size:.9rem}
 #setupURL{width:100%;border-radius:.3rem;padding:.5rem;border:1px solid var(--line)}
 .copy .teamTip{font-size:.9rem;color:var(--mint)}
@@ -264,19 +282,48 @@ dialog details label{margin-top:.85rem}
 #cautionHeroes{flex-wrap:wrap;gap:.75rem 1.4rem}
 #cautionHeroes>div{gap:.45rem;font-size:.91rem}
 #cautionHeroes span{color:var(--muted)}
-@media(max-width:50rem){
-  #round{gap:.55rem}
-  .allyChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .options{flex-wrap:wrap}
-  #teamButton{margin-right:0}
+@media(max-width:77rem){
+  #copySetup span{display:none}
+  #copySetup{min-width:2.7rem;border-color:var(--line)}
   #areaLabel>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #area{min-width:0}
-  #round button,#round select{font-size:.85rem;padding:.45rem .55rem}
-  #copySetup{padding-inline:0}
+  .options:has(#teamButton:not([hidden])){gap:.6rem}
+  .options:has(#teamButton:not([hidden])) .roles button{min-width:0}
+}
+@media(max-width:62rem){
+  #round:has(#sides:not([hidden])) #mapTip{min-height:2lh}
+  #faces{display:none}
+  .options:has(#teamButton:not([hidden])) .roles svg{display:none}
+}
+@media(max-width:53rem){
+  #round:has(#place:not([hidden])){padding:1rem;min-height:8.5rem}
+  #sides button{min-width:4.8rem;min-height:4.3rem;font-size:.9rem;padding:.45rem}
+  .allyChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .options:has(#teamButton:not([hidden])){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.5rem}
+  .roles{grid-column:1/9}
+  .toggle{grid-column:9/-1;grid-row:1;justify-self:end}
+  #areaLabel{grid-column:1/6}
+  #teamButton{grid-column:6/11;margin-left:0}
+  #areaLabel[hidden]+#teamButton{grid-column:1/6}
+  #copySetup{grid-column:11/-1;justify-self:end}
+}
+@media(min-width:38.01rem) and (max-width:45rem){
+  #round:has(#sides:not([hidden])) #mapTip{min-height:3lh}
 }
 @media(max-width:38rem){
-  .options:has(#teamButton:not([hidden])){display:grid;grid-template-columns:1fr auto}
-  #teamButton{grid-column:1;grid-row:2;justify-self:start;margin-left:0;min-height:2.45rem;font-size:.85rem;padding:.4rem .65rem}
+  #round:has(#place:not([hidden])){padding:0;flex-direction:column;align-items:stretch;gap:0;min-height:0}
+  #round{margin-top:.75rem}
+  #round:after{background:linear-gradient(90deg,#071426d6,transparent 95%),linear-gradient(0deg,#071426eb 12%,#09162980 46%,transparent 100%)}
+  #place{padding:.85rem 1rem}
+  #mapMode,#country{font-size:.77rem}
+  #mapMode svg{width:1.05rem;height:1.05rem}
+  #placeName{font-size:clamp(1.55rem,7.3vw,2.4rem);margin:.35rem 0}
+  #mapTip{font-size:.84rem}
+  #sides{width:100%;padding:.28rem}
+  #place:not([hidden])+#sides{border-radius:0;border:0;border-top:1px solid #49617e;background:#112034}
+  #sides button{flex-direction:row;gap:.32rem;font-size:.89rem;min-height:2.8rem;min-width:0;padding:.4rem .2rem}
+  #sides svg{width:1.15rem;height:1.15rem}
+  .options:has(#teamButton:not([hidden])){margin:.8rem 0;gap:.45rem}
+  #area,#teamButton,#copySetup{min-height:2.55rem;font-size:.84rem;padding:.4rem .35rem}
   #teamButton:has(#faces:empty){border-style:dashed}
   .roles{flex:1}
   #team{padding:1rem}
@@ -285,24 +332,14 @@ dialog details label{margin-top:.85rem}
   .allyChoices button{font-size:.83rem}
   .teamFooter{gap:.4rem}
   .teamFooter button{font-size:.85rem;padding:.5rem .7rem}
-  #round{padding-bottom:.65rem;position:relative}
-  #round:has(#sides[hidden]):has(#areaLabel[hidden]){padding-bottom:0}
-  #round button,#round select{font-size:.81rem;padding:.4rem .45rem}
-  #round #copySetup{position:absolute;bottom:calc(100% + .75rem);right:0;min-height:2.25rem;padding-inline:.15rem}
-  #areaLabel{flex:1;min-width:9.25rem}
-  #sides{flex:1}
-  #sides button{flex:1}
   #cautionHeroes>div{flex-wrap:wrap}
 }
 @media(max-width:24rem){
   .roles{flex:none}
   .mapSides button{font-size:.76rem}
   .filtered .mapSides{width:47%}
-  #areaLabel{min-width:9rem}
-  #round #copySetup{font-size:.77rem}
-  #sides button{padding-inline:.25rem}
-  #sides{gap:0}
-  #faces img{width:1.55rem;height:1.55rem}
+  #sides button{font-size:.8rem;gap:.2rem}
+  #area,#teamButton{font-size:.78rem;padding-inline:.2rem}
   #team{padding:.75rem}
   .allyChoices img{width:1.8rem;height:1.8rem}
 }

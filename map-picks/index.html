@@ -6,7 +6,7 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=1483f3504278">
+  <link rel="stylesheet" href="style.css?v=244280e12650">
 <script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -19,11 +19,12 @@
   <script defer src="match.js?v=758f0e2dd853"></script>
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="ranking.js?v=3d2041da1e70"></script>
-  <script defer src="page.js?v=ccb7cf6e3bb4"></script>
+  <script defer src="page.js?v=967036def8fa"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+    <symbol id="both" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 0 1 7 7l-2 2m-5 5-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
     <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 017-6h2a7 6 0 017 6v2Z"/></symbol>
     <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -45,11 +46,10 @@
     <button class="profile" id="profileButton" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#person"/></svg><span id="player">Load profile</span><svg aria-hidden="true"><use href="#down"/></svg></button>
   </div></nav>
   <main>
-    <header>
-      <img class="panorama" alt="" id="panorama" src="../assets/images/gibraltar-desktop.jpg">
+    <header id="intro">
+      <img class="panorama" alt="" src="../assets/images/gibraltar-desktop.jpg">
       <div class="wrap heading">
         <div><h1>Map <em>Picks</em></h1><p id="subtitle">Find the right hero for your next match.</p></div>
-        <div class="place" id="place" hidden><svg aria-hidden="true"><use href="#pin"/></svg><div><strong id="placeName"></strong><small id="country"></small></div></div>
       </div>
     </header>
     <div class="wrap">
@@ -71,17 +71,25 @@
         </div>
         <div id="gallery"></div>
       </section>
+      <div id="round" hidden>
+        <div id="place" hidden>
+          <img class="panorama" id="panorama" alt="">
+          <div class="mapMeta"><span id="mapMode"></span><span id="country"></span></div>
+          <h1 id="placeName" tabindex="-1"></h1>
+          <p id="mapTip"></p>
+        </div>
+        <div id="sides" role="group" aria-label="Choose a side" hidden>
+          <button data-key=""><svg aria-hidden="true"><use href="#both"/></svg>Both</button>
+          <button data-key="attack"><svg aria-hidden="true"><use href="#attack"/></svg>Attack</button>
+          <button data-key="defense"><svg aria-hidden="true"><use href="#defense"/></svg>Defense</button>
+        </div>
+      </div>
       <div class="options">
         <div role="group" id="roles" class="roles" aria-label="Role"></div>
+        <label id="areaLabel" hidden><span>Section</span><select id="area"></select></label>
         <button id="teamButton" aria-haspopup="dialog" hidden><span id="faces" aria-hidden="true"></span><span id="teamLabel">+ Teammates</span></button>
         <label class="toggle"><input id="lessAim" type="checkbox" role="switch"><span></span>Less Aim</label>
-      </div>
-      <div id="round" hidden>
-        <div id="sides" role="group" aria-label="Side" hidden>
-          <button data-key="">Both</button><button data-key="attack">Attack</button><button data-key="defense">Defense</button>
-        </div>
-        <label id="areaLabel" hidden><span>Section</span><select id="area"></select></label>
-        <button id="copySetup" title="Copy a link with your game choices, without profile details">Copy setup link</button>
+        <button id="copySetup" aria-label="Copy setup link" title="Copy a link with your game choices, without profile details" hidden><svg aria-hidden="true"><use href="#link"/></svg><span>Copy setup link</span></button>
       </div>
       <div id="linkFeedback" role="status" hidden></div>
       <input id="setupURL" aria-label="Setup link" readonly hidden>
