@@ -51,6 +51,7 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 #matches p,.option{padding:.75rem}
 .option{display:flex;align-items:center;justify-content:space-between;gap:.4rem;cursor:pointer;font-size:.94rem}
 .option[aria-selected=true],.option:hover{background:#2b4563;color:var(--gold)}
+.picker{scroll-margin-top:.5rem}
 .modes{gap:.1rem}
 .modes button,.clear{font-size:.94rem;padding:.6rem .72rem}
 .modes svg{color:#9eb9d7}
@@ -76,16 +77,33 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 #explain{margin:.5rem 0 1.15rem}
 #context,.art small,.tile span{font-size:.8rem;letter-spacing:.11em;font-weight:750;text-transform:uppercase}
 #context{color:var(--mint)}
+#browse{margin:1rem 0 1.4rem}
+#browse .sectionTitle{margin-bottom:.65rem}
+#browse h2{font-size:clamp(1.25rem,1.8vw,1.55rem)}
+#browse .textAction{min-height:2.75rem;color:var(--mint);font-size:.93rem;text-decoration:none}
 #gallery,#picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+#gallery{gap:.75rem}
 #picks:empty{display:none}
-.tile,.pick{overflow:hidden;border-radius:.48rem;border:1px solid #3a526e;background:var(--panel)}
-.tile{position:relative;isolation:isolate;min-height:10rem;padding:1.35rem;align-items:start;justify-content:end;flex-direction:column;text-align:left;background:linear-gradient(135deg,#4a6486,#20334e)}
+.mapCard,.pick{overflow:hidden;border-radius:.48rem;border:1px solid #3a526e;background:var(--panel)}
+.mapCard{display:flex;flex-direction:column}
+.mapCard:hover{border-color:#7893ac}
+.mapCard button:focus-visible{outline-offset:-3px}
+.tile{position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:0;flex:1;min-height:8.25rem;padding:1rem;align-items:start;justify-content:end;flex-direction:column;text-align:left;background:linear-gradient(135deg,#4a6486,#20334e)}
+.filtered .tile{min-height:6.25rem}
+.mapSides{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.mapSides button{border:0;border-radius:0;min-height:2.75rem;font-size:.95rem;gap:.45rem}
+.mapSides button+button{border-left:1px solid var(--line)}
+.mapSides svg{width:1.05rem;height:1.05rem;stroke-width:2.4}
+[data-side=attack]{color:#ffbf7d}
+[data-side=defense]{color:#9de1ff}
+#sides [data-key=attack][aria-pressed=true],.mapSides [data-side=attack]:hover{background:#523928;color:#ffd2a5;border-color:#eeaa61}
+#sides [data-key=defense][aria-pressed=true],.mapSides [data-side=defense]:hover{background:#224969;color:#c1ecff;border-color:#80c8ee}
 .tile img{transition:transform .25s ease}
 .tile:after{background:linear-gradient(0deg,#071426eb 0%,#09162980 46%,transparent 100%)}
-.tile:not(:disabled):hover{border-color:var(--gold)}
+.tile:not(:disabled):hover{color:var(--gold)}
 .tile:hover img{transform:scale(1.05)}
 .tile span{color:#ffca8e;text-shadow:0 1px 3px #000}
-.tile strong{font-size:clamp(1.55rem,2.5vw,2.2rem);text-shadow:0 1px 4px #0d1828}
+.tile strong{font-size:clamp(1.4rem,2.15vw,1.95rem);text-shadow:0 1px 4px #0d1828}
 .more{margin:1.3rem auto 0;display:flex}
 .pick,.copy{display:flex;flex-direction:column}
 .first{border-color:var(--gold)}
@@ -141,7 +159,7 @@ dialog details label{margin-top:.85rem}
   .modes{order:3;flex:1 0 100%;justify-content:space-between}
   .art{padding:1rem;min-height:7.7rem}
   .copy{padding:1rem}
-  .tile{min-height:9rem;padding:1rem}
+  .tile{min-height:8rem;padding:1rem}
 }
 @media(max-width:53rem){
   #gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -184,7 +202,17 @@ dialog details label{margin-top:.85rem}
   #explain{font-size:.92rem;margin:.45rem 0 .9rem}
   #cta{font-size:.82rem;min-height:2.5rem;padding:.5rem .6rem;white-space:nowrap}
   #gallery,#picks{gap:.7rem}
-  .tile{padding:.75rem;min-height:7.7rem}
+  #browse{margin:.5rem 0 1rem}
+  #browse .sectionTitle{margin-bottom:.4rem}
+  #browse .textAction{font-size:.83rem}
+  #gallery{gap:.5rem}
+  .tile,.filtered .tile{padding:.7rem;min-height:6rem}
+  .mapSides button{font-size:.82rem;padding:.4rem .1rem}
+  .mapSides svg{display:none}
+  .filtered #gallery:has(.mapSides){grid-template-columns:1fr}
+  .filtered .mapCard:has(.mapSides){flex-direction:row}
+  .filtered .mapSides{border-top:none;border-left:1px solid var(--line);width:45%}
+  .filtered .mapCard:has(.mapSides) .tile{min-height:clamp(3.35rem,7.55svh,4.2rem);padding:.5rem .7rem}
   .tile strong{font-size:clamp(1rem,4.7vw,1.34rem);overflow-wrap:anywhere}
   .tile span,.art small{font-size:.72rem}
   .pick{display:flex}
@@ -268,6 +296,8 @@ dialog details label{margin-top:.85rem}
 }
 @media(max-width:24rem){
   .roles{flex:none}
+  .mapSides button{font-size:.76rem}
+  .filtered .mapSides{width:47%}
   #areaLabel{min-width:9rem}
   #round #copySetup{font-size:.77rem}
   #sides button{padding-inline:.25rem}

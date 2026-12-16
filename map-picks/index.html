@@ -6,8 +6,8 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=bd037a934f4d">
-<script defer src="../assets/js/00-peer-profiles.js?v=d11edd1286e4"></script>
+  <link rel="stylesheet" href="style.css?v=1483f3504278">
+<script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
 <script defer src="../assets/js/03-advice-engine.js?v=4274d3755a56"></script>
@@ -15,11 +15,11 @@
 <script defer src="../assets/js/05-hero-details.js?v=c6dc1df562fc"></script>
 <script defer src="../assets/js/06-data-sources.js?v=db9619aee2fd"></script>
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
-  <script defer src="guide.js?v=9903c3d248a3"></script>
-  <script defer src="match.js?v=29583f03b9ed"></script>
-  <script defer src="evidence.js?v=b09df3e60b9b"></script>
-  <script defer src="ranking.js?v=519dfaab6983"></script>
-  <script defer src="page.js?v=87a991e3113d"></script>
+  <script defer src="guide.js?v=eba56a3daddd"></script>
+  <script defer src="match.js?v=758f0e2dd853"></script>
+  <script defer src="evidence.js?v=866c26bdf201"></script>
+  <script defer src="ranking.js?v=3d2041da1e70"></script>
+  <script defer src="page.js?v=ccb7cf6e3bb4"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -35,6 +35,8 @@
     <symbol id="escort" viewBox="0 0 24 24"><path d="M2 16V9h4l3-4h7l4 4h2v7zm4 3h3m6 0h3m-9-9h6"/></symbol>
     <symbol id="hybrid" viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12Zm-4 9 2-3h4l2 3v4H8Z"/></symbol>
     <symbol id="push" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m9-14 7 7-7 7"/></symbol>
+    <symbol id="attack" viewBox="0 0 24 24"><path d="M4 13 12 5l8 8M4 20l8-8 8 8"/></symbol>
+    <symbol id="defense" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v8"/></symbol>
     <symbol id="flashpoint" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
   </svg>
   <nav><div class="wrap bar">
@@ -54,12 +56,20 @@
       <section class="picker" aria-label="Map or mode">
         <div class="search">
           <svg aria-hidden="true"><use href="#find"/></svg>
-          <input type="search" id="search" autocomplete="off" placeholder="Search maps or modes" aria-label="Search maps or modes" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list">
+          <input type="search" id="search" autocomplete="off" placeholder="Find a map or mode" aria-label="Search maps or modes" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list">
           <button type="button" class="arrow" id="openList" aria-label="Browse all maps" tabindex="-1"><svg aria-hidden="true"><use href="#down"/></svg></button>
           <div id="matches" role="listbox" aria-label="Matching maps" hidden></div>
         </div>
         <div class="modes" id="modes" role="group" aria-label="Choose a mode"></div>
         <button id="clear" class="clear" disabled><svg aria-hidden="true"><use href="#reset"/></svg>Clear</button>
+      </section>
+      <section id="browse" aria-labelledby="galleryTitle">
+        <div class="sectionTitle">
+          <h2 id="galleryTitle" aria-live="polite">Choose a map</h2>
+          <button id="modeOnly" class="textAction" hidden>See mode picks</button>
+          <button id="more" class="textAction" aria-expanded="false" aria-controls="gallery">View all maps</button>
+        </div>
+        <div id="gallery"></div>
       </section>
       <div class="options">
         <div role="group" id="roles" class="roles" aria-label="Role"></div>
@@ -68,7 +78,7 @@
       </div>
       <div id="round" hidden>
         <div id="sides" role="group" aria-label="Side" hidden>
-          <button data-key="">Both</button><button data-key="attack">Attack</button><button data-key="defence">Defence</button>
+          <button data-key="">Both</button><button data-key="attack">Attack</button><button data-key="defense">Defense</button>
         </div>
         <label id="areaLabel" hidden><span>Section</span><select id="area"></select></label>
         <button id="copySetup" title="Copy a link with your game choices, without profile details">Copy setup link</button>
@@ -96,19 +106,16 @@
           <div id="cautionHeroes"></div>
         </details>
       </section>
-      <section id="browse" aria-label="Map gallery">
-        <div id="gallery"></div>
-        <button id="more" class="more" aria-expanded="false" aria-controls="gallery">View all maps</button>
-      </section>
       <details class="notes">
         <summary>How Map Picks works</summary>
         <p>Load a public profile to start with your Hero Coach ranking for Competitive and Quick Play. Your Coach index stays the same. If your role rank is unavailable, the default benchmark is Platinum. You can choose a different benchmark in Hero Coach.</p>
         <p>For each of the three places, we start with your highest remaining Coach pick. A challenger needs a strong fit, at least as much ability coverage and an advantage that clears the personal gap by more than 0.1 points. A gap over 3 points keeps the personal pick ahead. Evidence, Less Aim, performance bands and Tank checks still apply.</p>
-        <p><strong>Map adjustment</strong> uses ability fit (40%), coaching and player opinions (25%), relative win rate (20%) and relative pick rate (15%). The adjustment ranges from −3 to +3. Each card shows the calculation. Clear restores your usual order.</p>
+        <p><strong>Map adjustment</strong> uses ability fit (40%), coaching and player opinions (25%), relative win rate (20%) and relative pick rate (15%). On Attack or Defense, the 40% splits into 30% for the map or section and 10% for the side. The adjustment ranges from −3 to +3. Clear restores your usual order.</p>
         <p>Open Map adjustment for guide and player sources. The review found direct advice for 1,041 of 1,705 hero and map pairs, including historical guidance. Missing, historical and conflicting views add no points. When none of the selected strengths match, a positive opinion needs a second source to earn a bonus.</p>
         <p>Fit labels cover movement, range, height and objective control. Without a profile, general picks use the map adjustment to break ties in ability fit. Regional trends and tournament appearances are background only.</p>
         <p>Competitive rates compare the same hero here and across all maps. Unverified samples have half weight. Missing data adds zero. A clear negative win trend can prevent a switch. None of these numbers predicts your personal win rate.</p>
-        <p>Side and section choices adjust the priorities and include advice specific to that selection. Win and pick rates cover the whole map. Separate attack and defence rates are unavailable. Teammates take their heroes out of the available pool. A hero who already fits well can gain one fit point for covering a team need.</p>
+        <p>On Escort and Hybrid, tap the preview for both sides or choose Attack or Defense directly. Each side changes the route priorities and sets two tasks. Matching both adds 0.50 points, one is neutral and missing both subtracts 0.50. These are coaching estimates. Only advice relevant to your side and section counts. Win and pick rates cover the whole map across both sides.</p>
+        <p>Teammates take their heroes out of the available pool. A hero who already fits well can gain one fit point for covering a team need.</p>
         <p>Use Copy setup link to reopen a selection in another browser. The link carries the map or mode, role, side, area, teammates and Less Aim setting. Load your own profile to personalise the results.</p>
         <p>Guidance reviewed 16 December 2026 · <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/">OverFast</a> · <a href="../#advice">Hero Coach</a></p>
       </details>

@@ -153,7 +153,7 @@ test('all 1705 reviews use known maps, heroes and source links with no duplicate
       const entries=mapResearch[key];
       return Object.keys(entries).length===55&&Object.keys(heroGuide).every(hero=>{
         const [publicTrend,masterTrend,n,...sources]=entries[hero];
-        const sides=hasSides(mode)?['','attack','defence']:[''];
+        const sides=hasSides(mode)?['','attack','defense']:[''];
         return [publicTrend,masterTrend].every(x=>[-1,0,1].includes(x))&&Number.isInteger(n)&&n>=0
           &&sources.every(([id,w,at,scope])=>reviewSources[id][1].startsWith('https://')
             &&(w===null||Number.isFinite(w)&&Math.abs(w)<=1)
@@ -188,11 +188,11 @@ test('a scoped recommendation requires its side and point and never substitutes 
       {all:entry(49),map:entry(53)},[],'dorado',{side,section}).picks.find(x=>x.hero.key==='juno');
   `);
   assert.equal(run('cautions("attack","Final stretch")'),1);
-  for(const side of ['', 'attack', 'defence'])for(const section of ['', 'Capture point', 'Second stretch','Final stretch']){
+  for(const side of ['', 'attack', 'defense'])for(const section of ['', 'Capture point', 'Second stretch','Final stretch']){
     if(side!=='attack'||section!=='Final stretch')assert.equal(run(`cautions("${side}","${section}")`),0);
   }
   assert.equal(run('mapTest("attack","First stretch").rates.here'),53);
-  assert.equal(run('mapTest("defence","Final stretch").rates.here'),53);
+  assert.equal(run('mapTest("defense","Final stretch").rates.here'),53);
   assert.equal(run('mapEvidence("ilios","lucio",{section:"Well"}).count-mapEvidence("ilios","lucio",{section:"Ruins"}).count'),1);
 });
 test('positive advice needs corroboration with zero matching priorities, cautions still count',()=>{
@@ -276,7 +276,7 @@ test('all maps have three sections or five Flashpoints and every role has sugges
     const gaps=[];
     for(const map of mapGuide){
       for(const area of ['',...Object.keys(mapSections(map))]){
-        for(const side of (hasSides(map.mode)?['','attack','defence']:[''])){
+        for(const side of (hasSides(map.mode)?['','attack','defense']:[''])){
           const plan=roundPlan(map,map.mode,area,side);
           const priorities=plan.needs.split(' ');
           if(!plan.tip||priorities.some(p=>!fitNames[p])||new Set(priorities).size!==priorities.length)gaps.push(map.key);
@@ -292,11 +292,82 @@ test('all maps have three sections or five Flashpoints and every role has sugges
 test('sides and named points change advice without applying payload rules on Control',()=>{
   const run=app();
   run('const kings=mapSearch("kings row")[0],ilios=mapSearch("ilios")[0]');
-  assert.notEqual(run('roundPlan(kings,"hybrid","Capture point","attack").needs'),
-    run('roundPlan(kings,"hybrid","Capture point","defence").needs'));
+  assert.notEqual(run('roundPlan(kings,"hybrid","Capture point","attack").tip'),
+    run('roundPlan(kings,"hybrid","Capture point","defense").tip'));
   assert.equal(run('roundPlan(ilios,"control","Ruins","attack").needs'),'range high move');
   assert.equal(run('roundPlan(ilios,"control","Well","").needs'),'hold move close');
   assert.equal(run('roundPlan(ilios,"control","","").needs'),run('ilios.needs'));
+});
+test('all 55 reviewed heroes have two side plans for every payload route and section',()=>{
+  const run=app();
+  assert.equal(run('Object.keys(sideGuide).length'),55);
+  assert.ok(run(`
+    catalog.every(({key})=>{
+      const [a,d,at,dt]=sideGuide[key];
+      return at&&dt&&at!==dt&&a.split(' ').every(t=>sideTasks.attack[t])&&d.split(' ').every(t=>sideTasks.defense[t]);
+    })
+  `));
+  assert.equal(run(`
+    let checks=0;
+    for(const map of mapGuide)for(const section of ['',...Object.keys(mapSections(map))]){
+      const base=roundPlan(map,map.mode,section,'');
+      for(const side of ['attack','defense']){
+        const plan=roundPlan(map,map.mode,section,side);
+        if(!plan.needs.split(' ').includes(base.needs.split(' ')[0]))throw Error('Lost the main terrain feature');
+        if(!hasSides(map.mode)&&plan.needs!==base.needs)throw Error('Symmetric route changed');
+        for(const hero of catalog){
+          const fit=sideFit(hero.key,map.key,plan.needs,{side});
+          if(!hasSides(map.mode)){
+            if(fit)throw Error(map.name);
+            continue;
+          }
+          if(!fit||new Set(fit.tasks).size!==2||fit.tasks.some(t=>!sideTasks[side][t])||
+              ![-1,0,1].includes(fit.value)||!fit.tip)throw Error(map.name+' '+hero.key);
+          checks++;
+        }
+      }
+    }
+    checks
+  `),17*4*2*55);
+});
+test('side fit shares the ability budget and depends on hero, route and section',()=>{
+  const run=app();
+  run(`
+    function adjust(key,mapKey,side,section=''){
+      const m=mapGuide.find(m=>m.key===mapKey);
+      const {needs}=roundPlan(m,m.mode,section,side);
+      return mapAdjustment({hero:{key},match:fitFor(key,needs)},mapKey,needs,{side,section});
+    }
+    const both=adjust('illari','blizzard-world','');
+    const attack=adjust('illari','blizzard-world','attack');
+    const defense=adjust('illari','blizzard-world','defense');
+  `);
+  assert.equal(run('both.components.side'),undefined);
+  assert.equal(run('attack.components.side'),0);
+  assert.equal(run('defense.components.side'),.5);
+  assert.equal(run('adjust("illari","blizzard-world","attack","Final stretch").components.side'),-.5);
+  assert.equal(run('adjust("reinhardt","blizzard-world","attack","Final stretch").components.side'),.5);
+  assert.equal(run('adjust("reinhardt","ilios","defense").side'),null);
+  assert.ok(run('Math.abs(attack.components.strategy-.75*both.components.strategy)<1e-8'));
+  assert.ok(run('adjust("illari","circuit-royal","attack").components.strategy>0'));
+  assert.ok(run('adjust("illari","kings-row","attack").components.strategy<0'));
+  assert.equal(run('sideFit("juno","","hold high",{mode:"hybrid",side:"attack"}).value'),1);
+  assert.equal(run('heroKits.illari.abilities[0].name="Reworked";adjust("illari","blizzard-world","defense")'),null);
+});
+test('attack and defense break a close personal tie differently and keep a clear leader',()=>{
+  const run=app();
+  run(`
+    const tied=[candidate('illari',5),candidate('baptiste',4.8)];
+    const advice=(side,pool=tied)=>mapOrder(pool,'support','high range hold',null,[],'blizzard-world',{side});
+    mapResearch['blizzard-world'].illari=mapResearch['blizzard-world'].baptiste=[0,0,0];
+  `);
+  assert.equal(run('advice("").picks[0].hero.key'),'illari');
+  assert.equal(run('advice("defense").picks[0].hero.key'),'illari');
+  assert.equal(run('advice("attack",[tied[0],candidate("baptiste",1)]).picks[0].hero.key'),'illari');
+  run("const close=[candidate('baptiste',5),candidate('illari',4.8)]");
+  assert.equal(run('advice("attack",close).picks[0].hero.key'),'baptiste');
+  assert.equal(run('advice("defense",close).picks[0].hero.key'),'illari');
+  assert.equal(run('advice("defense",[close[0],candidate("illari",1)]).picks[0].hero.key'),'baptiste');
 });
 test('teammates remove taken heroes while preserving original rank and scores',()=>{
   const run=app();
@@ -319,4 +390,8 @@ test('portable links validate choices, cap teammates and exclude profile informa
   assert.equal(run('const filtered=parseSetup("#map=ilios&area=Temple&side=attack&role=bad&team=bad,juno,juno,dva,ana,mei,ashe");filtered.allies.join()'),'juno,dva,ana,mei');
   assert.equal(run('filtered.side+filtered.section+filtered.role'),'support');
   assert.equal(run('parseSetup("#mode=flashpoint&role=tank").role'),'tank');
+  assert.equal(run('parseSetup("#map=dorado&side=defence").side'),'defense');
+  assert.equal(run('parseSetup("#mode=escort&side=defense").side'),'defense');
+  assert.equal(run('setupFragment(null,"escort","support","defense","",[],false)'),'#mode=escort&role=support&side=defense');
+  assert.equal(run('parseSetup("#mode=push&side=defense").side'),'');
 });

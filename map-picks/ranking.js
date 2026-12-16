@@ -50,6 +50,19 @@ function mapBenchmarkLabel(role){
 
 // No source can take another source's budget. A missing measurement contributes zero.
 const mapWeights={strategy:.4,opinion:.25,win:.2,pick:.15};
+// Reserve ten percentage points of ability fit for the selected side.
+const sideWeight=.1;
+function sideFit(key,mapKey,needs,context){
+  const entry=sideGuide[key];
+  if(!entry||!context?.side)return null;
+  const mode=mapKey?mapGuide.find(m=>m.key===mapKey)?.mode:context.mode;
+  const plan=sidePlan(mode,needs,context.side);
+  if(!plan)return null;
+  const index=plan.side==='attack'?0:1;
+  const traits=entry[index].split(' ');
+  const matches=plan.tasks.filter(task=>traits.includes(task));
+  return {...plan,matches,value:matches.length-1,tip:entry[index+2]};
+}
 const bounded=value=>Math.max(-1,Math.min(1,value));
 function mapEvidence(mapKey,hero,{side='',section=''}={}){
   const [publicTrend,masterTrend,appearances,...records]=mapResearch[mapKey]?.[hero]||[0,0,0];
@@ -66,6 +79,7 @@ function mapAdjustment(item,mapKey,needs,context){
   const {match,rates,hero}=item;
   if(!match?.reviewed)return null;
   const evidence=mapEvidence(mapKey,hero.key,context);
+  const side=sideFit(hero.key,mapKey,needs,context);
   // A single favourable recommendation needs corroboration when no priority matches.
   const held=match.weight===0&&evidence.value>0&&evidence.count===1;
   // Two priorities in mode-only advice, three on a map. Team help can
@@ -78,12 +92,13 @@ function mapAdjustment(item,mapKey,needs,context){
   // should not earn the same credit as doubling a well-established one.
   const pick=rates?bounded(Math.log2((1+rates.pick)/(1+rates.usualPick)))*reliability:0;
   // An average signal of +/-0.30 gives +/-1.5 points, reaching the
-  // maximum at +/-0.60. Keep the four contributions for the explanation.
-  const components={strategy:5*mapWeights.strategy*strategy,opinion:held?0:5*mapWeights.opinion*evidence.value,
+  // maximum at +/-0.60. Side tasks replace part of the strategy budget.
+  const components={strategy:5*(mapWeights.strategy-(side?sideWeight:0))*strategy,
+    ...(side?{side:5*sideWeight*side.value}:{}),opinion:held?0:5*mapWeights.opinion*evidence.value,
     win:5*mapWeights.win*win,pick:5*mapWeights.pick*pick};
   const sum=Object.values(components).reduce((total,x)=>total+x,0);
   const points=Number(Math.max(-3,Math.min(3,sum)).toFixed(4));
-  return {points,components,evidence,held,capped:Math.abs(sum)>3};
+  return {points,components,evidence,side,held,capped:Math.abs(sum)>3};
 }
 
 // Compare with the personal leader for this slot, never a chain of

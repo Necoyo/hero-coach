@@ -48,6 +48,29 @@ function mapSections(map){
   return Object.fromEntries(labels.map((label,i)=>[label,route[i]]));
 }
 function hasSides(mode){return ['escort','hybrid'].includes(mode);}
+const sideLabels={attack:'Attack',defense:'Defense'};
+// The same terrain poses different tasks for each team. Use the first two
+// distinct tasks in route order, so a choke never counts twice.
+const sideTasks={
+  attack:{
+    lane:'Pressure long sightlines',dive:'Challenge high ground',
+    cross:'Help allies cross a choke',breach:'Push through a corner'
+  },
+  defense:{
+    watch:'Cover long sightlines',perch:'Hold an elevated angle',
+    deny:'Deny the entrance',peel:'Protect nearby allies'
+  }
+};
+const routeTasks={
+  attack:{range:'lane',high:'dive',hold:'cross',speed:'cross',move:'breach',close:'breach'},
+  defense:{range:'watch',high:'perch',hold:'deny',speed:'deny',move:'peel',close:'peel'}
+};
+function sidePlan(mode,needs,side){
+  if(!hasSides(mode)||!Object.hasOwn(sideLabels,side))return null;
+  const tasks=[...new Set(needs.split(' ').map(need=>routeTasks[side][need]))].slice(0,2);
+  if(tasks.length!==2||tasks.includes(undefined))return null;
+  return {side,tasks};
+}
 const focusTips={
   speed:'Move through the entrance together before the other team can regroup.',
   move:'Keep a quick route back to your team as the fight shifts.',
@@ -62,20 +85,18 @@ function roundPlan(map,mode,section,side){
   if(!base)return {};
   const priorities=base.split(' ');
   let title=area?section:'';
-  if(hasSides(mode)&&side){
-    const first=priorities[0];
+  if(hasSides(mode)&&Object.hasOwn(sideLabels,side)){
+    // Choose the first job for this side while retaining the terrain. A
+    // long approach still rewards range on Attack, even on a moving cart.
+    const [first,second]=priorities;
     const focus=side==='attack'?
-      ({close:'speed',hold:'speed',high:'high',range:'move',move:'move',speed:'speed'})[first]:
-      ({close:'hold',hold:'hold',high:'range',range:'range',move:'hold',speed:'hold'})[first];
+      ({close:'speed',hold:'speed',high:'high',range:'range',move:'move',speed:'speed'})[first]:
+      ({close:'hold',hold:'hold',high:second==='hold'?'hold':'range',range:'range',move:'hold',speed:'hold'})[first];
     const backup=side==='attack'?'move':'hold';
     const needs=[...new Set([focus,...priorities,backup])].slice(0,3).join(' ');
-    title=[side==='attack'?'Attack':'Defence',title].filter(Boolean).join(' · ');
-    const tip=side==='attack'?{
-      high:'Clear the high ground before moving the team through.',
-      speed:'Group up and cross the choke together before the defence resets.',
-      move:'Use a side route to close the distance without crossing the open lane.'
-    }[focus]:focus==='range'?'Cover the long approach and keep a route back to the next corner.':
-      'Hold the entrance from cover and fall back together when it breaks.';
+    const plan=sidePlan(mode,needs,side);
+    title=[sideLabels[side],title].filter(Boolean).join(' · ');
+    const tip=plan.tasks.map(task=>sideTasks[side][task]).join(' · ');
     return {needs,title,tip};
   }
   return {needs:base,title,tip:area?focusTips[priorities[0]]:map?.tip||modeGuide[mode][1]};
@@ -140,7 +161,9 @@ function parseSetup(hash){
   const mode=map?.mode||q.get('mode');
   if(!Object.hasOwn(modeGuide,mode))return null;
   const role=['support','damage','tank'].includes(q.get('role'))?q.get('role'):'support';
-  const side=hasSides(mode)&&['attack','defence'].includes(q.get('side'))?q.get('side'):'';
+  // Links shared before the spelling change still resolve to the same side.
+  const requested=q.get('side')==='defence'?'defense':q.get('side');
+  const side=hasSides(mode)&&Object.hasOwn(sideLabels,requested)?requested:'';
   const area=q.get('area');
   const section=Object.hasOwn(mapSections(map),area)?area:'';
   const allies=[...new Set((q.get('team')||'').split(','))].filter(k=>catalog.some(h=>h.key===k)).slice(0,4);
