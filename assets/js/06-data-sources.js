@@ -97,6 +97,18 @@ function loadCatalog() {
   }).catch(() => {}).finally(() => {catalogRequest=undefined;});
   return catalogRequest;
 }
+// In automatic mode an explicit privacy response can precede a less specific
+// error from the fallback provider. Keep the original reason visible.
+function profileFailureMessage(diagnostics){
+  const failures=diagnostics.filter(d=>!d.ok&&d.name!=='OverFast · role ranks');
+  if(failures.some(d=>/reports a private profile/i.test(d.message)))
+    return "The selected source reports a private profile.";
+  if(failures.length&&failures.every(d=>/^HTTP 404\b/.test(d.message)))
+    return "Profile not found. Check the BattleTag and platform.";
+  if(failures.length&&failures.every(d=>/^(Could not reach |Request to .* timed out|HTTP (429|5\d\d)\b)/.test(d.message)))
+    return "Profile services are unavailable. Check your connection or try again later.";
+  return "None of the selected profile sources could provide new stats. Open Data and connection for details.";
+}
 let profileRefresh;
 async function refresh({checkSite = false,nextAccount = account} = {}) {
   const switching = nextAccount.player !== account.player || nextAccount.platform !== account.platform || nextAccount.region !== account.region;
@@ -130,7 +142,7 @@ async function refresh({checkSite = false,nextAccount = account} = {}) {
     if (Object.keys(errors).length === Object.keys(modes).length) {
       render();
       const cached = Object.keys(data).length ? " Previously loaded stats remain visible." : "";
-      notice("None of the selected profile sources could provide new stats." + cached + " Open Data and connection for each source's error.", true);
+      notice(profileFailureMessage(providerDiagnostics)+cached, true);
       return;
     }
     if(!referenceCache[referenceKey(selectedHero)])selectedHero=null;

@@ -322,6 +322,7 @@ function setAccount(next){ switchCoachProfile(next); }
   function load(next){
     hasAccount=true;dialog.close();
     void refresh({nextAccount:next});
+    picker.scrollIntoView({block:'nearest'});
   }
   function showProfiles(){
     byId('tag').value=hasAccount?displayTag():'';
@@ -340,7 +341,12 @@ function setAccount(next){ switchCoachProfile(next); }
     }
     dialog.showModal();
   }
-  byId('profileButton').onclick=byId('cta').onclick=byId('reconnect').onclick=showProfiles;
+  byId('profileButton').onclick=byId('cta').onclick=showProfiles;
+  byId('reconnect').onclick=()=>{
+    showProfiles();
+    byId('connection').open=true;
+    byId('connection').querySelector('summary').focus();
+  };
   byId('close').onclick=()=>dialog.close();
   byId('accountForm').onsubmit=e=>{
     e.preventDefault();

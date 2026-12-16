@@ -21,6 +21,29 @@ function app(extra={}){
   return run;
 }
 
+test('Map Picks shows the Hero Coach privacy steps outside the settings dialog',()=>{
+  const html=fs.readFileSync(path.join(root,'map-picks/index.html'),'utf8');
+  const coach=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const steps=coach.match(/id="privacyHelp"[^>]*>.*?<br>([^<]+)<\/p>/)[1];
+  assert.equal(html.match(/id="privacyHelp"/g).length,1);
+  const notice=html.slice(html.indexOf('id="headerNotice"'),html.indexOf('id="browse"'));
+  assert.ok(notice.includes('id="privacyHelp"')&&notice.includes(steps));
+  assert.ok(notice.includes('Check that your profile is public'));
+});
+test('a provider privacy report survives a fallback failure, while outages have separate guidance',()=>{
+  const run=app();
+  run(`
+    const failed=message=>({ok:false,name:'OverFast · Competitive',message});
+    const unavailable=failed('HTTP 503 · The source is temporarily unavailable.');
+    const missingRanks={name:'OverFast · role ranks',ok:false,message:'Role ranks could not be refreshed.'};
+    let privacy;
+    try{adaptEU({private:true});}catch(e){privacy={name:'OWAPI.EU',ok:false,message:e.message};}
+  `);
+  assert.match(run('profileFailureMessage([privacy,unavailable,missingRanks])'),/reports a private profile/);
+  assert.match(run('profileFailureMessage([failed("HTTP 404 · Profile not found."),missingRanks])'),/Profile not found/);
+  assert.match(run('profileFailureMessage([unavailable,failed("Could not reach owapi.eu."),missingRanks])'),/services are unavailable/);
+  assert.doesNotMatch(run('profileFailureMessage([failed("HTTP 403 · The source refused the request.")])'),/reports a private profile/);
+});
 test('standard map catalogue, search aliases, aliases without accents and reviewed hero coverage',()=>{
   const run=app();
   assert.equal(run('new Set(mapGuide.map(m=>m.key)).size'),31);

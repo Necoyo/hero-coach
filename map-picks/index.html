@@ -6,20 +6,20 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=211a6e49aa2f">
+  <link rel="stylesheet" href="style.css?v=d750b5b3d9a9">
 <script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
 <script defer src="../assets/js/03-advice-engine.js?v=4274d3755a56"></script>
 <script defer src="../assets/js/04-recommendations.js?v=16f0ffe66079"></script>
 <script defer src="../assets/js/05-hero-details.js?v=c6dc1df562fc"></script>
-<script defer src="../assets/js/06-data-sources.js?v=db9619aee2fd"></script>
+<script defer src="../assets/js/06-data-sources.js?v=ffcabb3b0a7b"></script>
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
   <script defer src="guide.js?v=eba56a3daddd"></script>
   <script defer src="match.js?v=180cb4126609"></script>
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="ranking.js?v=3d2041da1e70"></script>
-  <script defer src="page.js?v=d601ee5a28ae"></script>
+  <script defer src="page.js?v=b9d5baf35577"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -63,6 +63,13 @@
         <div class="modes" id="modes" role="group" aria-label="Choose a mode"></div>
         <button id="clear" class="clear" disabled><svg aria-hidden="true"><use href="#reset"/></svg>Clear</button>
       </section>
+      <div id="headerNotice" hidden>
+        <div role="status" aria-atomic="true">
+          <p id="status"></p>
+          <p id="privacyHelp" hidden><strong>Check that your profile is public</strong><br>Overwatch → Options → Social → Privacy → Career Profile Visibility → Public.</p>
+        </div>
+        <button class="textAction" id="reconnect" aria-haspopup="dialog">Data and connection</button>
+      </div>
       <section id="browse" aria-labelledby="galleryTitle">
         <div class="sectionTitle">
           <h2 id="galleryTitle" aria-live="polite">Choose a map</h2>
@@ -93,7 +100,6 @@
       </div>
       <div id="linkFeedback" role="status" hidden></div>
       <input id="setupURL" aria-label="Setup link" readonly hidden>
-      <div id="headerNotice" hidden><span id="status" role="status"></span> <button class="textAction" id="reconnect">Profile settings</button></div>
       <section aria-labelledby="resultsTitle" id="results">
         <div class="sectionTitle">
           <h2 id="resultsTitle">Choose a map</h2>
@@ -153,10 +159,9 @@
       <label>Region<select id="region"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label>
       <button class="action" type="submit">Load profile</button>
     </form>
-    <details><summary>Data and connection</summary>
+    <details id="connection"><summary>Data and connection</summary>
       <label>Profile source<select id="profileProvider"><option value="auto">Automatic</option><option value="eu">OWAPI.EU</option><option value="overfast">OverFast</option></select></label>
       <p id="connectionStatus">Load a public profile to get personal picks.</p>
-      <p id="privacyHelp" hidden>Check Career Profile Visibility in Overwatch’s social settings.</p>
       <div id="providerDiagnostics"></div>
       <p id="storageNote">Profile data is saved in this browser.</p><p id="historyStorage"></p>
       <button type="button" id="refresh" class="more">Refresh current profile</button>
