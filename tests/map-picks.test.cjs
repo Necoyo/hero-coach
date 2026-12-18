@@ -194,8 +194,8 @@ test('all 1705 reviews use known maps, heroes and source links with no duplicate
 test('named advice, archives and missing reviews remain distinguishable',()=>{
   const run=app();
   run('const pairs=Object.values(mapResearch).flatMap(r=>Object.values(r))');
-  assert.equal(run('pairs.filter(r=>r.length>3).length'),1041);
-  assert.equal(run('pairs.filter(r=>r.slice(3).some(x=>x[1]!==0)).length'),946);
+  assert.equal(run('pairs.filter(r=>r.length>3).length'),1044);
+  assert.equal(run('pairs.filter(r=>r.slice(3).some(x=>x[1]!==0)).length'),949);
   assert.equal(run('mapEvidence("aatlis","doctrine").opinions.length'),0);
   assert.ok(run('mapEvidence("dorado","juno").mixed'));
   assert.equal(run('mapEvidence("dorado","juno").value'),0);

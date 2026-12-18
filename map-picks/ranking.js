@@ -10,7 +10,7 @@ const tradeoffs={
 };
 function fitFor(key,needs) {
   const guide=heroGuide[key];
-  if(!guide||!kitAssessment(key).reviewed)return {weight:0,label:'Kit under review',tip:'The current abilities need a fresh review.',reviewed:false};
+  if(!guide||!reviewedHero(key))return {weight:0,label:'Kit under review',tip:'The current abilities need a fresh review.',reviewed:false};
   const traits=guide[0].split(' ');
   const priorities=needs.split(' ');
   const matches=priorities.filter(trait=>traits.includes(trait));
@@ -25,6 +25,7 @@ function freshRates(entry,now=Date.now()){
 }
 function compareRates(key,pair,now=Date.now()){
   if(!pair||!freshRates(pair.map,now)||!freshRates(pair.all,now))return null;
+  if(reviewState.latest&&Math.min(pair.map.at,pair.all.at)<Date.parse(reviewState.latest))return null;
   const here=pair.map.rows.find(r=>r.hero===key),usual=pair.all.rows.find(r=>r.hero===key);
   if(!here||!usual)return null;
   const patch=metaPatchId(here,pair.map),base=metaPatchId(usual,pair.all);
@@ -67,13 +68,15 @@ const bounded=value=>Math.max(-1,Math.min(1,value));
 function mapEvidence(mapKey,hero,{side='',section=''}={}){
   const [publicTrend,masterTrend,appearances,...records]=mapResearch[mapKey]?.[hero]||[0,0,0];
   // Whole-map and Both selections do not inherit advice for a single point or side.
-  const opinions=records.filter(([, , ,scope])=>!scope||
+  const relevant=records.filter(([, , ,scope])=>!scope||
     ((!scope[0]||scope[0]===side)&&(scope.length===1||scope.slice(1).includes(section))));
+  const opinions=relevant.filter(([id])=>!awaitingReview(mapKey,hero,id));
+  const pending=relevant.length-opinions.length;
   const votes=opinions.filter(([,weight])=>weight!==0);
   const mixed=votes.some(([,weight])=>weight===null)||
     (votes.some(([,weight])=>weight>0)&&votes.some(([,weight])=>weight<0));
   const value=mixed?0:bounded(votes.reduce((n,[,weight])=>n+weight,0));
-  return {value,opinions,mixed,publicTrend,masterTrend,appearances,count:votes.length};
+  return {value,opinions,pending,mixed,publicTrend,masterTrend,appearances,count:votes.length};
 }
 function mapAdjustment(item,mapKey,needs,context){
   const {match,rates,hero}=item;
@@ -93,12 +96,15 @@ function mapAdjustment(item,mapKey,needs,context){
   const pick=rates?bounded(Math.log2((1+rates.pick)/(1+rates.usualPick)))*reliability:0;
   // An average signal of +/-0.30 gives +/-1.5 points, reaching the
   // maximum at +/-0.60. Side tasks replace part of the strategy budget.
-  const components={strategy:5*(mapWeights.strategy-(side?sideWeight:0))*strategy,
+  const enemy=enemyFit(hero.key,context?.enemies);
+  const responseWeight=enemy?.duels.length ? .05 : 0;
+  const components={strategy:5*(mapWeights.strategy-(side?sideWeight:0)-responseWeight)*strategy,
+    ...(enemy?{enemy:5*responseWeight*enemy.value}:{}),
     ...(side?{side:5*sideWeight*side.value}:{}),opinion:held?0:5*mapWeights.opinion*evidence.value,
     win:5*mapWeights.win*win,pick:5*mapWeights.pick*pick};
   const sum=Object.values(components).reduce((total,x)=>total+x,0);
   const points=Number(Math.max(-3,Math.min(3,sum)).toFixed(4));
-  return {points,components,evidence,side,held,capped:Math.abs(sum)>3};
+  return {points,components,evidence,side,enemy,held,capped:Math.abs(sum)>3};
 }
 
 // Compare with the personal leader for this slot, never a chain of
@@ -118,10 +124,10 @@ function personalGap(role,lead,item){
   return Math.max(0,indexGap,lead.closeIndex-item.closeIndex)+.5*bands;
 }
 function mapOrder(pool,role,needs,pair,allies=[],mapKey='',context){
-  const team=teamPlan(allies,needs);
+  const team=teamPlan(allies,needs,context?.format,role);
   const list=pool.map((item,index)=>({...item,usual:index+1}))
     .filter(item=>!allies.includes(item.hero.key));
-  const lead=list[0];
+  const lead=list[0],available=list.slice();
   for(const item of list){
     item.match=needs?teamFit(item.hero.key,needs,team):null;
     item.rates=needs?compareRates(item.hero.key,pair):null;
@@ -148,10 +154,73 @@ function mapOrder(pool,role,needs,pair,allies=[],mapKey='',context){
   }
   const others=eligible.filter(x=>!picks.includes(x))
     .sort((a,b)=>b.adjustment.points-a.adjustment.points||a.usual-b.usual);
-  return {picks,lead,bestFit,others,changed:picks[0]!==lead,conflict:conflict&&picks[0]===lead};
+  const result={picks,lead,bestFit,others,changed:picks[0]!==lead,conflict:conflict&&picks[0]===lead};
+  if(needs&&picks.length)result.decision=explainPick(result,available,role,needs);
+  return result;
+}
+// Compare every viable first-slot challenger to the same personal leader.
+// The nearest competitor can differ from second place after later rounds.
+function explainPick({lead,picks,changed,conflict},available,role,needs){
+  const first=picks[0],name=first.hero.name;
+  const conditional=text=>({label:'Situational',text});
+  if(!first.adjustment||first.level!=='supported'||first.early||first.smallerSample)
+    return conditional(!first.match.reviewed?'The current kit needs review.':'More games would make this comparison stronger.');
+  if(conflict)return conditional('The population trend vetoed a switch between close personal picks.');
+  const challengers=[];
+  for(const other of available.slice(1)){
+    const gap=personalGap(role,lead,other);
+    if(!Number.isFinite(gap)||gap>3||other.match.weight<Math.max(4,lead.match.weight)||rateConflict(lead.rates,other.rates))continue;
+    challengers.push({other,gap,gain:other.adjustment.points-lead.adjustment.points-gap});
+  }
+  challengers.sort((a,b)=>b.gain-a.gain);
+  const main=challengers.find(c=>c.other===first);
+  const next=challengers.find(c=>c.other!==first);
+  const rival=changed?lead:next?.other||available[1];
+  if(!rival)return conditional(name+' is your only available pick for this role.');
+  const gap=changed?main.gap:personalGap(role,lead,rival);
+  const other=rival.hero.name;
+  if(!Number.isFinite(gap)){
+    if(rival.level!=='supported')return conditional('There are too few reliable results for '+other+' to challenge '+name+'.');
+    if(!rival.adjustment)return conditional(other+' is awaiting an ability review.');
+    if(compareLessAim(lead.aimFit,rival.aimFit))return conditional('Less Aim favours '+name+' over '+other+'.');
+    if(Math.abs(lead.band-rival.band)>1)return conditional(name+' is more than one personal performance band ahead of '+other+'.');
+    if(role==='tank'&&lead.tankCore&&rival.tankCore){
+      const metric=rival.tankCore.survivalGap>lead.tankCore.survivalGap?'survivability':
+        rival.tankCore.gaps>lead.tankCore.gaps?'overall tank performance':'impact';
+      return conditional('Your '+metric+' gives '+name+' a protected lead over '+other+'.');
+    }
+    return conditional('There isn’t enough comparable performance data to switch from '+name+' to '+other+'.');
+  }
+  const margin=changed?main.gain-Math.max(0,next?.gain||0):next?-next.gain:Infinity;
+  const advantage=needs.split(' ').find(t=>heroGuide[first.hero.key][0].split(' ').includes(t)&&
+    !heroGuide[rival.hero.key][0].split(' ').includes(t));
+  const fields={strategy:advantage?fitNames[advantage].toLowerCase():first.match.teamTip?'team fit':'map fit',
+    side:first.adjustment.side?sideLabels[first.adjustment.side.side]+' fit':'side fit',
+    enemy:'enemy matchups',opinion:'guides and players',win:'map win rate',pick:'map pick rate'};
+  const delta=k=>(first.adjustment.components[k]||0)-(rival.adjustment.components[k]||0);
+  const factor=Object.keys(fields).sort((a,b)=>delta(b)-delta(a))[0];
+  const strength=delta(factor)>.005?fields[factor]:'overall fit';
+  const difference=first.adjustment.points-rival.adjustment.points;
+  let text;
+  if(changed)text=name+' gains '+difference.toFixed(2)+' adjustment points over '+rival.hero.name+
+    ', enough to cover a '+gap.toFixed(2)+' personal gap. Biggest advantage · '+strength+'.';
+  else if(gap>3)text='Your '+gap.toFixed(2)+' point lead over '+rival.hero.name+' exceeds the 3-point switch limit.';
+  else if(!next&&rival.match.weight<Math.max(4,first.match.weight)){
+    const focus=fitNames[needs.split(' ')[0]].toLowerCase();
+    text=rival.match.weight<4?other+' misses the main priority here, '+focus+'.':
+      name+' covers more of this setup’s priorities than '+other+(advantage?', especially '+strength:'')+'.';
+  }
+  else if(!next)return conditional('The map win trend for '+other+' does not support a switch from '+name+'.');
+  else if(difference<0)text=rival.hero.name+' gains '+(-difference).toFixed(2)+' here but needs more than '+(gap+.1).toFixed(2)+' to pass '+name+'.';
+  else text=name+' leads '+rival.hero.name+' by '+gap.toFixed(2)+' in the personal comparison'+
+    (difference>.005?' and gains '+difference.toFixed(2)+' more from '+strength+' and other adjustments.':'. Their map adjustments are tied.');
+  if(changed&&next?.gain>0&&margin<.5)text+=' '+next.other.hero.name+' trails by '+margin.toFixed(2)+' points.';
+  if(first.match.weight<4||first.adjustment.evidence.pending||first.adjustment.evidence.mixed||!first.rates||!rival.rates)
+    return conditional(text);
+  return {label:margin<.5?'Close call':'Clear favourite',text};
 }
 function generalPicks(role,needs,allies=[],mapKey='',pair=null,context){
-  const team=teamPlan(allies,needs);
+  const team=teamPlan(allies,needs,context?.format,role);
   return catalog.filter(hero=>hero.role===role&&!ignoredHeroes.has(hero.key)&&!allies.includes(hero.key))
     .map(hero=>{
       const item={hero,match:teamFit(hero.key,needs,team),rates:compareRates(hero.key,pair)};

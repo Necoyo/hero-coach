@@ -303,6 +303,24 @@ dialog details label{margin-top:.85rem}
 .allyChoices [aria-pressed=true]:after{content:"✓";position:absolute;top:-.25rem;right:-.2rem;background:var(--mint);color:#163d46;border-radius:50%;text-align:center;width:1rem;height:1rem}
 .teamFooter{gap:1rem;justify-content:space-between;padding-top:.7rem;border-top:1px solid var(--line)}
 #teamCount{color:var(--muted);font-weight:650}
+#lineupTabs{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+#lineupTabs button{border:1px solid var(--line);font-size:.92rem;padding:.45rem .25rem}
+#lineupTabs [aria-pressed=true]{color:var(--mint);border-color:currentColor;background:#183c46}
+#lineupTabs [data-key=enemies][aria-pressed=true]{color:#ffb6ac;background:#462f39}
+#teamSlots>*{max-width:calc((100% - 3rem)/6)}
+#lineup{font-size:.92rem;color:var(--mint);margin:.65rem 0}
+.pick .enemyTip{color:#ffb6ac}
+#verdict{margin-top:.7rem;display:flex;align-items:center;gap:.8rem;padding:.75rem 1rem;
+  background:#182b41;border-left:3px solid var(--gold);border-radius:.2rem .55rem .55rem .2rem}
+#confidence{font-size:.84rem;white-space:nowrap;letter-spacing:.03em;text-transform:uppercase;color:var(--gold)}
+#confidence[data-level="Clear favourite"]{color:var(--mint)}
+#confidence[data-level="Situational"]{color:var(--muted)}
+#comparison{font-size:.96rem;line-height:1.45}
+@media(max-width:38rem){
+  #verdict{align-items:flex-start;flex-direction:column;gap:.2rem;padding:.6rem .8rem}
+  #lineup,#comparison{font-size:.88rem}
+  #lineupTabs button,#team .teamFooter button{font-size:.82rem;padding:.4rem .3rem}
+}
 #resetTeam{border-color:var(--line)}
 #caution{margin-top:1.15rem;background:#16263b;border-radius:.4rem;padding:1rem 1.2rem;border:1px solid var(--line)}
 #caution summary{color:#ffcb98}

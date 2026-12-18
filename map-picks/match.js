@@ -104,27 +104,48 @@ function roundPlan(map,mode,section,side){
 
 // The team signal can only help an already strong fit. It never changes
 // evidence, hides a weakness or makes the same hero available twice.
-function teamPlan(keys,needs){
-  const allies=catalog.filter(h=>keys.includes(h.key)&&heroGuide[h.key]&&kitAssessment(h.key).reviewed);
+function squad(keys){
+  return catalog.filter(h=>keys.includes(h.key)&&reviewedHero(h.key)).map(h=>({
+    ...h,skills:kitAssessment(h.key).traits,traits:heroGuide[h.key][0].split(' ')
+  }));
+}
+function teamPlan(keys,needs,format='5v5',role){
+  const allies=squad(keys);
   if(!allies.length||!needs)return null;
-  const traits=allies.map(h=>heroGuide[h.key][0].split(' '));
-  const count=t=>traits.filter(row=>row.includes(t)).length;
+  const count=t=>allies.filter(h=>h.traits.includes(t)).length;
   const priorities=needs.split(' ');
-  const primary=priorities[0];
+  // Count each teammate once. A dive hero often also has the brawl tag.
+  const groups={Dive:[],Brawl:[],Poke:[]};
+  for(const h of allies){
+    const type=h.skills.includes('dive')?'Dive':h.skills.includes('brawl')?'Brawl':
+      h.skills.includes('poke')&&h.traits.includes('range')?'Poke':null;
+    if(type)groups[type].push(h);
+  }
+  const styles=Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length);
+  const style=groups[styles[0]].length>=2&&groups[styles[0]].length>groups[styles[1]].length?styles[0]:'';
   const descriptions={
     speed:'Help close-range allies reach the fight together.',
-    move:'Keep up with teammates as they switch angles.',
-    high:'Join a teammate on high ground or take an open ledge.',
+    move:'Keep up as your team switches angles.',
+    high:'Join the push onto high ground.',
     hold:'Cover the objective when teammates move out to take angles.',
     range:'Cover the longer lane while your teammates play closer.',
     close:'Stay near the point when your teammates need space.'
   };
-  let trait=priorities.find(t=>!count(t));
+  const missing=priorities.find(t=>!count(t));
+  let trait=missing;
   if(count('close')>=2&&!count('speed')&&priorities.includes('speed'))trait='speed';
-  else if(count('high')>=2&&priorities.includes('high'))trait='high';
-  else if(count('move')>=2&&priorities.includes('move'))trait='move';
-  if(!trait)trait=primary;
-  return {trait,tip:descriptions[trait]};
+  else if(style==='Dive'&&priorities.includes('move'))trait='move';
+  else if(style==='Poke'&&!count('hold')&&priorities.includes('hold'))trait='hold';
+  else if(!trait&&count('move')>=2&&priorities.includes('move'))trait='move';
+  else if(!trait)trait=priorities.find(t=>count(t)<2)||priorities[0];
+  const partner=format==='6v6'&&role==='tank'&&allies.find(h=>h.role==='tank');
+  if(partner&&missing)trait=missing;
+  const overlap=priorities.find(t=>count(t)>=2&&t!==trait);
+  const names=style?groups[style].map(h=>h.name).slice(0,2).join(' + '):'';
+  const tip=(partner?'Alongside '+partner.name+', '+descriptions[trait][0].toLowerCase()+descriptions[trait].slice(1):descriptions[trait]);
+  const summary=[style?style+' · '+names:partner?'Tank partner · '+partner.name:'Team fit',
+    overlap?fitNames[overlap]+' already covered':'',(count(trait)?'Coordinate':'Add')+' '+fitNames[trait].toLowerCase()].filter(Boolean).join(' · ');
+  return {style,trait,tip,summary,overlap};
 }
 function teamFit(key,needs,plan){
   const match=fitFor(key,needs);
@@ -133,6 +154,30 @@ function teamFit(key,needs,plan){
     if(match.weight>=4)match.weight+=1;
   }
   return match;
+}
+// Estimate responses to observed pressure. One enemy gets one vote, even if
+// their kit has several tags. Never infer a counter win rate from a trait.
+function enemyFit(key,keys){
+  if(!keys?.length||!reviewedHero(key))return null;
+  const traits=heroGuide[key][0].split(' '),skills=kitAssessment(key).traits;
+  const responds=(...tags)=>tags.some(t=>skills.includes(t));
+  const duels=[];
+  for(const enemy of squad(keys)){
+    const has=t=>enemy.skills.includes(t);
+    const add=(answer,tip,warning)=>duels.push({name:enemy.name,answer,tip:answer?tip:warning});
+    if(has('dive'))add(responds('peel','save','control','escape'),
+      'Keep a defensive ability ready for the dive.','Stay near help when they dive.');
+    else if(has('air')&&enemy.role==='damage')add(traits.includes('range')&&responds('aimed-shot','tracking','burst'),
+      'Use your range to pressure them in the air.','Use overhead cover and watch the aerial angle.');
+    else if(has('poke')&&enemy.traits.includes('range'))add(traits.includes('range')||responds('barrier','dive'),
+      'Contest the long angle or deny their line of sight.','Cross open lanes from cover to cover.');
+    else if(has('brawl'))add(responds('control','peel','area')||traits.includes('range'),
+      'Pressure the approach before they get close.','Keep a retreat path when they close the gap.');
+  }
+  if(!duels.length)return null;
+  const value=duels.filter(d=>d.answer).length/duels.length;
+  const example=duels.find(d=>d.answer===(value>=.5))||duels[0];
+  return {value,tip:example.name+' · '+example.tip,duels};
 }
 function difficultPicks(pool,needs,excluded){
   if(!needs)return [];
@@ -147,7 +192,7 @@ function teammateLimit(format){return format==='6v6'?5:4;}
 
 // A portable link holds game choices only. Never put a BattleTag, imported
 // profile, hidden picks or scores in a URL.
-function setupFragment(map,mode,role,side,section,allies,aim,format=defaultFormat){
+function setupFragment(map,mode,role,side,section,allies,aim,format=defaultFormat,enemies=[]){
   if(!mode)return '';
   const q=new URLSearchParams();
   if(map)q.set('map',map.key);else q.set('mode',mode);
@@ -156,6 +201,7 @@ function setupFragment(map,mode,role,side,section,allies,aim,format=defaultForma
   if(section)q.set('area',section);
   if(format==='6v6')q.set('format',format);
   if(allies.length)q.set('team',allies.slice(0,teammateLimit(format)).join(','));
+  if(enemies.length)q.set('enemies',enemies.slice(0,teammateLimit(format)+1).join(','));
   if(aim)q.set('aim','1');
   return '#'+q;
 }
@@ -172,6 +218,7 @@ function parseSetup(hash){
   const section=Object.hasOwn(mapSections(map),area)?area:'';
   const format=q.get('format')==='6v6'?'6v6':defaultFormat;
   const allies=[...new Set((q.get('team')||'').split(','))].filter(k=>catalog.some(h=>h.key===k)).slice(0,teammateLimit(format));
-  return {map,mode,role,side,section,format,allies,aim:q.get('aim')==='1'};
+  const enemies=[...new Set((q.get('enemies')||'').split(','))].filter(k=>catalog.some(h=>h.key===k)).slice(0,teammateLimit(format)+1);
+  return {map,mode,role,side,section,format,allies,enemies,aim:q.get('aim')==='1'};
 }
 

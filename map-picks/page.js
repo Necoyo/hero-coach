@@ -1,10 +1,12 @@
 // The same profile pipeline drives both pages. Only the view and startup differ.
 function setAccount(next){ switchCoachProfile(next); }
 (() => {
+  applyMapUpdates();
+  byId('updateStatus').textContent=updateDescription();
   const roleNames={support:'Support',damage:'DPS',tank:'Tank'};
   const search=byId('search'),matches=byId('matches'),dialog=byId('profiles');
   let chosen=null,mode='',hasAccount=false,rateState='idle',pair=null,expanded=false;
-  let side='',section='',allies=[],draft=[],lastLink='';
+  let side='',section='',allies=[],enemies=[],draft=[],lastLink='',editing='allies',lineups={};
   let format=defaultFormat,draftFormat=defaultFormat;
   const icon=id=>{
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -115,9 +117,9 @@ function setAccount(next){ switchCoachProfile(next); }
     expanded=false;
     if(m||setup)browse.hidden=true;
     else showMaps();
-    if(!mode){allies=[];format=defaultFormat;}
+    if(!mode){allies=[];enemies=[];format=defaultFormat;}
     if(setup){
-      allies=setup.allies;
+      allies=setup.allies;enemies=setup.enemies;
       format=setup.format;
       selectedRole=setup.role;
       personal=setup.aim;
@@ -173,9 +175,20 @@ function setAccount(next){ switchCoachProfile(next); }
     }
   }
   function markAllies(){
-    const limit=teammateLimit(draftFormat),over=draft.length>limit;
+    const teamLimit=teammateLimit(draftFormat),opponents=editing==='enemies';
+    const limit=teamLimit+Number(opponents);
+    const over=lineups.allies.length>teamLimit?'teammate':lineups.enemies.length>teamLimit+1?'enemy':'';
+    const label=opponents?'enemies':'teammates';
+    mark('lineupTabs',editing);
+    for(const b of byId('lineupTabs').children){
+      const team=b.dataset.key;
+      b.textContent=(team==='allies'?'Teammates':'Enemies')+' ('+lineups[team].length+')';
+    }
+    byId('teamSlots').setAttribute('aria-label','Selected '+label);
+    byId('resetTeam').textContent=opponents?'Clear enemies':'Clear team';
+    findAlly.setAttribute('aria-label',opponents?'Find an enemy hero':'Find a teammate’s hero');
     mark('formats',draftFormat);
-    byId('teamLimit').textContent=over?'Remove one teammate to play 5v5.':'Choose up to '+limit+' teammates.';
+    byId('teamLimit').textContent=over?'Remove one '+over+' to play 5v5.':'Choose up to '+limit+' '+label+'.';
     byId('teamLimit').classList.toggle('warning',over);
     byId('teamCount').textContent=draft.length+' / '+limit;
     byId('applyTeam').disabled=over;
@@ -200,8 +213,8 @@ function setAccount(next){ switchCoachProfile(next); }
       for(const h of heroes){
         const b=node('button');b.dataset.hero=h.key;b.append(portrait(h),node('span',h.name));
         b.onclick=()=>{
-          if(draft.includes(h.key))draft=draft.filter(k=>k!==h.key);
-          else if(draft.length<teammateLimit(draftFormat))draft.push(h.key);
+          if(draft.includes(h.key))draft.splice(draft.indexOf(h.key),1);
+          else if(draft.length<teammateLimit(draftFormat)+Number(editing==='enemies'))draft.push(h.key);
           markAllies();
           if(q){findAlly.value='';showRoster();findAlly.focus();}
         };
@@ -216,28 +229,33 @@ function setAccount(next){ switchCoachProfile(next); }
     draftFormat=button.dataset.key;
     markAllies();
   };
+  function editSide(key){
+    editing=key;draft=lineups[key];findAlly.value='';showRoster();
+  }
+  for(const button of byId('lineupTabs').children)button.onclick=()=>editSide(button.dataset.key);
   byId('teamButton').onclick=()=>{
-    draftFormat=format;draft=[...allies];findAlly.value='';showRoster();teamDialog.showModal();
+    draftFormat=format;lineups={allies:[...allies],enemies:[...enemies]};
+    editSide('allies');teamDialog.showModal();
   };
   byId('cancelTeam').onclick=()=>teamDialog.close();
-  byId('resetTeam').onclick=()=>{draft=[];findAlly.value='';showRoster();};
+  byId('resetTeam').onclick=()=>{draft.length=0;findAlly.value='';showRoster();};
   byId('applyTeam').onclick=()=>{
-    if(draft.length>teammateLimit(draftFormat))return;
-    format=draftFormat;allies=[...draft];teamDialog.close();render();
+    if(lineups.allies.length>teammateLimit(draftFormat)||lineups.enemies.length>teammateLimit(draftFormat)+1)return;
+    format=draftFormat;allies=[...lineups.allies];enemies=[...lineups.enemies];teamDialog.close();render();
   };
 
   function roundControls(){
     byId('round').hidden=!chosen&&!hasSides(mode);
     byId('copySetup').hidden=byId('teamButton').hidden=!mode;
     byId('sides').hidden=!hasSides(mode);mark('sides',side);
-    byId('areaLabel').hidden=!chosen;
+    byId('areaLabel').hidden=!chosen||!Object.keys(mapSections(chosen)).length;
     const heroes=allies.map(k=>catalog.find(h=>h.key===k)).filter(Boolean);
-    byId('teamLabel').textContent=format==='6v6'?'Team · 6v6 ('+heroes.length+')':
-      heroes.length?'Team ('+heroes.length+')':'+ Teammates';
-    byId('teamButton').setAttribute('aria-label','Teammates · '+format+' · '+heroes.length+' selected');
-    byId('teamButton').title=heroes.map(h=>h.name).join(', ')||'Choose teammates';
+    byId('teamLabel').textContent=enemies.length?format+' · '+heroes.length+' vs '+enemies.length:format==='6v6'?'Team · 6v6 ('+heroes.length+')':
+      heroes.length?'Team ('+heroes.length+')':'Team & enemies';
+    byId('teamButton').setAttribute('aria-label','Teammates and enemies · '+format+' · '+heroes.length+' teammates and '+enemies.length+' enemies');
+    byId('teamButton').title=[heroes.map(h=>h.name).join(', '),catalog.filter(h=>enemies.includes(h.key)).map(h=>h.name).join(', ')].filter(Boolean).join(' vs ')||'Choose teammates and enemies';
     byId('faces').replaceChildren(...heroes.map(h=>portrait(h)));
-    const link=setupFragment(chosen,mode,selectedRole,side,section,allies,personal,format);
+    const link=setupFragment(chosen,mode,selectedRole,side,section,allies,personal,format,enemies);
     if(lastLink!==link){
       lastLink=link;
       byId('linkFeedback').hidden=byId('setupURL').hidden=true;
@@ -373,7 +391,7 @@ function setAccount(next){ switchCoachProfile(next); }
     }));
   }
   function adjustmentDetails(item){
-    const {components,evidence,points,capped,held,side:fit}=item.adjustment;
+    const {components,evidence,points,capped,held,side:fit,enemy}=item.adjustment;
     const details=node('details','','calculation');
     details.dataset.hero=item.hero.key;
     const heading=node('summary','Map adjustment');
@@ -381,6 +399,7 @@ function setAccount(next){ switchCoachProfile(next); }
     details.append(heading);
     const rows=[['Ability fit',components.strategy],
       ...(fit?[[sideLabels[fit.side]+' fit · '+fit.matches.length+'/2',components.side]]:[]),
+      ...(enemy?[['Enemy matchups',components.enemy]]:[]),
       ['Guides and players',components.opinion],
       ['Win rate',components.win],['Pick rate',components.pick]];
     for(const [name,value] of rows){
@@ -388,6 +407,7 @@ function setAccount(next){ switchCoachProfile(next); }
       row.append(node('span',name),node('strong',signed(value)));
       details.append(row);
     }
+    if(enemy)for(const d of enemy.duels)details.append(node('small',d.name+' · '+d.tip));
     if(fit){
       for(const task of fit.tasks){
         const label=fit.matches.includes(task)?'Strength':'Trade-off';
@@ -404,6 +424,7 @@ function setAccount(next){ switchCoachProfile(next); }
       details.append(node('p','Choose a map for published opinions and population rates.'));
       return details;
     }
+    if(evidence.pending)details.append(node('small','Advice awaiting review is excluded.','warning'));
     const note=held?'One favourable source · no bonus without a matching strength or a second source':
       evidence.mixed?'Mixed views · neutral':!evidence.count?'No applicable opinion · neutral':
       evidence.count===1?'One source · limited weight':'Several sources agree';
@@ -450,13 +471,14 @@ function setAccount(next){ switchCoachProfile(next); }
       const fit=node('div','','fit');
       fit.append(node('strong',match.label,match.weight>=4?'good':''),node('span',match.reason||''));
       copy.append(fit,node('p',item.adjustment?.side?.tip||match.tip));
+      if(item.adjustment?.enemy)copy.append(node('p',item.adjustment.enemy.tip,'enemyTip'));
       if(match.teamTip)copy.append(node('p','Team fit · '+match.teamTip,'teamTip'));
     }else{
       const strong=parts?.assessment?.areas;
       copy.append(node('p',fmt(item.stats.games_played)+' games · '+percent(winrate(item.stats))+' wins'));
       if(strong?.length)copy.append(node('p',strong.length+' performance '+(strong.length===1?'area ahead':'areas ahead')+' of the hero benchmark.'));
     }
-    if(item.adjustment&&(general?(chosen||side):item.level==='supported'))copy.append(adjustmentDetails(item));
+    if(item.adjustment&&(general?(chosen||side||enemies.length):item.level==='supported'))copy.append(adjustmentDetails(item));
     if(item.rates){
       const r=item.rates;
       const row=node('div','','delta');
@@ -473,20 +495,27 @@ function setAccount(next){ switchCoachProfile(next); }
     const role=roleNames[selectedRole],label=chosen?.name||modeGuide[mode]?.[0];
     const intro=general&&!needs;
     const list=byId('picks');
-    let picks=[],explain='',heroes=[],others=[];
+    let picks=[],explain='',heroes=[],others=[],decision;
+    const matchContext={mode,side,section,format,enemies};
+    const team=teamPlan(allies,needs,format,selectedRole);
+    const lineup=byId('lineup');
+    const opponents=catalog.filter(h=>enemies.includes(h.key)).map(h=>h.name);
+    lineup.hidden=!team&&!opponents.length;
+    lineup.textContent=[team?.summary,opponents.length?'Against '+opponents.join(', '):''].filter(Boolean).join(' · ');
     if(general){
       if(needs){
         heroes=catalog.filter(h=>h.role===selectedRole);
-        picks=generalPicks(selectedRole,needs,allies,chosen?.key,pair,{mode,side,section});
+        picks=generalPicks(selectedRole,needs,allies,chosen?.key,pair,matchContext);
       }
       explain=busy?'Loading '+displayTag()+'… Showing general guidance for now.':
         needs?'General suggestions for '+role+'. Load a profile to rank heroes you play.':'Browse maps or load your Hero Coach profile for personal picks.';
     }else{
       const pool=eligiblePicks(selectedRole);
       heroes=pool.map(p=>p.hero);
-      const result=mapOrder(pool,selectedRole,needs,pair,allies,chosen?.key,{mode,side,section});
+      const result=mapOrder(pool,selectedRole,needs,pair,allies,chosen?.key,matchContext);
       picks=result.picks;
       others=result.others;
+      decision=result.decision;
       const lead=picks[0]?.hero.name;
       if(!picks.length)explain=pool.length?'Teammates have taken all your eligible picks. Check the team or choose another role.':'No eligible '+role+' picks for this profile. Try another role or check hidden heroes in Hero Coach.';
       else if(result.changed){
@@ -513,7 +542,11 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('context').hidden=general;
     byId('context').textContent=title||(chosen&&hasSides(mode)?'Both sides':chosen?'Map advice':mode?'Mode advice':'Hero Coach');
     byId('cta').hidden=!general||busy;
-    byId('explain').textContent=explain;
+    byId('verdict').hidden=!decision;
+    byId('confidence').textContent=decision?.label||'';
+    byId('confidence').dataset.level=decision?.label||'';
+    byId('comparison').textContent=decision?.text||'';
+    byId('explain').textContent=(chosen?.provisional?'New map · using mode priorities. ':'')+explain;
     showExtraFit(others);
     list.replaceChildren(...picks.map((item,i)=>pickCard(item,i,general)));
     showCautions(heroes,needs,picks);
