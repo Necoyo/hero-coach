@@ -6,7 +6,7 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=2ac654911084">
+  <link rel="stylesheet" href="style.css?v=ad4b2c849441">
 <script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -20,11 +20,14 @@
   <script defer src="match.js?v=2a13def64e9c"></script>
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="reviews.js?v=39f417ad6688"></script>
-  <script defer src="ranking.js?v=f8d2fcc7d7f3"></script>
-  <script defer src="page.js?v=1b4578d9b328"></script>
+  <script defer src="ranking.js?v=80cb6a268f74"></script>
+  <script defer src="page.js?v=85e953dd659f"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="unknownHero" viewBox="0 0 128 112">
+      <path d="M1 115 8 95 18 88 34 85 29 71 48 76 48 68 41 59 36 57 33 43 36 40 33 27 38 21 32 19 51 9 49 4 72 8 83 4 82 11 97 20 91 23 95 29 92 41 95 44 92 57 86 60 80 68 80 76 99 71 94 85 110 88 120 95 127 115Z"/>
+    </symbol>
     <symbol id="both" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
     <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 0 1 7 7l-2 2m-5 5-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
     <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 017-6h2a7 6 0 017 6v2Z"/></symbol>
@@ -58,7 +61,7 @@
       <section class="picker" aria-label="Map or mode">
         <div class="search">
           <svg aria-hidden="true"><use href="#find"/></svg>
-          <input type="search" id="search" autocomplete="off" placeholder="Find a map or mode" aria-label="Search maps or modes" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list">
+          <input type="search" id="search" autocomplete="off" placeholder="Find a map or mode" aria-keyshortcuts="/" aria-label="Search maps or modes" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list">
           <button type="button" class="arrow" id="openList" aria-label="Browse all maps" tabindex="-1"><svg aria-hidden="true"><use href="#down"/></svg></button>
           <div id="matches" role="listbox" aria-label="Matching maps" hidden></div>
         </div>
@@ -74,6 +77,7 @@
       </div>
       <section id="browse" aria-labelledby="galleryTitle">
         <div class="sectionTitle">
+          <div id="roleDock"><span>Your role</span></div>
           <h2 id="galleryTitle" aria-live="polite">Choose a map</h2>
           <button id="modeOnly" class="textAction" hidden>See mode picks</button>
           <button id="more" class="textAction" aria-expanded="false" aria-controls="gallery">View all maps</button>
@@ -108,11 +112,22 @@
           <button type="button" class="action" id="cta">Load profile</button>
           <span id="context" hidden></span>
         </div>
+        <div id="mystery" aria-hidden="true" hidden>
+          <div><svg><use href="#unknownHero"/></svg></div>
+          <div><svg><use href="#unknownHero"/></svg></div>
+          <div><svg><use href="#unknownHero"/></svg></div>
+        </div>
+        <div id="shortlist" role="group" aria-label="View hero details" hidden></div>
+        <div id="reason">
+          <p id="explain" aria-live="polite"></p>
+          <details id="verdict" hidden>
+            <summary><strong id="confidence"></strong><span id="why"></span></summary>
+            <p id="comparison"></p>
+          </details>
+        </div>
         <div id="lineup" hidden></div>
-        <div id="verdict" hidden><strong id="confidence"></strong><span id="comparison"></span></div>
-        <p id="explain" aria-live="polite"></p>
         <div id="picks"></div>
-        <div class="rates" id="rates" hidden></div>
+        <div class="rates" id="rates" role="status" hidden></div>
         <details id="extraFit" hidden>
           <summary>Other heroes suited to this map</summary>
           <p>These heroes cover the main priority but fell outside your top three after personal comparisons.</p>
@@ -132,6 +147,7 @@
         <p>Open Map adjustment for guide and player sources. GitHub checks public US and EU Blizzard forum posts, Maps &amp; Codes lineups and Hardstuck hero guides on a rotation. Only named tactical advice from Hardstuck counts. Win-rate lists are excluded. Forum votes expire after 180 days. Unclear advice stays out of the score. Missing, historical and conflicting views add no points. When none of the selected strengths match, a positive opinion needs a second source to earn a bonus.</p>
         <p>Fit labels cover movement, range, height and objective control. Without a profile, general picks use the map adjustment to break ties in ability fit. Regional trends and tournament appearances are background only.</p>
         <p>Competitive rates compare the same hero here and across all maps. Unverified samples have half weight. Missing data adds zero. A clear negative win trend can prevent a switch. None of these numbers predicts your personal win rate.</p>
+        <p>Press / to search for a map. Use the up and down arrows to browse, left and right on a highlighted map to choose a side, and Enter to open it. On small screens, tap a hero in the top three for details.</p>
         <p>On Escort and Hybrid, tap the preview for both sides or choose Attack or Defense directly. Each side changes the route priorities and sets two tasks. Matching both adds 0.50 points, one is neutral and missing both subtracts 0.50. These are coaching estimates. Only advice relevant to your side and section counts. Win and pick rates cover the whole map across both sides.</p>
         <p>Choose up to four teammates in 5v5 or five in 6v6. Their heroes leave the available pool. A hero who already fits well can gain one fit point for covering a team need. The lineup highlights Dive, Brawl or Poke when at least two teammates share a style. Both formats use the same statistical benchmarks.</p>
         <p>Add known enemies to check for pressure on your team. A matching response can use up to 5 percentage points of ability fit. These are tactical estimates based on abilities. You can mirror an enemy hero.</p>
@@ -156,6 +172,7 @@
     </div>
     <div id="teamSlots" role="group" aria-label="Selected teammates"></div>
     <input id="findAlly" type="search" placeholder="Find a hero" aria-label="Find a teammate’s hero" autocomplete="off">
+    <div id="rosterFilter" role="group" aria-label="Filter heroes by role"></div>
     <div id="rosterChoices"></div>
     <div class="teamFooter"><button id="resetTeam">Clear team</button><span id="teamCount" role="status"></span><button class="action" id="applyTeam">Apply setup</button></div>
   </dialog>

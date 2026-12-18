@@ -33,8 +33,18 @@ function setAccount(next){ switchCoachProfile(next); }
   const picker=search.closest('.picker'),home=byId('mapHome');
   const featured=['suravasa','kings-row','watchpoint-gibraltar','ilios','colosseo','new-junk-city'];
   byId('resultsTitle').tabIndex=-1;
+  const roleButtons=byId('roles'),roleDock=byId('roleDock'),settings=roleButtons.parentElement;
+  function placeRoles(){
+    const parent=browse.hidden?settings:roleDock;
+    if(roleButtons.parentElement!==parent){
+      if(browse.hidden)parent.prepend(roleButtons);
+      else parent.append(roleButtons);
+    }
+    settings.hidden=!mode&&!Object.keys(data).length;
+  }
   function showPicks(){
     browse.hidden=true;
+    placeRoles();
     byId(chosen?'placeName':'resultsTitle').focus({preventScroll:true});
     // Keep side and role switches within reach after collapsing a long gallery.
     picker.scrollIntoView({block:'start'});
@@ -129,6 +139,7 @@ function setAccount(next){ switchCoachProfile(next); }
     for(const name of Object.keys(mapSections(chosen)))area.add(new Option(name,name));
     area.value=section;
     byId('areaLabel').querySelector('span').textContent=['control','flashpoint'].includes(mode)?'Point':'Section';
+    byId('verdict').open=false;
     byId('caution').open=false;
     byId('extraFit').open=false;
     byId('intro').hidden=!!m;
@@ -200,12 +211,22 @@ function setAccount(next){ switchCoachProfile(next); }
       b.disabled=!active&&draft.length>=limit;
     }
   }
+  let rosterRole='all';
+  const filters=byId('rosterFilter');
+  for(const [key,label] of Object.entries({all:'All',tank:'Tank',damage:'DPS',support:'Support'})){
+    const b=node('button',label);
+    b.dataset.key=key;
+    b.onclick=()=>{rosterRole=key;findAlly.value='';showRoster();};
+    filters.append(b);
+  }
   function showRoster(){
+    mark('rosterFilter',rosterRole);
     const root=byId('rosterChoices');
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
     const q=norm(findAlly.value);
     root.replaceChildren();
     for(const role of ['tank','damage','support']){
+      if(!q&&rosterRole!=='all'&&role!==rosterRole)continue;
       const heroes=catalog.filter(h=>h.role===role&&norm(h.name).includes(q));
       if(!heroes.length)continue;
       const choices=node('div','','allyChoices');
@@ -221,16 +242,26 @@ function setAccount(next){ switchCoachProfile(next); }
         choices.append(b);
       }
     }
+    if(q){
+      for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.key==='all'));
+    }
     if(!root.childElementCount)root.append(node('p','No matching heroes.'));
     root.scrollTop=0;markAllies();
   }
   findAlly.oninput=showRoster;
+  findAlly.onkeydown=e=>{
+    if(e.isComposing||e.key!=='Enter'||!findAlly.value.trim())return;
+    e.preventDefault();
+    const available=byId('rosterChoices').querySelectorAll('button:not(:disabled)');
+    const exact=Array.from(available).find(b=>b.textContent.trim().toLowerCase()===findAlly.value.trim().toLowerCase());
+    (exact||(available.length===1?available[0]:null))?.click();
+  };
   for(const button of byId('formats').children)button.onclick=()=>{
     draftFormat=button.dataset.key;
     markAllies();
   };
   function editSide(key){
-    editing=key;draft=lineups[key];findAlly.value='';showRoster();
+    rosterRole='all';editing=key;draft=lineups[key];findAlly.value='';showRoster();
   }
   for(const button of byId('lineupTabs').children)button.onclick=()=>editSide(button.dataset.key);
   byId('teamButton').onclick=()=>{
@@ -245,6 +276,7 @@ function setAccount(next){ switchCoachProfile(next); }
   };
 
   function roundControls(){
+    placeRoles();
     byId('round').hidden=!chosen&&!hasSides(mode);
     byId('copySetup').hidden=byId('teamButton').hidden=!mode;
     byId('sides').hidden=!hasSides(mode);mark('sides',side);
@@ -292,44 +324,68 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('cautionHeroes').replaceChildren(...rows);
   }
 
-  let options=[],cursor=-1;
+  let options=[],cursor=-1,sideCursor=0;
   function hideMenu(){
     matches.hidden=true;search.setAttribute('aria-expanded','false');
     search.removeAttribute('aria-activedescendant');search.value=chosen?.name||'';cursor=-1;
   }
-  function moveTo(i){
+  function moveTo(i,column=0){
     if(!options.length)return;
     cursor=(i+options.length)%options.length;
-    for(const el of matches.children)el.setAttribute('aria-selected',String(el===matches.children[cursor]));
-    const active=matches.children[cursor];
+    const row=matches.children[cursor];
+    sideCursor=(column+row.children.length)%row.children.length;
+    const active=row.children[sideCursor];
+    for(const el of matches.querySelectorAll('[role=option]'))el.setAttribute('aria-selected',String(el===active));
     search.setAttribute('aria-activedescendant',active.id);active.scrollIntoView({block:'nearest'});
   }
   function showMenu(q){
-    options=mapSearch(q);
-    matches.replaceChildren();cursor=-1;search.removeAttribute('aria-activedescendant');
-    for(const [i,m] of options.entries()){
-      const option=node('div','','option');
-      option.id='map-'+m.key;option.setAttribute('role','option');option.setAttribute('aria-selected','false');
-      option.append(node('strong',m.name),node('small',modeGuide[m.mode][0]));
-      option.onpointerdown=e=>{if(e.pointerType==='mouse')e.preventDefault();};
-      option.onclick=()=>{select(m.mode,m);showPicks();};
-      matches.append(option);
+    options=mapSearch(q.trim());
+    matches.replaceChildren();cursor=-1;sideCursor=0;search.removeAttribute('aria-activedescendant');
+    for(const m of options){
+      const row=node('div','','searchRow');
+      row.setAttribute('role','group');row.setAttribute('aria-label',m.name);
+      const sided=hasSides(m.mode);
+      for(const key of sided?['','attack','defense']:['']){
+        const option=node('div','','option');
+        option.id='map-'+m.key+(key?'-'+key:'');
+        option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+        option.setAttribute('aria-label',m.name+' · '+(key?sideLabels[key]:sided?'Both sides':modeGuide[m.mode][0]));
+        if(key){
+          option.dataset.side=key;
+          option.append(icon(key),node('span',sideLabels[key]));
+        }else{
+          option.append(node('strong',m.name),node('small',modeGuide[m.mode][0]+(sided?' · Both':'')));
+        }
+        option.onpointerdown=e=>{if(e.pointerType==='mouse')e.preventDefault();};
+        option.onclick=()=>{select(m.mode,m,null,key);showPicks();};
+        row.append(option);
+      }
+      matches.append(row);
     }
     if(!options.length)matches.append(node('p','No maps found. Try a mode or country.'));
     matches.hidden=false;matches.scrollTop=0;search.setAttribute('aria-expanded','true');
   }
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.repeat||dialog.open||teamDialog.open||
+       e.target.closest('input,textarea,select,[contenteditable]'))return;
+    e.preventDefault();search.focus();search.select();showMenu('');
+  });
   search.onfocus=()=>{search.select();showMenu('');};
   search.onclick=()=>{if(matches.hidden)showMenu('');};
   search.oninput=()=>showMenu(search.value);
   search.onkeydown=e=>{
+    if(e.isComposing)return;
+    if(!matches.hidden&&cursor>=0&&['ArrowLeft','ArrowRight'].includes(e.key)&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+      e.preventDefault();moveTo(cursor,sideCursor+(e.key==='ArrowRight'?1:-1));return;
+    }
     if(e.key==='Escape'){e.preventDefault();hideMenu();}
     if(['ArrowDown','ArrowUp'].includes(e.key)){
       e.preventDefault();if(matches.hidden)showMenu('');
       moveTo(e.key==='ArrowDown'?cursor+1:cursor<0?options.length-1:cursor-1);
     }
     if(e.key==='Enter'&&!matches.hidden){
-      e.preventDefault();const m=options[Math.max(0,cursor)];
-      if(m){select(m.mode,m);showPicks();}
+      e.preventDefault();
+      if(options.length)matches.children[Math.max(0,cursor)].children[cursor<0?0:sideCursor].click();
     }
     if(e.key==='Tab')hideMenu();
   };
@@ -453,11 +509,12 @@ function setAccount(next){ switchCoachProfile(next); }
     const card=node('article','','pick'+(!general&&!index?' first':''));
     const art=node('div','','art'),title=node('div','','identity');
     const position=index===0?'Recommended':usual===1?'Personal #1':'Alternative';
-    const rank=node('small',general?roleNames[selectedRole]:('0'+(index+1)+'  /  '+position));
+    const rank=node('small','0'+(index+1)+'  /  '+(general?(index?'Alternative':'Top pick'):position));
     title.append(rank,node('h3',hero.name));
     const img=portrait(hero);img.loading='eager';
     art.append(title,img);card.append(art);
     const copy=node('div','','copy');
+    copy.dataset.title=(index===0?'Top pick':position)+' · '+hero.name;
     if(!general){
       const line=node('div','','stats');
       line.append(node('span','Usual #'+usual),node('span','Coach index '+(Number.isFinite(parts?.total)?parts.total.toFixed(1):'—')));
@@ -487,13 +544,60 @@ function setAccount(next){ switchCoachProfile(next); }
     }
     card.append(copy);return card;
   }
+  // On narrow screens show all three portraits at once. Selecting another
+  // hero only changes which card is expanded. It never changes the ranking.
+  let inspecting='',lastChoice='';
+  function shortlist(picks,general){
+    const row=byId('shortlist'),cards=byId('picks');
+    const choice=[lastLink,general,account.player,picks[0]?.hero.key].join('|');
+    const hadFocus=row.contains(document.activeElement);
+    if(choice!==lastChoice||!picks.some(p=>p.hero.key===inspecting)){
+      inspecting=picks[0]?.hero.key||'';
+      byId('verdict').open=false;
+    }
+    lastChoice=choice;
+    row.hidden=!mode||picks.length<2;
+    row.replaceChildren();
+    byId('results').classList.toggle('hasChoices',!row.hidden);
+    function inspect(key){
+      inspecting=key;
+      mark('shortlist',key);
+      Array.from(cards.children).forEach((el,i)=>el.classList.toggle('inspecting',picks[i].hero.key===key));
+      byId('results').classList.toggle('alternative',key!==picks[0]?.hero.key);
+    }
+    if(!row.hidden){
+      for(const [i,{hero}] of picks.entries()){
+        const button=node('button');
+        button.dataset.key=hero.key;
+        button.setAttribute('aria-controls','picks');
+        button.setAttribute('aria-label',(i===0?'Top pick':'Pick '+(i+1))+' · '+hero.name+' · Show details');
+        button.append(portrait(hero),node('span',String(i+1)),node('strong',hero.name));
+        button.onclick=()=>inspect(hero.key);
+        row.append(button);
+      }
+    }
+    inspect(inspecting);
+    if(hadFocus)row.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  }
+  // A complete daily GitHub scan already compares every kit to the bundled
+  // review. Avoid repeating the entire roster request on a cold profile.
+  const checkKits=loadKits;
+  loadKits=async()=>{
+    const age=Date.now()-Date.parse(mapUpdates.checked);
+    const verified=age>=0&&age<48*3600000&&!mapUpdates.changedKits.length&&
+      !mapUpdates.unavailable.some(key=>key.startsWith('kit/'))&&
+      catalog.every(h=>kitAssessment(h.key).reviewed);
+    if(!verified)await checkKits();
+  };
+  let restoring=false;
   function draw(){
     const personalData=Object.keys(data).length>0;
     const general=!personalData;
     const {needs,title,tip}=roundPlan(chosen,mode,section,side);
-    byId(chosen?'mapTip':'subtitle').textContent=tip||'Choose a mode to see its maps, or search for a map.';
+    byId(chosen?'mapTip':'subtitle').textContent=tip||'Choose a map to see your top picks.';
     const role=roleNames[selectedRole],label=chosen?.name||modeGuide[mode]?.[0];
-    const intro=general&&!needs;
+    const waiting=pickLoadingMessage(restoring,rateState);
+    const intro=general&&!needs&&!waiting;
     const list=byId('picks');
     let picks=[],explain='',heroes=[],others=[],decision;
     const matchContext={mode,side,section,format,enemies};
@@ -502,13 +606,23 @@ function setAccount(next){ switchCoachProfile(next); }
     const opponents=catalog.filter(h=>enemies.includes(h.key)).map(h=>h.name);
     lineup.hidden=!team&&!opponents.length;
     lineup.textContent=[team?.summary?allies.length+(allies.length===1?' teammate · ':' teammates · ')+team.summary:'',opponents.length?'Against '+opponents.join(', '):''].filter(Boolean).join(' · ');
-    if(general){
+    // Render empty pick lists on every pending path, including a change
+    // of profile or map while an older request is still in flight.
+    byId('mystery').hidden=!waiting;
+    byId('reason').hidden=!!waiting;
+    list.setAttribute('aria-busy',String(!!waiting));
+    if(waiting){
+      lineup.hidden=true;
+      lineup.textContent='';
+      byId('cautionHeroes').replaceChildren();
+      byId('cautionReason').textContent='';
+    }else if(general){
       if(needs){
         heroes=catalog.filter(h=>h.role===selectedRole);
         picks=generalPicks(selectedRole,needs,allies,chosen?.key,pair,matchContext);
       }
-      explain=busy?'Loading '+displayTag()+'… Showing general guidance for now.':
-        needs?'General suggestions for '+role+'. Load a profile to rank heroes you play.':'Browse maps or load your Hero Coach profile for personal picks.';
+      explain=needs&&!picks.length?'No available heroes fit this setup. Try a different role or check your team.':
+        needs?'General picks. Load a profile for your own ranking.':'Browse maps or load your Hero Coach profile for personal picks.';
     }else{
       const pool=eligiblePicks(selectedRole);
       heroes=pool.map(p=>p.hero);
@@ -520,8 +634,14 @@ function setAccount(next){ switchCoachProfile(next); }
       if(!picks.length)explain=pool.length?'Teammates have taken all your eligible picks. Check the team or choose another role.':'No eligible '+role+' picks for this profile. Try another role or check hidden heroes in Hero Coach.';
       else if(result.changed){
         const winner=picks[0];
-        const reason=winner.match.weight>result.lead.match.weight?' for '+winner.match.reason.toLowerCase():' on the map adjustments';
-        explain=lead+' moves up from #'+winner.usual+reason+'. '+result.lead.hero.name+' remains your '+(result.lead.usual===1?'personal #1.':'highest available Coach pick.');
+        const base=result.lead;
+        const factors={strategy:winner.match.teamTip?'team fit':winner.match.reason.toLowerCase(),
+          side:(sideLabels[side]||'Side')+' tasks',opinion:'guide and player advice',enemy:'enemy matchups',
+          win:'the map win-rate trend',pick:'the map pick-rate trend'};
+        const edge=k=>(winner.adjustment.components[k]||0)-(base.adjustment.components[k]||0);
+        const best=Object.keys(factors).sort((a,b)=>edge(b)-edge(a))[0];
+        explain=lead+' moves from #'+winner.usual+' to #1 ahead of '+base.hero.name+'. '+
+          (best==='strategy'&&!winner.match.teamTip?'The advantage is '+factors[best]+'.':'The biggest difference comes from '+factors[best]+'.');
       }
       else if(picks[0].usual>1)explain=pool[0].hero.name+' is already on your team. '+lead+' is your strongest available pick.';
       else if(result.conflict)explain='The map rates and ability fit disagree. Keeping '+lead+' first.';
@@ -531,39 +651,45 @@ function setAccount(next){ switchCoachProfile(next); }
         const alternative=picks.slice(1).find(p=>p.level==='supported'&&p.match.weight>=4);
         explain=lead+' stays first on your personal results. '+(alternative?'Consider '+alternative.hero.name+' for '+alternative.match.reason.toLowerCase()+'.':picks[0].match.reviewed?'The map favours '+fitNames[needs.split(' ')[0]].toLowerCase()+'.':'The hero’s abilities are under review.');
       }
-      else explain=lead+' stays your top '+role+' pick here.';
-      if(busy||referencePending.has([account.player.toLowerCase(),account.platform].join('|')))explain+=' Updating comparisons…';
+      else explain=lead+' is your usual #1 and fits this '+(chosen?'map':'mode')+' for '+picks[0].match.reason.toLowerCase()+'.';
     }
     const heading=byId('resultsTitle');
-    heading.textContent=intro?'Choose a map':chosen?(general?'':'Your ')+role+' picks':
+    heading.textContent=waiting?role+' picks':intro?'Choose a map':chosen?(general?'':'Your ')+role+' picks':
       label?label+' · '+role+(general&&title?' · '+title:''):'Your '+role+' picks';
     if(chosen)heading.setAttribute('aria-label',[heading.textContent,chosen.name,title].filter(Boolean).join(' · '));
     else heading.removeAttribute('aria-label');
-    byId('context').hidden=general;
+    byId('context').hidden=general||!!waiting;
     byId('context').textContent=title||(chosen&&hasSides(mode)?'Both sides':chosen?'Map advice':mode?'Mode advice':'Hero Coach');
-    byId('cta').hidden=!general||busy;
+    byId('cta').hidden=!general||!!waiting;
     byId('verdict').hidden=!decision;
+    byId('why').textContent=decision?'Why '+picks[0].hero.name+'?':'';
     byId('confidence').textContent=decision?.label||'';
     byId('confidence').dataset.level=decision?.label||'';
     byId('comparison').textContent=decision?.text||'';
-    byId('explain').textContent=(chosen?.provisional?'New map · using mode priorities. ':'')+explain;
+    byId('explain').textContent=waiting?'':(chosen?.provisional?'New map · using mode priorities. ':'')+explain;
     showExtraFit(others);
     list.replaceChildren(...picks.map((item,i)=>pickCard(item,i,general)));
+    shortlist(picks,general);
     showCautions(heroes,needs,picks);
     byId('results').hidden=intro;
-    const info=byId('rates');info.hidden=!chosen&&general;
+    const info=byId('rates');
+    info.hidden=!waiting&&!chosen&&general;
+    if(waiting){
+      if(info.textContent!==waiting)info.textContent=waiting;
+      return;
+    }
     info.textContent=info.hidden?'':mapBenchmarkLabel(selectedRole);
     if(!info.hidden&&format==='6v6')info.textContent+=' · 6v6 team uses standard benchmarks';
     if(chosen){
       const rated=picks.filter(p=>p.rates);
-      const state=rateState==='loading'?'Checking map rates…':!rated.length?'Map rates unavailable. Population adjustment is neutral.':
+      const state=!rated.length?'Map rates unavailable. Population adjustment is neutral.':
         (rated.length<picks.length?'Partial coverage. ':'')+(rated.some(p=>p.rates.limited)?'Match count or patch unverified. ':'')+'Population rates via OverFast.';
       info.textContent+=(hasSides(mode)?' · Whole map, both sides · ':' · Whole map · ')+state;
     }
   }
   const loadRates=createRateLoader(request,(status,value)=>{
     rateState=status;pair=value;
-    if(status==='ready'||status==='missing'){
+    if(status==='loading'||status==='ready'||status==='missing'){
       const open=new Set([...document.querySelectorAll('.calculation[open]')].map(d=>d.dataset.hero));
       draw();
       for(const d of document.querySelectorAll('.calculation'))d.open=open.has(d.dataset.hero);
@@ -584,7 +710,7 @@ function setAccount(next){ switchCoachProfile(next); }
   }
   render=renderAdvice=update;
   restore();
-  hasAccount=Object.keys(data).length>0;
+  restoring=hasAccount=Object.keys(data).length>0;
   try{personal=JSON.parse(localStorage.getItem(storageKey))?.personal===true;}catch{}
   const setup=parseSetup(location.hash);
   if(setup)select(setup.mode,setup.map,setup);else {showMaps();render();}
@@ -593,6 +719,7 @@ function setAccount(next){ switchCoachProfile(next); }
     if(next)select(next.mode,next.map,next);
     else if(!location.hash)select('');
   });
+  restoring=false;
   if(hasAccount){
     queueReferences();
     void refresh();

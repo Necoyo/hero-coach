@@ -21,6 +21,24 @@ function app(extra={}){
   return run;
 }
 
+test('picks wait for the current profile, comparisons and rates, then release on success or failure',()=>{
+  const run=app();
+  run(`
+    const check=state=>pickLoadingMessage(false,state);
+    const currentProfile=[account.player.toLowerCase(),account.platform].join('|');
+    const currentRank=metaKey(active,roleRank(selectedRole));
+  `);
+  assert.ok(run('pickLoadingMessage(true,"idle")'));
+  assert.ok(run('busy=true;check("ready")'));
+  assert.ok(run('busy=false;referencePending.add(currentProfile);check("ready")'));
+  assert.ok(run('referencePending.delete(currentProfile);pendingMeta.set(currentRank,{});check("idle")'));
+  assert.ok(run('pendingMeta.clear();kitsLoading=true;check("missing")'));
+  assert.ok(run('kitsLoading=false;catalogRequest=Promise.resolve();check("idle")'));
+  assert.ok(run('catalogRequest=undefined;check("loading")'));
+  run('referencePending.add("other|pc")');
+  for(const state of ['idle','ready','missing'])assert.equal(run('check("'+state+'")'),'');
+});
+
 test('Map Picks shows the Hero Coach privacy steps outside the settings dialog',()=>{
   const html=fs.readFileSync(path.join(root,'map-picks/index.html'),'utf8');
   const coach=fs.readFileSync(path.join(root,'index.html'),'utf8');

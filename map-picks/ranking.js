@@ -240,6 +240,15 @@ function mapSearch(query){
   return mapGuide.filter(m=>[m.name,m.location,m.mode,aliases[m.mode]].some(s=>normalize(s).includes(q)));
 }
 
+function pickLoadingMessage(restoring,rateState){
+  if(restoring||busy)return 'Checking your profile…';
+  const key=[account.player.toLowerCase(),account.platform].join('|');
+  if(referencePending.has(key)||pendingMeta.has(metaKey(active,roleRank(selectedRole))))return 'Checking your hero comparisons…';
+  if(kitsLoading||catalogRequest)return 'Checking hero abilities…';
+  if(rateState==='loading')return 'Checking map rates…';
+  return '';
+}
+
 // Per-tab cache. A map request never writes to the all-map benchmark cache.
 function createRateLoader(fetchJSON,report){
   const cache=new Map();
