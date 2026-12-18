@@ -372,7 +372,7 @@ const mapUpdates={
           "searches": 5
         }
       },
-      "tactical": 57,
+      "tactical": 45,
       "heroGuides": 54,
       "listed": 54
     },
@@ -435,6 +435,7 @@ const mapUpdates={
     },
     "heroGuides": {
       "ana": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -470,14 +471,17 @@ const mapUpdates={
         ]
       },
       "anran": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "ashe": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "baptiste": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -501,10 +505,12 @@ const mapUpdates={
         ]
       },
       "bastion": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "brigitte": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -534,26 +540,32 @@ const mapUpdates={
         ]
       },
       "cassidy": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "dmon": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "doctrine": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "domina": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "doomfist": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "dva": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -589,30 +601,37 @@ const mapUpdates={
         ]
       },
       "echo": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "emre": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "freja": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "genji": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "hanzo": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "hazard": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "illari": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -636,18 +655,22 @@ const mapUpdates={
         ]
       },
       "jetpack-cat": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "junker-queen": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "junkrat": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "juno": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -657,20 +680,8 @@ const mapUpdates={
             ""
           ],
           [
-            "esperanca",
-            1,
-            "",
-            ""
-          ],
-          [
             "havana",
             -1,
-            "",
-            ""
-          ],
-          [
-            "new-queen-street",
-            1,
             "",
             ""
           ],
@@ -687,12 +698,6 @@ const mapUpdates={
             ""
           ],
           [
-            "runasapi",
-            1,
-            "",
-            ""
-          ],
-          [
             "shambali-monastery",
             1,
             "",
@@ -701,14 +706,17 @@ const mapUpdates={
         ]
       },
       "kiriko": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "lifeweaver": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "lucio": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -732,47 +740,27 @@ const mapUpdates={
         ]
       },
       "mauga": {
+        "version": 2,
         "checked": "2026-12-18",
-        "entries": [
-          [
-            "colosseo",
-            1,
-            "",
-            ""
-          ],
-          [
-            "esperanca",
-            1,
-            "",
-            ""
-          ],
-          [
-            "new-queen-street",
-            1,
-            "",
-            ""
-          ],
-          [
-            "runasapi",
-            1,
-            "",
-            ""
-          ]
-        ]
+        "entries": []
       },
       "mei": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "mercy": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "mizuki": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "moira": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -802,6 +790,7 @@ const mapUpdates={
         ]
       },
       "orisa": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -825,31 +814,22 @@ const mapUpdates={
         ]
       },
       "pharah": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "ramattra": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "reaper": {
+        "version": 2,
         "checked": "2026-12-18",
-        "entries": [
-          [
-            "new-queen-street",
-            1,
-            "",
-            ""
-          ],
-          [
-            "runasapi",
-            1,
-            "",
-            ""
-          ]
-        ]
+        "entries": []
       },
       "reinhardt": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -873,42 +853,52 @@ const mapUpdates={
         ]
       },
       "roadhog": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "shion": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "sierra": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "sigma": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "sojourn": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "soldier-76": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "sombra": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "symmetra": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "torbjorn": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "tracer": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -932,10 +922,12 @@ const mapUpdates={
         ]
       },
       "vendetta": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "venture": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -945,44 +937,30 @@ const mapUpdates={
             ""
           ],
           [
-            "colosseo",
-            1,
-            "",
-            ""
-          ],
-          [
             "havana",
             -1,
-            "",
-            ""
-          ],
-          [
-            "new-queen-street",
-            1,
-            "",
-            ""
-          ],
-          [
-            "runasapi",
-            1,
             "",
             ""
           ]
         ]
       },
       "widowmaker": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "winston": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "wrecking-ball": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "wuyang": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": [
           [
@@ -1000,10 +978,12 @@ const mapUpdates={
         ]
       },
       "zarya": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       },
       "zenyatta": {
+        "version": 2,
         "checked": "2026-12-18",
         "entries": []
       }
