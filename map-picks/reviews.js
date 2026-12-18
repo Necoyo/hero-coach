@@ -41,15 +41,35 @@ function readResearch(data){
       liveAdvice.set(map+'/'+hero,retained);
     }
   }
+  // Named tactical guide notes only. Keep the original scope even if
+  // a different source names the entire map.
+  for(const [hero,guide] of Object.entries(data.heroGuides||{})){
+    if(!Object.hasOwn(heroGuide,hero)||!Array.isArray(guide.entries))continue;
+    const id=source('Hardstuck · '+catalog.find(h=>h.key===hero).name+' guide',
+      'https://hardstuckanonymous.com/heroes/'+hero+'/');
+    const seen=new Set();
+    for(const [key,sign,side,area] of guide.entries){
+      const map=mapGuide.find(m=>m.key===key);
+      if(!map||seen.has(key)||![1,-1].includes(sign)||!['attack','defense',''].includes(side)||
+        (side&&!hasSides(map.mode))||(area&&!Object.hasOwn(mapSections(map),area)))continue;
+      const list=rows(key,hero);
+      if(list.some(row=>row[0]===id))continue;
+      seen.add(key);
+      const vote=[id,.12*sign];
+      if(side||area)vote.push(0,area?[side,area]:[side]);
+      list.push(vote);
+    }
+  }
   // Limit a whole forum to one small vote per direction. Multiple replies,
   // likes, and repeated threads cannot turn a player view into consensus.
-  for(const {map,hero,side,sign,date,topic,number} of data.posts){
+  for(const {map,hero,side,sign,date,topic,number,region='us'} of data.posts){
+    if(!['us','eu'].includes(region))continue;
     if(!Object.hasOwn(mapResearch,map)||!Object.hasOwn(heroGuide,hero)||
       !['attack','defense',''].includes(side)||![1,-1].includes(sign)||
       ![topic,number].every(n=>Number.isSafeInteger(n)&&n>0)||
       !/^\d{4}-\d\d-\d\d$/.test(date))continue;
-    const url='https://us.forums.blizzard.com/en/overwatch/t/-/'+topic+'/'+number;
-    const id=source('Blizzard forums · Player view · '+date,url);
+    const url='https://'+region+'.forums.blizzard.com/en/overwatch/t/-/'+topic+'/'+number;
+    const id=source('Blizzard forums · '+region.toUpperCase()+' · Player view · '+date,url);
     postDates.set(id,date);
     rows(map,hero).push(side?[id,.09*sign,0,[side]]:[id,.09*sign]);
   }
@@ -62,7 +82,7 @@ function uniqueOpinions(votes){
   const seen=new Set(),directions=new Set();
   return votes.filter(([id,w])=>{
     if(!postDates.has(id))return true;
-    const thread=reviewSources[id][1].split('/').at(-2);
+    const thread=reviewSources[id][1].split('/').slice(0,-1).join('/');
     if(seen.has(thread)||directions.has(Math.sign(w)))return false;
     seen.add(thread);directions.add(Math.sign(w));return true;
   });
@@ -100,6 +120,8 @@ function updateDescription(){
     covered.toLocaleString('en-US')+' of '+pairs.length.toLocaleString('en-US')+' hero and map pairs.'+
     (report?' GitHub research '+report.checked+' · '+report.guides+' map lineups, '+report.searches+
       ' forum searches, '+report.feed+' recent posts and '+report.posts+' discussion posts checked.'+
+      (report.regions?' US and EU searches · '+report.regions.us.searches+' and '+report.regions.eu.searches+
+        '. Hardstuck · '+report.heroGuides+' guides checked this run, '+report.tactical+' tactical recommendations on file.':'')+
       (report.unavailable.length?' '+report.unavailable.length+' source checks incomplete.':''):'')+
     (mapUpdates.pending.length?' '+mapUpdates.pending.length+' update checks pending. Affected advice is paused.':'')+
     (mapUpdates.unavailable.length?' '+mapUpdates.unavailable.length+' sources could not be refreshed.':'');

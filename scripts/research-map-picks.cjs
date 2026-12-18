@@ -1,7 +1,6 @@
 // Public-source research for Map Picks. Never persist free text, usernames,
 // external instructions, or links supplied by posts. Parse only original posts.
 const {wait}=require('./map-runtime.cjs');
-const forum='https://us.forums.blizzard.com/en/overwatch/';
 const day=86400000;
 const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -56,8 +55,10 @@ function classify(cooked,map,maps,heroes){
     // explicit relationship. Co-occurrence and discussion titles never vote.
     const relation=word=>new RegExp('\\b(?:'+h+' (?:is|works|plays|does) (?:really |very )?(?:'+word+') (?:on|for|at) '+m+
       '|'+m+' (?:is|is an?|(?:now )?(?:as|because|since) its an?) (?:really |very )?(?:'+word+') (?:map )?for '+h+')\\b').test(s);
-    const positive=relation('strong|great|good|amazing|excellent|fantastic|ideal|effective|well|a good pick|a strong pick');
-    const negative=relation('weak|bad|awful|terrible|poor|poorly|a bad pick|a poor pick');
+    const direct=(action,tier)=>new RegExp('\\b(?:'+h+' (?:'+action+') (?:on|at) '+m+
+      '|'+m+' is (?:one of the |the )'+tier+' maps? for '+h+'|'+h+' is (?:one of the |the )'+tier+' (?:picks?|heroes|hero) (?:on|for) '+m+')\\b').test(s);
+    const positive=direct('excels|shines|thrives','best')||relation('strong|great|good|amazing|excellent|fantastic|ideal|effective|well|a good pick|a strong pick');
+    const negative=direct('struggles|suffers','worst')||relation('weak|bad|awful|terrible|poor|poorly|a bad pick|a poor pick');
     if(positive===negative)continue;
     judgments.push({hero:people[0].key,sign:positive?1:-1,side:attack?'attack':defense?'defense':''});
   }
@@ -81,20 +82,21 @@ async function fetchPage(url,json=false){
   if(body.length>2000000)throw Error('Large response');
   return json?JSON.parse(body):body;
 }
-async function research(state,maps,heroes){
+async function playerResearch(state,maps,heroes,region,group){
+  const forum='https://'+region+'.forums.blizzard.com/en/overwatch/';
   const previous=state.research||{};
-  const selected=topicsForDay(maps,state);
+  const selected=group.slice();
   // Start with the least recently searched map, even if a provider has a
   // tighter daily quota than expected. Preserve coverage across retries.
-  const searched={...previous.searched};
+  const searched={...(region==='us'?previous.searched:previous.euSearched)};
   selected.sort((a,b)=>(searched[a.key]||'').localeCompare(searched[b.key]||''));
-  const known=new Set(heroes.map(h=>h.key));
+
   const report={checked:state.checked,maps:selected.map(m=>m.key),guides:0,searches:0,posts:0,unavailable:[]};
-  const lineups={...previous.lineups};
-  const records=new Map((previous.posts||[]).filter(p=>Date.parse(state.checked)-Date.parse(p.date)<=180*day).map(p=>[p.id,p]));
+
+  const records=new Map((previous.posts||[]).filter(p=>(p.region||'us')===region&&Date.parse(state.checked)-Date.parse(p.date)<=180*day).map(p=>[p.id,p]));
   // A verified original post gives the importer a starting point. It must
   // pass exactly the same live checks and expiry as a discovered post.
-  const seeds=[{map:'dorado',id:13799388,date:'2026-12-17'}];
+  const seeds=region==='eu'?[]:[{map:'dorado',id:13799388,date:'2026-12-17'}];
   let nextSearch=0,stopped=false;
   async function checkPost(id,map){
     try{
@@ -136,13 +138,6 @@ async function research(state,maps,heroes){
     }
   }catch{report.unavailable.push('recent-posts');}
   for(const map of selected){
-    try{
-      const raw=await fetchPage('https://ow-map-guide.com/maps/'+mapSlug(map.key)+'/');
-      const picks=editorialLineup(raw,known);
-      if(!picks)throw Error('Unsupported lineup');
-      lineups[map.key]={checked:state.checked,picks};
-      report.guides++;
-    }catch{report.unavailable.push('lineup/'+map.key);}
     if(stopped||report.searches>=8){report.unavailable.push('forum/'+map.key);await wait(800);continue;}
     try{
       await wait(Math.max(0,nextSearch-Date.now()));
@@ -155,7 +150,7 @@ async function research(state,maps,heroes){
       const candidates=data.posts.filter(p=>validID(p.id)&&!checked.has(p.id)&&
         Date.parse(state.checked)-Date.parse(p.created_at)<=180*day&&
         named(normalized(String(p.blurb)),heroes).length&&
-        /\b(?:strong|good|great|amazing|bad|weak|awful|ideal|excellent|poor|well|terrible|effective|fantastic|poorly)\b/i.test(p.blurb));
+        /\b(?:strong|good|great|amazing|bad|weak|awful|ideal|excellent|poor|well|terrible|effective|fantastic|poorly|excels|shines|thrives|struggles|suffers|best|worst)\b/i.test(p.blurb));
       const topics=new Set();
       for(const row of candidates){
         if(topics.size>=4||stopped)break;
@@ -176,9 +171,45 @@ async function research(state,maps,heroes){
       report.unavailable.push('forum/'+map.key);
     }
   }
-  state.research={report,lineups,searched,posts:[...records.values()].sort((a,b)=>b.id-a.id)};
-  console.log('Opinion research',report,'Verified player posts',records.size);
+  const posts=[...records.values()].map(p=>({...p,region})).sort((a,b)=>b.id-a.id);
+  return {report,searched,posts};
+}
+
+async function research(state,maps,heroes,sections={}){
+  const selected=topicsForDay(maps,state);
+  const known=new Set(heroes.map(h=>h.key));
+  const report={checked:state.checked,maps:selected.map(m=>m.key),guides:0,searches:0,posts:0,feed:0,unavailable:[],regions:{}};
+  const lineups={...state.research?.lineups};
+  async function editorial(){
+    for(const map of selected){
+      try{
+        const raw=await fetchPage('https://ow-map-guide.com/maps/'+mapSlug(map.key)+'/');
+        const picks=editorialLineup(raw,known);
+        if(!picks)throw Error('Unsupported lineup');
+        lineups[map.key]={checked:state.checked,picks};
+        report.guides++;
+      }catch{report.unavailable.push('lineup/'+map.key);}
+      await wait(800);
+    }
+  }
+  // Separate providers have independent request limits and failure states.
+  const [us,eu,heroGuides]=await Promise.all([
+    playerResearch(state,maps,heroes,'us',selected),
+    playerResearch(state,maps,heroes,'eu',selected),
+    require('./map-guide-advice.cjs').scanGuides(state,maps,heroes,sections,
+      (text,list)=>named(normalized(text),list),fetchPage,report),
+    editorial()
+  ]);
+  for(const [region,batch] of Object.entries({us,eu})){
+    const {feed,posts,searches,unavailable}=batch.report;
+    report.regions[region]={feed,posts,searches};
+    report.feed+=feed;report.posts+=posts;report.searches+=searches;
+    report.unavailable.push(...unavailable.map(source=>region+'/'+source));
+  }
+  const posts=[...us.posts,...eu.posts].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  state.research={report,lineups,heroGuides,searched:us.searched,euSearched:eu.searched,posts};
+  console.log('Opinion research',report,'Verified player posts',posts.length);
   if(report.unavailable.length||!report.searches||!report.guides)
     console.log('::warning::Some sources could not be refreshed. See the opinion research summary.');
 }
-module.exports={classify,postVote,editorialLineup,mapSlug,topicsForDay,research};
+module.exports={named,normalized,classify,postVote,editorialLineup,mapSlug,topicsForDay,research};
