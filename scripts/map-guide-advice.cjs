@@ -1,6 +1,7 @@
 // Read authored terrain guidance only. The numerical chart, spots tags,
 // stats summaries and general tier order are deliberately outside the parser.
 const {wait}=require('./map-runtime.cjs');
+const parserVersion=2;
 const base='https://hardstuckanonymous.com/';
 const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&(?:rsquo|apos|#39);/gi,"'").replace(/&nbsp;/gi,' ').trim();
 const compact=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -14,9 +15,15 @@ function guideAdvice(html,hero,maps,sections,lookup){
   const votes=new Map();
   function include(raw,sign){
     const text=clean(raw);
-    if(text.length>240||stats.test(text)||conditional.test(text)||!terrain.test(text))return;
+    if(text.length>240||stats.test(text)||conditional.test(text))return;
     const matches=lookup(text,maps);
     if(!matches.length||matches.length>6)return;
+    // A map name (for instance New Queen Street) is not evidence about
+    // terrain. Look for an independent explanation after removing names.
+    let explanation=text.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'')
+      .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ');
+    for(const {alias} of matches)explanation=explanation.replaceAll(alias,' ');
+    if(!terrain.test(explanation))return;
     const attack=/\b(?:attacking|attack|offense|offence)\b/i.test(text);
     const defense=/\b(?:defending|defense|defence)\b/i.test(text);
     if(attack&&defense)return;
@@ -67,7 +74,7 @@ function guideAdvice(html,hero,maps,sections,lookup){
 }
 async function scanGuides(state,maps,heroes,sections,lookup,fetchPage,report){
   const old=state.research?.heroGuides||{};
-  const saved={...old};
+  const saved=Object.fromEntries(Object.entries(old).filter(([,record])=>record.version===parserVersion));
   const today=Math.floor(Date.parse(state.checked)/86400000);
   const changed=new Set(state.pending.filter(p=>['hero','kit','roster'].includes(p.kind)).map(p=>p.key));
   report.heroGuides=report.tactical=0;
@@ -86,7 +93,7 @@ async function scanGuides(state,maps,heroes,sections,lookup,fetchPage,report){
         const entries=guideAdvice(html,hero,maps,sections,lookup);
         if(!entries)throw Error('Unknown guide format');
         report.heroGuides++;
-        saved[key]={checked:state.checked,entries};
+        saved[key]={version:parserVersion,checked:state.checked,entries};
       }catch(error){
         report.unavailable.push('hero-guide/'+key);
         if(error.status===429||error.status===403)break;
@@ -99,4 +106,4 @@ async function scanGuides(state,maps,heroes,sections,lookup,fetchPage,report){
   }
   return saved;
 }
-module.exports={guideAdvice,scanGuides};
+module.exports={guideAdvice,scanGuides,parserVersion};

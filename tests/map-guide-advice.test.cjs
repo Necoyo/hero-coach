@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {engine}=require('../scripts/map-runtime.cjs');
-const {guideAdvice,scanGuides}=require('../scripts/map-guide-advice.cjs');
+const {guideAdvice,scanGuides,parserVersion}=require('../scripts/map-guide-advice.cjs');
 const {named,normalized,classify}=require('../scripts/research-map-picks.cjs');
 const {catalog,mapGuide,mapSections}=engine()('({catalog,mapGuide,mapSections})');
 const maps=Object.fromEntries(mapGuide.map(m=>[m.key,Object.keys(mapSections(m))]));
@@ -14,6 +14,9 @@ const parse=html=>guideAdvice(html,catalog.find(h=>h.key==='ana'),mapGuide,maps,
 test('guide parser requires the right hero and tactical reasons and ignores charts, generic advice and tag lists',()=>{
   const text=guide('Best by win rate: Havana and Junkertown','Low numbers on Dorado high ground','Busan is her best map.');
   assert.deepEqual(parse(text),[]);
+  assert.deepEqual(parse(guide('New Queen Street','New Queen Street and Colosseo',
+    'New Queen Street and Runasapi are strong for her.')),[]);
+  assert.deepEqual(parse(guide('Long lanes on New Queen Street','Busan')),[['new-queen-street',1,'','']]);
   assert.equal(parse(text.replace('Suits Ana','Suits Juno')),null);
   assert.equal(parse(text.replace('Uphill','Changes')),null);
   assert.deepEqual(parse(guide('Long sightlines on Havana','Tight corners on Nepal','Route 66 and Dorado are strong: elevated angles.')),
@@ -26,8 +29,8 @@ test('side and point limits survive extraction and conflicting or conditional no
   assert.deepEqual(parse(guide('Long lanes on Dorado if the enemy plays slowly','Tight rooms on Nepal in 6v6')),[]);
 });
 test('an outage keeps recent checks and stops stale advice from being counted',async()=>{
-  const entry=checked=>({checked,entries:[['dorado',1,'','']]});
-  const state={checked:'2026-12-18',pending:[],research:{heroGuides:{ana:entry('2026-12-17'),juno:entry('2026-12-01')}}};
+  const entry=checked=>({version:parserVersion,checked,entries:[['dorado',1,'','']]});
+  const state={checked:'2026-12-18',pending:[],research:{heroGuides:{ana:entry('2026-12-17'),juno:entry('2026-12-01'),echo:{...entry('2026-12-18'),version:1}}}};
   const report={unavailable:[]};
   const saved=await scanGuides(state,mapGuide,catalog,maps,named,async()=>{throw Error('offline')},report);
   assert.deepEqual(Object.keys(saved),['ana']);
