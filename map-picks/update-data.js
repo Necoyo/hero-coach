@@ -356,10 +356,25 @@ const mapUpdates={
         "suravasa"
       ],
       "guides": 5,
-      "searches": 5,
-      "posts": 66,
+      "searches": 10,
+      "posts": 112,
+      "feed": 100,
       "unavailable": [],
-      "feed": 50
+      "regions": {
+        "us": {
+          "feed": 50,
+          "posts": 112,
+          "searches": 5
+        },
+        "eu": {
+          "feed": 50,
+          "posts": 0,
+          "searches": 5
+        }
+      },
+      "tactical": 57,
+      "heroGuides": 54,
+      "listed": 54
     },
     "lineups": {
       "antarctic-peninsula": {
@@ -418,7 +433,589 @@ const mapUpdates={
         ]
       }
     },
+    "heroGuides": {
+      "ana": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "havana",
+            1,
+            "",
+            ""
+          ],
+          [
+            "ilios",
+            -1,
+            "",
+            "Ruins"
+          ],
+          [
+            "junkertown",
+            1,
+            "",
+            ""
+          ],
+          [
+            "oasis",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "shambali-monastery",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "anran": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "ashe": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "baptiste": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "circuit-royal",
+            1,
+            "",
+            ""
+          ],
+          [
+            "kings-row",
+            1,
+            "",
+            ""
+          ],
+          [
+            "oasis",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "bastion": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "brigitte": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "busan",
+            1,
+            "",
+            ""
+          ],
+          [
+            "dorado",
+            1,
+            "defense",
+            "First stretch"
+          ],
+          [
+            "lijiang-tower",
+            1,
+            "",
+            ""
+          ],
+          [
+            "nepal",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "cassidy": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "dmon": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "doctrine": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "domina": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "doomfist": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "dva": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "dorado",
+            1,
+            "",
+            ""
+          ],
+          [
+            "kings-row",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "numbani",
+            1,
+            "",
+            ""
+          ],
+          [
+            "route-66",
+            1,
+            "",
+            ""
+          ],
+          [
+            "watchpoint-gibraltar",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "echo": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "emre": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "freja": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "genji": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "hanzo": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "hazard": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "illari": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "eichenwalde",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "junkertown",
+            1,
+            "",
+            ""
+          ],
+          [
+            "paraiso",
+            -1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "jetpack-cat": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "junker-queen": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "junkrat": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "juno": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "circuit-royal",
+            1,
+            "",
+            ""
+          ],
+          [
+            "esperanca",
+            1,
+            "",
+            ""
+          ],
+          [
+            "havana",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "new-queen-street",
+            1,
+            "",
+            ""
+          ],
+          [
+            "paraiso",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "route-66",
+            1,
+            "",
+            ""
+          ],
+          [
+            "runasapi",
+            1,
+            "",
+            ""
+          ],
+          [
+            "shambali-monastery",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "kiriko": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "lifeweaver": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "lucio": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "ilios",
+            1,
+            "",
+            ""
+          ],
+          [
+            "lijiang-tower",
+            1,
+            "",
+            ""
+          ],
+          [
+            "nepal",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "mauga": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "colosseo",
+            1,
+            "",
+            ""
+          ],
+          [
+            "esperanca",
+            1,
+            "",
+            ""
+          ],
+          [
+            "new-queen-street",
+            1,
+            "",
+            ""
+          ],
+          [
+            "runasapi",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "mei": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "mercy": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "mizuki": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "moira": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "lijiang-tower",
+            1,
+            "",
+            ""
+          ],
+          [
+            "nepal",
+            1,
+            "",
+            ""
+          ],
+          [
+            "oasis",
+            1,
+            "",
+            ""
+          ],
+          [
+            "samoa",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "orisa": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "havana",
+            1,
+            "",
+            ""
+          ],
+          [
+            "junkertown",
+            1,
+            "",
+            ""
+          ],
+          [
+            "route-66",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "pharah": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "ramattra": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "reaper": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "new-queen-street",
+            1,
+            "",
+            ""
+          ],
+          [
+            "runasapi",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "reinhardt": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "numbani",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "paraiso",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "watchpoint-gibraltar",
+            -1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "roadhog": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "shion": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "sierra": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "sigma": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "sojourn": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "soldier-76": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "sombra": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "symmetra": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "torbjorn": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "tracer": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "circuit-royal",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "colosseo",
+            1,
+            "",
+            ""
+          ],
+          [
+            "runasapi",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "vendetta": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "venture": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "blizzard-world",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "colosseo",
+            1,
+            "",
+            ""
+          ],
+          [
+            "havana",
+            -1,
+            "",
+            ""
+          ],
+          [
+            "new-queen-street",
+            1,
+            "",
+            ""
+          ],
+          [
+            "runasapi",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "widowmaker": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "winston": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "wrecking-ball": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "wuyang": {
+        "checked": "2026-12-18",
+        "entries": [
+          [
+            "colosseo",
+            1,
+            "",
+            ""
+          ],
+          [
+            "esperanca",
+            1,
+            "",
+            ""
+          ]
+        ]
+      },
+      "zarya": {
+        "checked": "2026-12-18",
+        "entries": []
+      },
+      "zenyatta": {
+        "checked": "2026-12-18",
+        "entries": []
+      }
+    },
     "searched": {
+      "antarctic-peninsula": "2026-12-18",
+      "esperanca": "2026-12-18",
+      "lijiang-tower": "2026-12-18",
+      "oasis": "2026-12-18",
+      "suravasa": "2026-12-18"
+    },
+    "euSearched": {
       "antarctic-peninsula": "2026-12-18",
       "esperanca": "2026-12-18",
       "lijiang-tower": "2026-12-18",
@@ -434,7 +1031,8 @@ const mapUpdates={
         "date": "2026-12-17",
         "topic": 1049851,
         "number": 5,
-        "id": 13799388
+        "id": 13799388,
+        "region": "us"
       }
     ]
   }
