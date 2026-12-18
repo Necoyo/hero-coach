@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Overwatch Tracking Tester</title>
+<title>Tracking Tester · Overwatch Tools</title>
+<meta name="theme-color" content="#10192c">
 <style>
 :root{
  color-scheme:dark;
@@ -220,17 +221,10 @@ tbody tr:nth-child(even){background:#182434}
  .pause-hint{font-size:0}.pause-hint kbd{margin:0}
 }
 
-:root{--bg:#101b2c;--panel:#19273a;--deep:#142134;--line:#35465f;--mint:#83e5e3;--amber:#ffaf62}
-.brand h1,.setup-entry h2{font-family:"Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;font-weight:850;font-style:italic;text-transform:uppercase}
-.brand-mark{border-color:#3e8698;border-radius:4px}
-#setup{background:var(--panel);border-top:3px solid var(--mint);border-radius:8px}
-.setup-guide{background:#152235}
-.stage{border-radius:10px}
-.veil{background:linear-gradient(125deg,#243951ed,#131e32e0 63%,#32425cda)}
-.actions a{color:#a7eff4;font-weight:650;text-underline-offset:.22em;padding:.5rem}
 </style>
+<link rel="stylesheet" href="assets/css/tracking.css?v=1">
 <link rel="stylesheet" href="/hero-coach/assets/tool-nav.css?v=1">
-<script src="/hero-coach/assets/tool-nav.js?v=1"></script>
+<script src="/hero-coach/assets/tool-nav.js?v=2"></script>
 </head>
 <body>
 <nav class="tool-nav" aria-label="Overwatch tools">
@@ -244,14 +238,19 @@ tbody tr:nth-child(even){background:#182434}
     <span data-profile-badge hidden></span>
   </div>
 </nav>
-<main>
- <header>
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Overwatch Tracking Tester</h1></div>
+<header class="tracking-header">
+  <div class="tracking-heading">
+    <div>
+      <h1>Tracking <span>Tester</span></h1>
+      <p>Find the mouse sensitivity that keeps you on target.</p>
+    </div>
   <div class="header-tools">
    <button id="musicToggle" class="music-toggle" type="button" aria-pressed="false" aria-label="Background music" title="Play a soft retro loop during the test">Music off</button>
    <span id="inputMode" class="chip">Offline</span>
   </div>
- </header>
+  </div>
+</header>
+<main>
  <section id="tester" aria-label="Tracking test">
   <div class="hud">
    <div class="hud-round"><strong id="phase">Tracking test</strong><span id="phaseName"></span></div>
@@ -272,10 +271,10 @@ tbody tr:nth-child(even){background:#182434}
    <div id="veil" class="veil">
     <form id="setup" class="card">
      <div class="setup-entry">
-      <h2>Find your Overwatch sensitivity</h2>
-      <label for="sensitivity">Current Overwatch mouse sensitivity
+      <h2>Test setup</h2>
+      <label for="sensitivity">Current Overwatch sensitivity
        <span class="settings-path">Controls → General → Mouse → Sensitivity</span>
-       <span class="field"><input id="sensitivity" inputmode="decimal" maxlength="8" autocomplete="off" required><span class="field-unit" aria-hidden="true">%</span></span>
+       <span class="field"><input id="sensitivity" placeholder="e.g. 4.00" inputmode="decimal" maxlength="8" autocomplete="off" required><span class="field-unit" aria-hidden="true">%</span></span>
       </label>
       <p id="setupError" class="alert" role="alert" hidden></p>
       <div class="actions"><button type="submit">Start test <kbd>Enter</kbd></button></div>
@@ -292,9 +291,24 @@ tbody tr:nth-child(even){background:#182434}
       </details>
      </div>
      <div class="setup-guide">
+          <div class="target-banner" aria-hidden="true">
+            <svg viewBox="0 0 380 150">
+              <defs>
+                <radialGradient id="ball" cx=".35" cy=".28" r=".75">
+                  <stop stop-color="#f0fffd"/><stop offset=".38" stop-color="#7fffea"/><stop offset="1" stop-color="#10a995"/>
+                </radialGradient>
+              </defs>
+              <path d="M-5 104Q75 8 145 59T270 92Q331 62 385 97" stroke="#90e5e2" stroke-dasharray="4 7" opacity=".65"/>
+              <g fill="#88eee4" stroke="none"><circle cx="111" cy="42" r="11" opacity=".12"/><circle cx="138" cy="54" r="14" opacity=".28"/><circle cx="165" cy="72" r="16" opacity=".48"/></g>
+              <circle cx="197" cy="88" r="19" fill="url(#ball)" stroke="#dafffa"/>
+              <g stroke="white" stroke-width="2.6"><circle cx="190" cy="75" r="35" stroke-width="1.5" opacity=".76"/>
+                <path d="M190 29v17m0 58v17m-46-46h17m58 0h17M179 75h7m8 0h7m-11-11v7m0 8v7"/>
+              </g>
+            </svg>
+          </div>
       <h3>How to play</h3>
       <ol>
-       <li><strong>Start with Enter</strong>You’ll get a short warm-up before scoring begins.</li>
+       <li><strong>Start with Enter</strong>Warm up briefly before scoring begins.</li>
        <li><strong>Follow the target</strong>Move your crosshair onto the dot. No clicking needed.
         <div class="target-key"><span class="on-target"><i aria-hidden="true"></i>Green · On target</span><span><i aria-hidden="true"></i>Red · Off target</span></div>
        </li>

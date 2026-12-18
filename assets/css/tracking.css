@@ -1,0 +1,108 @@
+/* Match the tool library and Map Picks around the existing tracking arena. */
+:root {
+  --bg:#0e1929; --panel:#19293e; --deep:#122238; --line:#35475e;
+  --text:#f2f7ff; --muted:#b7c8df; --amber:#ffb365; --mint:#87e8da;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+}
+main,.tracking-heading { width:min(74rem,92%); margin-inline:auto; }
+main { margin-block:1.55rem 2.5rem; }
+.tracking-header {
+  margin:0; border-bottom:1px solid #3b5064; background:
+    linear-gradient(90deg,#091424f5,#0c1a2cac 36%,#0c1a2c20 78%),
+    linear-gradient(0deg,#0e192990,transparent 58%),
+    url(../images/kings-row-desktop.jpg) center 52%/cover,#243854;
+}
+.tracking-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:clamp(1.7rem,3.3vw,3rem); }
+.tracking-heading h1 {
+  font:italic 750 clamp(3rem,6.1vw,5.75rem)/1 var(--display);
+  text-transform:uppercase; letter-spacing:-.035em; text-shadow:0 2px 6px #10192c33;
+}
+.tracking-heading h1 span { color:var(--amber); }
+.tracking-heading p { margin-top:.5rem; font-weight:600; text-shadow:0 1px 5px #0e1929; }
+.header-tools { flex-wrap:wrap; justify-content:flex-end; }
+.header-tools .chip,.header-tools button.music-toggle {
+  border-radius:.35rem; padding:.55rem .85rem; background:#142338eb; color:var(--text);
+  border:1px solid #506886; min-height:2.7rem; font-size:.9rem;
+}
+.header-tools .chip:not([data-mode]),.header-tools .chip[data-mode=offline] { display:none; }
+.header-tools button.music-toggle::before { content:"♫"; margin-right:.5rem; color:var(--amber); }
+.header-tools button.music-toggle[aria-pressed=true] { border-color:var(--mint); color:var(--mint); }
+.header-tools button.music-toggle:hover { background:#29425e; }
+h2,.setup-guide h3 { font:700 clamp(1.4rem,2.1vw,1.9rem)/1.2 "Segoe UI",sans-serif; letter-spacing:-.025em; }
+#tester:has(#setup:not([hidden])) .stage { overflow:visible; border:0; background:none; }
+#tester:has(#setup:not([hidden])) #arena { position:absolute; visibility:hidden; }
+#tester:has(#setup:not([hidden])) .veil { padding:0; background:none; }
+#setup {
+  grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem;
+  width:100%; border:0; background:none; box-shadow:none;
+}
+.setup-entry,.setup-guide,#between,#results {
+  border:1px solid #3a526e; background:var(--panel); border-radius:.55rem; min-width:0;
+  padding:clamp(1.25rem,2.25vw,2rem);
+}
+.setup-entry { align-content:start; gap:1.25rem; }
+.setup-entry label:not(.extended-option) { font-size:1rem; }
+.settings-path { font-size:.9rem; }
+.field { width:100%; margin-top:.45rem; }
+.field input { border-radius:.38rem; background:#0d1b2f; border-color:#48627d; }
+.field input::placeholder { font-size:1rem; color:#98acc2; font-weight:400; }
+button:not(.secondary):not(.music-toggle) { background:var(--amber); color:var(--bg); border-color:#ffca88; }
+button:not(.secondary):not(.music-toggle):hover { background:#ffc981; }
+button { border-radius:.36rem; font-weight:700; font-size:.95rem; }
+button.secondary { background:#1b3049; border-color:#48627d; }
+.setup-entry .actions button { width:100%; min-height:3rem; font-size:1rem; }
+.test-options { gap:.6rem 1.35rem; }
+.extended-option { font-size:.9rem; color:var(--text); }
+#compareSetup { border-top:1px solid var(--line); padding-top:1rem; }
+#compareSetup summary,#resultDetails summary { color:var(--mint); font-weight:650; font-size:.97rem; }
+#compareSetup summary:hover,#resultDetails summary:hover { color:var(--text); }
+.setup-guide { overflow:hidden; }
+.target-banner {
+  margin:calc(-1 * clamp(1.25rem,2.25vw,2rem)) calc(-1 * clamp(1.25rem,2.25vw,2rem)) 1.25rem;
+  height:clamp(5rem,7.5vw,7.6rem); border-bottom:1px solid #3a526e;
+  background:linear-gradient(90deg,#8de2ee12 1px,transparent 1px) center/1.65rem 1.65rem,
+    linear-gradient(#8de2ee12 1px,transparent 1px) center/1.65rem 1.65rem,
+    radial-gradient(ellipse at 53% 55%,#277681,#18394e 72%);
+}
+.target-banner svg { width:100%; height:100%; fill:none; stroke-width:1.9; stroke-linecap:round; filter:drop-shadow(0 2px 4px #0b2d42); }
+.setup-guide ol { gap:.85rem; }
+.setup-guide li { font-size:.9rem; padding-left:2.55rem; }
+.setup-guide li::before { background:#253950; width:1.75rem; height:1.75rem; color:var(--amber); border-color:#49617c; border-radius:.34rem; font-size:.9rem; }
+.setup-guide li strong { font-size:.97rem; }
+.target-key { font-size:.82rem; }
+body:not(.in-round) .stage { border-radius:.55rem; }
+body:not(.in-round) #tester:has(#between:not([hidden])) #arena { position:absolute; inset:0; height:100%; }
+body:not(.in-round) #tester:has(#between:not([hidden])) .veil { position:relative; padding:clamp(1rem,2.4vw,2rem); }
+body:not(.in-round) #tester:has(#between:not([hidden])) .pause-hint { display:none; }
+#between { box-shadow:0 .9rem 2rem #05102066; }
+.actions a { color:var(--mint); text-underline-offset:.2rem; }
+.result-hero {
+  border:1px solid #48627d; border-radius:.5rem;
+  background:linear-gradient(95deg,#0e1c32 5%,#0e1c32c9 55%,#0e1c3220),url(../images/gibraltar-desktop.jpg) center/cover;
+}
+.result-hero::after { display:none; }
+#results h2 { color:var(--amber); font:italic 750 clamp(3rem,6vw,5rem)/1 var(--display); }
+.result-label { color:var(--text); }
+.score-card { border-radius:.45rem; }
+@media(max-width:53rem) {
+  #setup { grid-template-columns:minmax(0,1fr); gap:1rem; }
+  .tracking-heading { flex-wrap:wrap; gap:.85rem; padding-block:1.2rem; }
+  .tracking-heading h1 { font-size:clamp(2rem,10vw,3.4rem); }
+  .tracking-heading p { font-size:.91rem; }
+  .header-tools { justify-content:flex-start; }
+  main { margin-top:1rem; }
+  .setup-entry { gap:1rem; }
+  .setup-entry,.setup-guide,#between,#results { padding:1rem; }
+  .target-banner { margin:-1rem -1rem 1rem; }
+  .tracking-header { background-image:linear-gradient(90deg,#091424f5,#0c1a2c40),linear-gradient(0deg,#0e192990,transparent 58%),url(../images/kings-row-mobile.jpg); }
+}
+@media(max-width:38rem) {
+  .tracking-heading { display:grid; grid-template-columns:1fr; gap:.65rem; }
+  .header-tools button.music-toggle,.header-tools .chip { font-size:.83rem; min-height:2.4rem; padding:.45rem .65rem; }
+  .setup-entry label:not(.extended-option) { font-size:.94rem; }
+  .settings-path,.extended-option { font-size:.84rem; }
+  .target-key { gap:.35rem .7rem; }
+  .score-grid { grid-template-columns:minmax(0,1fr); }
+  .result-hero { background-image:linear-gradient(95deg,#0e1c32eb,#0e1c32ae),url(../images/gibraltar-mobile.jpg); }
+  #results h2 { font-size:clamp(2rem,10vw,3rem); }
+}

@@ -727,8 +727,10 @@ function setAccount(next){ switchCoachProfile(next); }
   render=renderAdvice=update;
   restore();
   try{personal=JSON.parse(localStorage.getItem(storageKey))?.personal===true;}catch{}
-  restoring=hasAccount=globalThis.overwatchNav?.connect()||Object.keys(data).length>0;
+  const linked=globalThis.overwatchNav?.connect();
+  restoring=hasAccount=linked||Object.keys(data).length>0;
   const setup=parseSetup(location.hash);
+  if(linked&&setup)setup.aim=personal;
   if(setup)select(setup.mode,setup.map,setup);else {showMaps();render();}
   window.addEventListener('hashchange',()=>{
     const next=parseSetup(location.hash);

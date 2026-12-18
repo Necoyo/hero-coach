@@ -11,10 +11,15 @@ window.overwatchNav = (() => {
       && typeof p.lessAim === "boolean";
   }
 
+  // A homepage shortcut may carry a public map setup alongside the
+  // temporary profile. Only the map, role and side belong in the final URL.
+  const quickMap = /^#map=[a-z0-9-]+&role=(support|damage|tank)(&side=(attack|defense))?$/;
   function receive() {
     if (!location.hash.startsWith(prefix)) return null;
-    const raw = location.hash.slice(prefix.length);
-    history.replaceState(history.state, "", location.pathname + location.search);
+    const [raw, ...fields] = location.hash.slice(prefix.length).split("&");
+    const setup = "#" + fields.join("&");
+    const keepMap = location.pathname === "/hero-coach/map-picks/" && quickMap.test(setup);
+    history.replaceState(history.state, "", location.pathname + location.search + (keepMap ? setup : ""));
     if (raw.length > 1024) return null;
     try {
       if (document.referrer && new URL(document.referrer).origin !== location.origin) return null;
@@ -52,12 +57,13 @@ window.overwatchNav = (() => {
     const link = event.target.closest("a[data-tool]");
     if (!link) return;
     const url = new URL(link.href);
+    const shortcut = url.pathname === "/hero-coach/map-picks/" && quickMap.test(url.hash) && link.hasAttribute("data-quick-map");
     if (url.origin !== location.origin || !destinations.has(url.pathname) ||
-        url.pathname === location.pathname || url.search || url.hash) return;
+        url.pathname === location.pathname || url.search || (url.hash && !shortcut)) return;
     const profile = current();
     if (!valid(profile)) return;
     event.preventDefault();
-    url.hash = prefix + encodeURIComponent(JSON.stringify(profile));
+    url.hash = prefix + encodeURIComponent(JSON.stringify(profile)) + (shortcut ? "&" + url.hash.slice(1) : "");
     if (event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey) {
       window.open(url.href, "_blank", "noopener");
     } else {
@@ -74,5 +80,5 @@ window.overwatchNav = (() => {
     badge.title = incoming.player.replace(/-(\d+)$/, "#$1") + " · " + incoming.platform.toUpperCase();
     badge.hidden = false;
   });
-  return {connect, choose() { selected = true; }};
+  return {connect, preferredRole:incoming?.role, choose() { selected = true; }};
 })();

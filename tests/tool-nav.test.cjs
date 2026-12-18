@@ -16,9 +16,9 @@ function page(pathname,hash='',referrer=''){
     document:{referrer,addEventListener(type,fn){listeners[type]=fn;}}
   };
   vm.runInNewContext(source,state);
-  return {state,nav:state.window.overwatchNav,cleaned,follow(href){
+  return {state,nav:state.window.overwatchNav,cleaned,follow(href,quick=false){
     assigned=undefined;
-    listeners.click({button:0,target:{closest:()=>({href: new URL(href,origin).href})},preventDefault(){}});
+    listeners.click({button:0,target:{closest:()=>({href: new URL(href,origin).href,hasAttribute:k=>quick&&k==='data-quick-map'})},preventDefault(){}});
     return assigned;
   }};
 }
@@ -61,4 +61,24 @@ test('malformed fragments are cleared and normal map setups stay untouched',()=>
     assert.equal(p.nav.connect(),false);
   }
   assert.equal(page(maps,'#map=dorado&side=attack').cleaned,undefined);
+});
+test('quick map links retain the public selection and strip the temporary profile on arrival',()=>{
+  const start=page(coach);
+  start.nav.connect();
+  start.nav.choose();
+  start.state.data={competitive:{}};
+  start.state.selectedRole='tank';
+  start.state.personal=true;
+  const home=page('/',start.follow('/').hash);
+  assert.equal(home.nav.preferredRole,'tank');
+  const setup='#map=kings-row&role=damage&side=defense';
+  assert.equal(home.follow(maps+setup),undefined);
+  const target=home.follow(maps+setup,true);
+  const picks=page(maps,target.hash);
+  assert.equal(picks.cleaned,maps+setup);
+  assert.equal(picks.nav.connect(),true);
+  assert.equal(picks.state.personal,true);
+  assert.equal(home.follow(maps+setup+'&extra=1',true),undefined);
+  assert.equal(home.follow(tester+setup,true),undefined);
+  assert.equal(page('/').follow(maps+setup,true),undefined);
 });
