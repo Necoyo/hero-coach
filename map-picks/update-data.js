@@ -344,5 +344,98 @@ const mapUpdates={
   "newHeroes": [],
   "newMaps": [],
   "latest": "2026-12-17",
-  "changedKits": []
+  "changedKits": [],
+  "research": {
+    "report": {
+      "checked": "2026-12-18",
+      "maps": [
+        "antarctic-peninsula",
+        "esperanca",
+        "lijiang-tower",
+        "oasis",
+        "suravasa"
+      ],
+      "guides": 5,
+      "searches": 5,
+      "posts": 66,
+      "unavailable": [],
+      "feed": 50
+    },
+    "lineups": {
+      "antarctic-peninsula": {
+        "checked": "2026-12-18",
+        "picks": [
+          "junker-queen",
+          "kiriko",
+          "lucio",
+          "mei",
+          "reaper",
+          "reinhardt"
+        ]
+      },
+      "esperanca": {
+        "checked": "2026-12-18",
+        "picks": [
+          "dva",
+          "echo",
+          "kiriko",
+          "lucio",
+          "tracer",
+          "winston"
+        ]
+      },
+      "lijiang-tower": {
+        "checked": "2026-12-18",
+        "picks": [
+          "kiriko",
+          "lucio",
+          "mei",
+          "ramattra",
+          "reaper",
+          "reinhardt"
+        ]
+      },
+      "oasis": {
+        "checked": "2026-12-18",
+        "picks": [
+          "genji",
+          "kiriko",
+          "lucio",
+          "tracer",
+          "winston",
+          "wrecking-ball"
+        ]
+      },
+      "suravasa": {
+        "checked": "2026-12-18",
+        "picks": [
+          "baptiste",
+          "junker-queen",
+          "lucio",
+          "mei",
+          "reaper",
+          "reinhardt"
+        ]
+      }
+    },
+    "searched": {
+      "antarctic-peninsula": "2026-12-18",
+      "esperanca": "2026-12-18",
+      "lijiang-tower": "2026-12-18",
+      "oasis": "2026-12-18",
+      "suravasa": "2026-12-18"
+    },
+    "posts": [
+      {
+        "map": "dorado",
+        "hero": "kiriko",
+        "sign": 1,
+        "side": "",
+        "date": "2026-12-17",
+        "topic": 1049851,
+        "number": 5,
+        "id": 13799388
+      }
+    ]
+  }
 };
