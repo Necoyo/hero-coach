@@ -373,7 +373,7 @@ const mapUpdates={
         }
       },
       "tactical": 45,
-      "heroGuides": 54,
+      "heroGuides": 8,
       "listed": 54
     },
     "lineups": {
