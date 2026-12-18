@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
   <link rel="stylesheet" href="style.css?v=54904f1bbf12">
+  <link rel="stylesheet" href="/hero-coach/assets/tool-nav.css?v=1">
+<script src="/hero-coach/assets/tool-nav.js?v=1"></script>
 <script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -21,7 +23,7 @@
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="reviews.js?v=39f417ad6688"></script>
   <script defer src="ranking.js?v=80cb6a268f74"></script>
-  <script defer src="page.js?v=40279e6cdbe4"></script>
+  <script defer src="page.js?v=6c50ef59bd59"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -45,11 +47,17 @@
     <symbol id="defense" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v8"/></symbol>
     <symbol id="flashpoint" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
   </svg>
-  <nav><div class="wrap bar">
-    <a class="home" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-6h4v6h5V9"/></svg>Overwatch Tools</a>
-    <a class="coach" href="../">Hero Coach <span aria-hidden="true">↗</span></a>
+<nav class="tool-nav" aria-label="Overwatch tools">
+  <div class="tool-row">
+    <a class="tool-home" data-tool href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-6h4v6h5V9"/></svg>Overwatch Tools</a>
+    <div class="tool-links">
+      <a data-tool href="/hero-coach/">Hero Coach</a>
+      <span aria-current="page">Map Picks</span>
+      <a data-tool href="/hero-coach/OW2-Tracking-Tester.html">Tracking Tester</a>
+    </div>
     <button class="profile" id="profileButton" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#person"/></svg><span id="player">Load profile</span><svg aria-hidden="true"><use href="#down"/></svg></button>
-  </div></nav>
+  </div>
+</nav>
   <main>
     <header id="intro">
       <img class="panorama" alt="" src="../assets/images/gibraltar-desktop.jpg">

@@ -51,6 +51,7 @@ byId("accountForm").onsubmit = async event => {
   const tag = name.includes("#") ? name : name+"#"+byId("tagNumber").value.trim();
   if (!/^.{2,32}#[0-9]{3,12}$/.test(tag)) { notice("Enter a complete BattleTag, for example Name#1234.",true); return; }
   const nextAccount = {player:tag.replace(/#(\d+)$/,"-$1"),platform:byId("platform").value,region:byId("region").value};
+  globalThis.overwatchNav?.choose();
   await refresh({checkSite:true,nextAccount});
 };
 byId("accountToggle").onclick = () => {
@@ -59,7 +60,10 @@ byId("accountToggle").onclick = () => {
   byId("accountToggle").setAttribute("aria-expanded", String(!panel.hidden));
 };
 for (const [index, player] of presetPlayers.entries()) {
-  byId("preset"+index).onclick = () => refresh({nextAccount:{player,platform:"pc",region:"europe"}});
+  byId("preset"+index).onclick = () => {
+    globalThis.overwatchNav?.choose();
+    return refresh({nextAccount:{player,platform:"pc",region:"europe"}});
+  };
 }
 byId("personalToggle").onclick = async () => {
   // Local preference stays usable while network requests are in flight.

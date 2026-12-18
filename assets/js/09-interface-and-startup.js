@@ -82,6 +82,9 @@ for(const link of document.querySelectorAll('header a[href="#connectionPanel"]')
 try{
  restore();
  restoreAfterSiteUpdate();
+ if (globalThis.overwatchNav?.connect()) {
+   document.querySelector('[data-pick-role="'+selectedRole+'"]')?.click();
+ }
  setStreetSeason(streetSeason);
  // Keep the last selected friend account when reopening this browser.
  byId("battletag").value = displayTag().split("#")[0]; byId("tagNumber").value = displayTag().split("#")[1];

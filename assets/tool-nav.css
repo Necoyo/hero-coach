@@ -1,0 +1,29 @@
+/* Shared by the library, Hero Coach, Map Picks and Tracking Tester. */
+.tool-nav { position:relative; z-index:2; color:#f2f7ff; background:#10192c; border-bottom:1px solid #35475e; font:650 1rem/1.35 "Segoe UI",sans-serif; }
+.tool-row,.tool-nav a,.tool-links,.tool-links span { display:flex; align-items:center; }
+.tool-row { width:min(74rem,92%); margin:auto; min-height:4rem; gap:1.55rem; }
+.tool-nav a,.tool-links span { color:inherit; text-decoration:none; white-space:nowrap; min-height:2.75rem; gap:.55rem; }
+.tool-nav a:hover { color:#87e8da; }
+.tool-nav a:focus-visible { outline:3px solid #90e9ff; outline-offset:2px; }
+.tool-nav svg { width:1.22rem; height:1.22rem; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.tool-home svg { color:#ffb365; border-radius:.32rem; background:#253750; padding:.58rem; width:2.45rem; height:2.45rem; }
+.tool-links { gap:1.2rem; align-self:stretch; color:#c9d6e8; font-size:.94rem; margin-right:auto; }
+.tool-links>* { height:100%; }
+.tool-links [aria-current] { color:#ffb365; box-shadow:inset 0 -3px #ffb365; }
+.tool-nav .tool-loot { font-size:.92rem; }
+.tool-loot svg { color:#ffb365; }
+.tool-nav [data-profile-badge] { color:#87e8da; font-size:.9rem; max-width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tool-nav [hidden],body.in-round .tool-nav { display:none!important; }
+@media (max-width:56rem) {
+  .tool-row { flex-wrap:wrap; gap:0 .6rem; padding-top:.35rem; min-height:0; }
+  .tool-nav .tool-home { margin-right:auto; font-size:.9rem; }
+  .tool-home svg { width:1.9rem; height:1.9rem; padding:.4rem; }
+  .tool-links { order:1; width:100%; justify-content:space-between; gap:.35rem; font-size:clamp(.78rem,3.8vw,.94rem); }
+  .tool-nav .profile { max-width:48%; }
+  .tool-nav [data-profile-badge] { max-width:40%; }
+  .tool-nav [data-profile-badge]:not([hidden]) + .tool-loot { display:none; }
+}
+@media (max-width:23rem) {
+  .tool-nav .tool-home { font-size:.8rem; gap:.35rem; }
+  .tool-links { font-size:.75rem; }
+}

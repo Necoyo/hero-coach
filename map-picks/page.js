@@ -398,6 +398,7 @@ function setAccount(next){ switchCoachProfile(next); }
 
   function load(next){
     generalRequested=false;
+    globalThis.overwatchNav?.choose();
     hasAccount=true;dialog.close();
     void refresh({nextAccount:next});
     picker.scrollIntoView({block:'nearest'});
@@ -725,8 +726,8 @@ function setAccount(next){ switchCoachProfile(next); }
   }
   render=renderAdvice=update;
   restore();
-  restoring=hasAccount=Object.keys(data).length>0;
   try{personal=JSON.parse(localStorage.getItem(storageKey))?.personal===true;}catch{}
+  restoring=hasAccount=globalThis.overwatchNav?.connect()||Object.keys(data).length>0;
   const setup=parseSetup(location.hash);
   if(setup)select(setup.mode,setup.map,setup);else {showMaps();render();}
   window.addEventListener('hashchange',()=>{
@@ -736,7 +737,7 @@ function setAccount(next){ switchCoachProfile(next); }
   });
   restoring=false;
   if(hasAccount){
-    queueReferences();
+    if(Object.keys(data).length)queueReferences();
     void refresh();
   }
 })();

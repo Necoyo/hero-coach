@@ -219,13 +219,6 @@ tbody tr:nth-child(even){background:#182434}
  #clock{padding:4px 6px;font-size:11px}
  .pause-hint{font-size:0}.pause-hint kbd{margin:0}
 }
-.tool-bar { background: #10192c; color: #eef5ff; border-bottom: 1px solid #35435c; }
-.tool-bar > div { width: min(74rem, 90%); min-height: 3.75rem; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.tools-home { color: #eff8ff; display: inline-flex; gap: .65rem; align-items: center; text-decoration: none; font: 750 1rem/1.3 "Segoe UI",sans-serif; }
-.tools-home:hover { color: #74eafa; }
-.tools-home:focus-visible { outline: 2px solid #8febff; outline-offset: 3px; }
-.home-icon { display: inline-grid; place-items: center; width: 2.65rem; height: 2.4rem; background: #19548a; border-bottom: 3px solid #59dfed; clip-path: polygon(0 0,100% 0,85% 100%,0 100%); padding-right: .25rem; font: bold 1.65rem/1 Arial,sans-serif; }
-.maker { color: #d3def0; font: 800 .85rem/1.3 "Segoe UI",sans-serif; letter-spacing: .16em; }
 
 :root{--bg:#101b2c;--panel:#19273a;--deep:#142134;--line:#35465f;--mint:#83e5e3;--amber:#ffaf62}
 .brand h1,.setup-entry h2{font-family:"Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;font-weight:850;font-style:italic;text-transform:uppercase}
@@ -235,11 +228,22 @@ tbody tr:nth-child(even){background:#182434}
 .stage{border-radius:10px}
 .veil{background:linear-gradient(125deg,#243951ed,#131e32e0 63%,#32425cda)}
 .actions a{color:#a7eff4;font-weight:650;text-underline-offset:.22em;padding:.5rem}
-body.in-round .tool-bar{display:none}
 </style>
+<link rel="stylesheet" href="/hero-coach/assets/tool-nav.css?v=1">
+<script src="/hero-coach/assets/tool-nav.js?v=1"></script>
 </head>
 <body>
-<nav class="tool-bar" aria-label="Site navigation"><div><a class="tools-home" href="/" aria-label="Back to Overwatch Tools"><span aria-hidden="true" class="home-icon">⌂</span> Overwatch Tools</a><span class="maker">NECOYO</span></div></nav>
+<nav class="tool-nav" aria-label="Overwatch tools">
+  <div class="tool-row">
+    <a class="tool-home" data-tool href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-6h4v6h5V9"/></svg>Overwatch Tools</a>
+    <div class="tool-links">
+      <a data-tool href="/hero-coach/">Hero Coach</a>
+      <a data-tool href="/hero-coach/map-picks/">Map Picks</a>
+      <span aria-current="page">Tracking Tester</span>
+    </div>
+    <span data-profile-badge hidden></span>
+  </div>
+</nav>
 <main>
  <header>
   <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Overwatch Tracking Tester</h1></div>
@@ -307,7 +311,7 @@ body.in-round .tool-bar{display:none}
       <button id="restartPaused" class="secondary" type="button" hidden>Restart test</button>
       <button id="fallback" class="secondary" type="button" hidden>Use standard mouse input (Enter)</button>
       <button id="change" class="secondary" type="button">Stop and return to main menu</button>
-      <a href="/">Back to Overwatch Tools</a>
+      <a data-tool href="/">Back to Overwatch Tools</a>
      </div>
     </div>
    </div>
