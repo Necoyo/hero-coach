@@ -4,7 +4,8 @@ const mapUpdates={
     "2026-12-11": "51c7f59ee944",
     "2026-12-08": "735050f2e5b8",
     "2026-12-03": "eb8c49bb9ca2",
-    "2026-12-17": "ecf6fc4a2504"
+    "2026-12-17": "ecf6fc4a2504",
+    "2026-12-18": "c7e22e32d767"
   },
   "guides": {
     "aatlis": {
@@ -338,12 +339,127 @@ const mapUpdates={
       "kiriko": "49e43b767479"
     }
   },
-  "pending": [],
+  "pending": [
+    {
+      "id": "patch:all:2026-12-18-c7e22e32d767",
+      "kind": "patch",
+      "key": "all",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:anran:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "anran",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:ashe:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "ashe",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:bastion:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "bastion",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:domina:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "domina",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:doomfist:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "doomfist",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:dva:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "dva",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:junker-queen:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "junker-queen",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:junkrat:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "junkrat",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:juno:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "juno",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:mizuki:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "mizuki",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:pharah:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "pharah",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:reinhardt:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "reinhardt",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:roadhog:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "roadhog",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:sierra:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "sierra",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:sombra:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "sombra",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:torbjorn:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "torbjorn",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:tracer:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "tracer",
+      "since": "2026-12-18"
+    },
+    {
+      "id": "hero:widowmaker:2026-12-18-c7e22e32d767",
+      "kind": "hero",
+      "key": "widowmaker",
+      "since": "2026-12-18"
+    }
+  ],
   "checked": "2026-12-18",
   "unavailable": [],
   "newHeroes": [],
   "newMaps": [],
-  "latest": "2026-12-17",
+  "latest": "2026-12-18",
   "changedKits": [],
   "research": {
     "report": {
@@ -373,7 +489,7 @@ const mapUpdates={
         }
       },
       "tactical": 45,
-      "heroGuides": 8,
+      "heroGuides": 22,
       "listed": 54
     },
     "lineups": {
