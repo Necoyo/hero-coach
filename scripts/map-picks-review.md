@@ -2,7 +2,16 @@
 
 The scheduled scan reads Blizzard retail patch notes, OverFast standard maps, heroes and abilities, and the editorial picks on linked OverwatchMaps.gg pages. Hero Coach continues to fetch personal profiles, references and population rates. The scan does not infer a vote from a win rate. In the page, a rate pair expires after one hour. Unknown sample sizes or patch identifiers halve its influence. No player data belongs in the update files.
 
-## Daily review
+## Scheduled GitHub research
+
+The Refresh Map Picks workflow runs on a GitHub-hosted runner at 05:33 UTC daily and on relevant pushes. No computer, browser session, paid model or external search key is required. After the scan, tests and profile audit pass, the bot commits only update-data.js and the versioned index. It explicitly requests a Pages rebuild. If publication fails, check the Actions log and the Pages deployment before relying on the new results.
+
+- The US Blizzard forum's public recent-post feed is checked daily. Map searches rotate across seven days, with changed maps prioritized. The job reads full posts from relevant topics, ignores quoted material, checks the date and looks for explicit English hero and map recommendations. It rejects ambiguous, conditional, checkpoint-specific and format-specific claims. It preserves clear side restrictions. Forum opinions expire after 180 days. Repeated support never increases the forum's weight beyond 0.09 in either direction. A vote links to its original post. A fresh scoped vote can count after a patch while older advice stays paused.
+- The Maps & Codes editorial lineup is refreshed on the same rotation. The importer accepts six distinct recognized hero links from the designated recommendation section. It replaces that source's whole-map recommendations only. Scoped notes are preserved. OverwatchMaps.gg is checked daily for changes and affected votes pause pending detailed review.
+- Failed searches are reported. Published lineups and unexpired forum records survive transient failures. An empty or inaccessible source is never treated as criticism. Search rotation is a target, not a coverage guarantee.
+- This is a bounded importer. It cannot perform open-web research or interpret nuanced coaching from videos, other forums and paywalled or blocked sites. The existing external citations remain available. No scheduled desktop session is needed. The additional steps below are for resolving ambiguous changes and broadening coverage manually.
+
+## Optional editorial review
 
 1. Start with current main in Necoyo/hero-coach. Run `node scripts/refresh-map-picks.cjs` if today's scan is missing or incomplete. Inspect the changes in `map-picks/update-data.js` and check for source failures. Do not clear alerts just because the next scan is unchanged. Read Blizzard's actual retail notes for affected heroes, maps, queues and interactions. Technical tests and announced future changes do not change current weights.
 2. Review all affected pairs first. Check reworks against both the hero kit and the Attack and Defense tasks. For a global change review its full scope even without hero names. New heroes and maps require a roster, priority, section and coverage review. A provisional map uses its mode while waiting. A changed kit earns no ability points. Guide changes suspend that guide's affected votes. A patch mention suspends affected hero or map advice until reviewed.

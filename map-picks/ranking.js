@@ -68,10 +68,11 @@ const bounded=value=>Math.max(-1,Math.min(1,value));
 function mapEvidence(mapKey,hero,{side='',section=''}={}){
   const [publicTrend,masterTrend,appearances,...records]=mapResearch[mapKey]?.[hero]||[0,0,0];
   // Whole-map and Both selections do not inherit advice for a single point or side.
-  const relevant=records.filter(([, , ,scope])=>!scope||
+  const relevant=sourceRecords(mapKey,hero,records).filter(([, , ,scope])=>!scope||
     ((!scope[0]||scope[0]===side)&&(scope.length===1||scope.slice(1).includes(section))));
-  const opinions=relevant.filter(([id])=>!awaitingReview(mapKey,hero,id));
-  const pending=relevant.length-opinions.length;
+  const active=relevant.filter(([id])=>!awaitingReview(mapKey,hero,id));
+  const pending=relevant.length-active.length;
+  const opinions=uniqueOpinions(active);
   const votes=opinions.filter(([,weight])=>weight!==0);
   const mixed=votes.some(([,weight])=>weight===null)||
     (votes.some(([,weight])=>weight>0)&&votes.some(([,weight])=>weight<0));
