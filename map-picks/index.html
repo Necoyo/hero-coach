@@ -6,7 +6,7 @@
   <title>Map Picks · Overwatch Tools</title>
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
-  <link rel="stylesheet" href="style.css?v=ad4b2c849441">
+  <link rel="stylesheet" href="style.css?v=54904f1bbf12">
 <script defer src="../assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
 <script defer src="../assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="../assets/js/02-profile-data.js?v=1dac27d2307f"></script>
@@ -21,7 +21,7 @@
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="reviews.js?v=39f417ad6688"></script>
   <script defer src="ranking.js?v=80cb6a268f74"></script>
-  <script defer src="page.js?v=85e953dd659f"></script>
+  <script defer src="page.js?v=40279e6cdbe4"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -106,10 +106,16 @@
       </div>
       <div id="linkFeedback" role="status" hidden></div>
       <input id="setupURL" aria-label="Setup link" readonly hidden>
-      <section aria-labelledby="resultsTitle" id="results">
-        <div class="sectionTitle">
-          <h2 id="resultsTitle">Choose a map</h2>
-          <button type="button" class="action" id="cta">Load profile</button>
+      <section aria-labelledby="resultsTitle" id="results" hidden>
+        <div class="sectionTitle" id="pickHeader">
+          <div>
+            <h2 id="resultsTitle">Choose a map</h2>
+            <p id="pickHint" hidden></p>
+          </div>
+          <div id="pickActions">
+            <button type="button" class="action" id="cta" aria-haspopup="dialog" hidden>Load profile</button>
+            <button type="button" id="showGeneral" hidden>Show general picks</button>
+          </div>
           <span id="context" hidden></span>
         </div>
         <div id="mystery" aria-hidden="true" hidden>
@@ -145,7 +151,7 @@
         <p>For each of the three places, we start with your highest remaining Coach pick. A challenger needs a strong fit, at least as much ability coverage and an advantage that clears the personal gap by more than 0.1 points. A gap over 3 points keeps the personal pick ahead. Evidence, Less Aim, performance bands and Tank checks still apply.</p>
         <p><strong>Map adjustment</strong> uses ability fit (40%), coaching and player opinions (25%), relative win rate (20%) and relative pick rate (15%). On Attack or Defense, the 40% splits into 30% for the map or section and 10% for the side. The adjustment ranges from −3 to +3. Clear restores your usual order.</p>
         <p>Open Map adjustment for guide and player sources. GitHub checks public US and EU Blizzard forum posts, Maps &amp; Codes lineups and Hardstuck hero guides on a rotation. Only named tactical advice from Hardstuck counts. Win-rate lists are excluded. Forum votes expire after 180 days. Unclear advice stays out of the score. Missing, historical and conflicting views add no points. When none of the selected strengths match, a positive opinion needs a second source to earn a bonus.</p>
-        <p>Fit labels cover movement, range, height and objective control. Without a profile, general picks use the map adjustment to break ties in ability fit. Regional trends and tournament appearances are background only.</p>
+        <p>Fit labels cover movement, range, height and objective control. Choose Show general picks to see recommendations without personal stats for the current map or mode. General picks use the map adjustment to break ties in ability fit. Regional trends and tournament appearances are background only.</p>
         <p>Competitive rates compare the same hero here and across all maps. Unverified samples have half weight. Missing data adds zero. A clear negative win trend can prevent a switch. None of these numbers predicts your personal win rate.</p>
         <p>Press / to search for a map. Use the up and down arrows to browse, left and right on a highlighted map to choose a side, and Enter to open it. On small screens, tap a hero in the top three for details.</p>
         <p>On Escort and Hybrid, tap the preview for both sides or choose Attack or Defense directly. Each side changes the route priorities and sets two tasks. Matching both adds 0.50 points, one is neutral and missing both subtracts 0.50. These are coaching estimates. Only advice relevant to your side and section counts. Win and pick rates cover the whole map across both sides.</p>

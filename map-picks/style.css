@@ -84,6 +84,20 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 #explain{margin:.5rem 0 1.15rem}
 #context,.art small,.tile span{font-size:.8rem;letter-spacing:.11em;font-weight:750;text-transform:uppercase}
 #context{color:var(--mint)}
+#pickHeader.prompt{background:var(--panel);border:1px solid var(--line);border-radius:.65rem;padding:1.15rem;gap:1rem;flex-wrap:wrap}
+#pickHeader.prompt h2{font-size:1.32rem}
+#pickHint{color:var(--muted);margin-top:.25rem}
+#pickActions{display:flex;gap:.6rem;flex-wrap:wrap}
+#pickActions:has(#cta[hidden]){display:none}
+#showGeneral{border-color:#637f9f;background:var(--bg)}
+#showGeneral:hover{border-color:var(--mint);color:var(--mint)}
+@media(max-width:38rem){
+  #pickHeader.prompt{padding:.9rem;gap:.85rem}
+  #pickHint{font-size:.92rem}
+  .prompt #pickActions{width:100%;gap:.45rem}
+  .prompt #pickActions button{flex:auto;font-size:.88rem;min-height:2.7rem;padding:.45rem}
+  #pickHeader h2{font-size:1.27rem}
+}
 #browse{margin:1rem 0 1.4rem}
 #browse .sectionTitle{margin-bottom:.65rem}
 #browse h2{font-size:clamp(1.25rem,1.8vw,1.55rem)}

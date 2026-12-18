@@ -5,6 +5,8 @@ function setAccount(next){ switchCoachProfile(next); }
   byId('updateStatus').textContent=updateDescription();
   const roleNames={support:'Support',damage:'DPS',tank:'Tank'};
   const search=byId('search'),matches=byId('matches'),dialog=byId('profiles');
+  // Opt in for this map or mode only. Never carry the choice in a shared link.
+  let generalRequested=false;
   let chosen=null,mode='',hasAccount=false,rateState='idle',pair=null,expanded=false;
   let side='',section='',allies=[],enemies=[],draft=[],lastLink='',editing='allies',lineups={};
   let format=defaultFormat,draftFormat=defaultFormat;
@@ -121,6 +123,7 @@ function setAccount(next){ switchCoachProfile(next); }
     render();
   };
   function select(key,m=null,setup=null,selectedSide=''){
+    generalRequested=false;
     mode=key;chosen=m;hideMenu();
     side=setup?.side||selectedSide;
     section=setup?.section||'';
@@ -394,6 +397,7 @@ function setAccount(next){ switchCoachProfile(next); }
   document.addEventListener('focusin',e=>{if(!e.target.closest('.search')&&!matches.hidden)hideMenu();});
 
   function load(next){
+    generalRequested=false;
     hasAccount=true;dialog.close();
     void refresh({nextAccount:next});
     picker.scrollIntoView({block:'nearest'});
@@ -416,6 +420,11 @@ function setAccount(next){ switchCoachProfile(next); }
     dialog.showModal();
   }
   byId('profileButton').onclick=byId('cta').onclick=showProfiles;
+  byId('showGeneral').onclick=()=>{
+    generalRequested=true;
+    render();
+    byId('resultsTitle').focus({preventScroll:true});
+  };
   byId('reconnect').onclick=()=>{
     showProfiles();
     byId('connection').open=true;
@@ -592,12 +601,13 @@ function setAccount(next){ switchCoachProfile(next); }
   let restoring=false;
   function draw(){
     const personalData=Object.keys(data).length>0;
-    const general=!personalData;
+    const general=!personalData&&generalRequested;
     const {needs,title,tip}=roundPlan(chosen,mode,section,side);
-    byId(chosen?'mapTip':'subtitle').textContent=tip||'Choose a map to see your top picks.';
+    byId(chosen?'mapTip':'subtitle').textContent=tip||(personalData?'Choose a map to see your top picks.':'Choose a map to get personal or general picks.');
+    byId('modeOnly').textContent=personalData?'See mode picks':'Use mode only';
     const role=roleNames[selectedRole],label=chosen?.name||modeGuide[mode]?.[0];
-    const waiting=pickLoadingMessage(restoring,rateState);
-    const intro=general&&!needs&&!waiting;
+    const waiting=personalData||general||restoring||busy?pickLoadingMessage(restoring,rateState):'';
+    const prompt=!personalData&&!general&&!waiting;
     const list=byId('picks');
     let picks=[],explain='',heroes=[],others=[],decision;
     const matchContext={mode,side,section,format,enemies};
@@ -609,20 +619,20 @@ function setAccount(next){ switchCoachProfile(next); }
     // Render empty pick lists on every pending path, including a change
     // of profile or map while an older request is still in flight.
     byId('mystery').hidden=!waiting;
-    byId('reason').hidden=!!waiting;
+    byId('reason').hidden=!!waiting||prompt;
     list.setAttribute('aria-busy',String(!!waiting));
-    if(waiting){
-      lineup.hidden=true;
-      lineup.textContent='';
+    if(waiting||prompt){
+      if(waiting){
+        lineup.hidden=true;
+        lineup.textContent='';
+      }
       byId('cautionHeroes').replaceChildren();
       byId('cautionReason').textContent='';
     }else if(general){
-      if(needs){
-        heroes=catalog.filter(h=>h.role===selectedRole);
-        picks=generalPicks(selectedRole,needs,allies,chosen?.key,pair,matchContext);
-      }
-      explain=needs&&!picks.length?'No available heroes fit this setup. Try a different role or check your team.':
-        needs?'General picks. Load a profile for your own ranking.':'Browse maps or load your Hero Coach profile for personal picks.';
+      heroes=catalog.filter(h=>h.role===selectedRole);
+      picks=generalPicks(selectedRole,needs,allies,chosen?.key,pair,matchContext);
+      explain=picks.length?'Based on '+(chosen?'map':'mode')+' fit and match settings. No personal stats used.':
+        'No available heroes fit this setup. Try a different role or check your team.';
     }else{
       const pool=eligiblePicks(selectedRole);
       heroes=pool.map(p=>p.hero);
@@ -654,27 +664,32 @@ function setAccount(next){ switchCoachProfile(next); }
       else explain=lead+' is your usual #1 and fits this '+(chosen?'map':'mode')+' for '+picks[0].match.reason.toLowerCase()+'.';
     }
     const heading=byId('resultsTitle');
-    heading.textContent=waiting?role+' picks':intro?'Choose a map':chosen?(general?'':'Your ')+role+' picks':
-      label?label+' · '+role+(general&&title?' · '+title:''):'Your '+role+' picks';
+    heading.textContent=prompt?'No profile loaded':general?'General picks':waiting?role+' picks':
+      !chosen&&label?label+' · '+role:'Your '+role+' picks';
+    byId('pickHeader').classList.toggle('prompt',prompt);
+    const hint=byId('pickHint');
+    hint.hidden=!prompt;
+    hint.textContent=prompt?'Load a public profile to rank '+role+' heroes for '+label+' using your stats.':'';
+    byId('showGeneral').hidden=!prompt;
     if(chosen)heading.setAttribute('aria-label',[heading.textContent,chosen.name,title].filter(Boolean).join(' · '));
     else heading.removeAttribute('aria-label');
-    byId('context').hidden=general||!!waiting;
+    byId('context').hidden=!personalData||!!waiting;
     byId('context').textContent=title||(chosen&&hasSides(mode)?'Both sides':chosen?'Map advice':mode?'Mode advice':'Hero Coach');
-    byId('cta').hidden=!general||!!waiting;
+    byId('cta').hidden=personalData||!!waiting;
     byId('verdict').hidden=!decision;
     byId('why').textContent=decision?'Why '+picks[0].hero.name+'?':'';
     byId('confidence').textContent=decision?.label||'';
     byId('confidence').dataset.level=decision?.label||'';
     byId('comparison').textContent=decision?.text||'';
-    byId('explain').textContent=waiting?'':(chosen?.provisional?'New map · using mode priorities. ':'')+explain;
+    byId('explain').textContent=waiting||prompt?'':(chosen?.provisional?'New map · using mode priorities. ':'')+explain;
     showExtraFit(others);
     list.replaceChildren(...picks.map((item,i)=>pickCard(item,i,general)));
     shortlist(picks,general);
     showCautions(heroes,needs,picks);
-    byId('results').hidden=intro;
+    byId('results').hidden=prompt&&!needs;
     const info=byId('rates');
-    info.hidden=!waiting&&!chosen&&general;
-    if(waiting){
+    info.hidden=prompt||(!waiting&&!chosen&&general);
+    if(waiting||prompt){
       if(info.textContent!==waiting)info.textContent=waiting;
       return;
     }
@@ -705,7 +720,7 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('lessAim').parentNode.title=byId('lessAim').disabled?'Load a profile to use Less Aim':'Prefer less aim-intensive heroes when your results support the pick';
     if(dialog.open)renderProviders();
     const base=metaURL(active,roleRank(selectedRole));
-    loadRates(chosen?{base,url:base+'&map='+chosen.key,baseline:metaEntry(selectedRole)}:null);
+    loadRates(chosen&&(generalRequested||Object.keys(data).length)?{base,url:base+'&map='+chosen.key,baseline:metaEntry(selectedRole)}:null);
     draw();
   }
   render=renderAdvice=update;
