@@ -183,7 +183,7 @@ function explainPick({lead,picks,changed,conflict},available,role,needs){
     if(rival.level!=='supported')return conditional('There are too few reliable results for '+other+' to challenge '+name+'.');
     if(!rival.adjustment)return conditional(other+' is awaiting an ability review.');
     if(compareLessAim(lead.aimFit,rival.aimFit))return conditional('Less Aim favours '+name+' over '+other+'.');
-    if(Math.abs(lead.band-rival.band)>1)return conditional(name+' is more than one personal performance band ahead of '+other+'.');
+    if(Math.abs(lead.band-rival.band)>1)return conditional(name+' stays ahead of '+other+' because your results are more than one performance band apart.');
     if(role==='tank'&&lead.tankCore&&rival.tankCore){
       const metric=rival.tankCore.survivalGap>lead.tankCore.survivalGap?'survivability':
         rival.tankCore.gaps>lead.tankCore.gaps?'overall tank performance':'impact';
@@ -208,12 +208,12 @@ function explainPick({lead,picks,changed,conflict},available,role,needs){
   else if(!next&&rival.match.weight<Math.max(4,first.match.weight)){
     const focus=fitNames[needs.split(' ')[0]].toLowerCase();
     text=rival.match.weight<4?other+' misses the main priority here, '+focus+'.':
-      name+' covers more of this setup’s priorities than '+other+(advantage?', especially '+strength:'')+'.';
+      name+' covers more of this setup’s priorities than '+other+(advantage?', especially '+fitNames[advantage].toLowerCase():'')+'.';
   }
   else if(!next)return conditional('The map win trend for '+other+' does not support a switch from '+name+'.');
   else if(difference<0)text=rival.hero.name+' gains '+(-difference).toFixed(2)+' here but needs more than '+(gap+.1).toFixed(2)+' to pass '+name+'.';
-  else text=name+' leads '+rival.hero.name+' by '+gap.toFixed(2)+' in the personal comparison'+
-    (difference>.005?' and gains '+difference.toFixed(2)+' more from '+strength+' and other adjustments.':'. Their map adjustments are tied.');
+  else text=(gap<.005?'Your personal comparison is tied with '+other:name+' leads '+other+' by '+gap.toFixed(2)+' on personal performance')+
+    (difference>.005?'. '+name+' gains '+difference.toFixed(2)+' here, mainly from '+strength+'.':'. Their map adjustments are tied.');
   if(changed&&next?.gain>0&&margin<.5)text+=' '+next.other.hero.name+' trails by '+margin.toFixed(2)+' points.';
   if(first.match.weight<4||first.adjustment.evidence.pending||first.adjustment.evidence.mixed||!first.rates||!rival.rates)
     return conditional(text);

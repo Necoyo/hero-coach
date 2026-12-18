@@ -250,7 +250,7 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('sides').hidden=!hasSides(mode);mark('sides',side);
     byId('areaLabel').hidden=!chosen||!Object.keys(mapSections(chosen)).length;
     const heroes=allies.map(k=>catalog.find(h=>h.key===k)).filter(Boolean);
-    byId('teamLabel').textContent=enemies.length?format+' · '+heroes.length+' vs '+enemies.length:format==='6v6'?'Team · 6v6 ('+heroes.length+')':
+    byId('teamLabel').textContent=enemies.length?format+' · '+enemies.length+(enemies.length===1?' enemy':' enemies'):format==='6v6'?'Team · 6v6 ('+heroes.length+')':
       heroes.length?'Team ('+heroes.length+')':'Team & enemies';
     byId('teamButton').setAttribute('aria-label','Teammates and enemies · '+format+' · '+heroes.length+' teammates and '+enemies.length+' enemies');
     byId('teamButton').title=[heroes.map(h=>h.name).join(', '),catalog.filter(h=>enemies.includes(h.key)).map(h=>h.name).join(', ')].filter(Boolean).join(' vs ')||'Choose teammates and enemies';
@@ -501,7 +501,7 @@ function setAccount(next){ switchCoachProfile(next); }
     const lineup=byId('lineup');
     const opponents=catalog.filter(h=>enemies.includes(h.key)).map(h=>h.name);
     lineup.hidden=!team&&!opponents.length;
-    lineup.textContent=[team?.summary,opponents.length?'Against '+opponents.join(', '):''].filter(Boolean).join(' · ');
+    lineup.textContent=[team?.summary?allies.length+(allies.length===1?' teammate · ':' teammates · ')+team.summary:'',opponents.length?'Against '+opponents.join(', '):''].filter(Boolean).join(' · ');
     if(general){
       if(needs){
         heroes=catalog.filter(h=>h.role===selectedRole);
