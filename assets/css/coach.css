@@ -1,10 +1,10 @@
 /* Keep the existing detailed reports, stat windows and interactive scenes.
-   The preview owns the page layout and the compact recommendation cards. */
+   This file owns the page layout and the compact recommendation cards. */
 @layer visibility, coach;
-@import url("../assets/css/site.css?v=401a20d39a0c") layer(coach);
-@import url("../assets/css/lobby.css?v=bcc040059a08") layer(coach);
-@import url("../assets/css/landmarks.css?v=43adae413577") layer(coach);
-@import url("../assets/css/hero-inspection.css?v=8abfa186f118") layer(coach);
+@import url("../css/site.css?v=401a20d39a0c") layer(coach);
+@import url("../css/lobby.css?v=bcc040059a08") layer(coach);
+@import url("../css/landmarks.css?v=43adae413577") layer(coach);
+@import url("../css/hero-inspection.css?v=8abfa186f118") layer(coach);
 @layer visibility {
   .title-line .advice-basis {margin:0 0 0 auto!important}
   [hidden], body > #streetWorld, .symbols {display:none!important}
@@ -16,8 +16,8 @@
   --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
 }
 html,body {background:var(--bg); color:var(--text); min-height:100%}
-body {font:1rem/1.45 "Segoe UI",sans-serif; margin:0; --bg:#0e1929; --lobby:url('../assets/images/lobby-night.jpg'); --city:url("../assets/images/street-base-wide.jpg"); --scene:var(--lobby)}
-body[data-season=christmas] {--lobby:url('../assets/images/lobby-winter.jpg'); --city:url("../assets/images/street-winter-wide.jpg")}
+body {font:1rem/1.45 "Segoe UI",sans-serif; margin:0; --bg:#0e1929; --lobby:url('../images/lobby-night.jpg'); --city:url("../images/street-base-wide.jpg"); --scene:var(--lobby)}
+body[data-season=christmas] {--lobby:url('../images/lobby-winter.jpg'); --city:url("../images/street-winter-wide.jpg")}
 body[data-wallpaper=street] {--scene:var(--city)}
 body::before,body::after,main::before,main::after {content:none}
 .sr {position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
@@ -69,8 +69,6 @@ main.frame {padding:0 0 2.5rem; margin-top:-1.9rem}
 .panorama h1 {font:italic 700 clamp(3rem,6.6vw,5rem)/1 var(--display); text-transform:uppercase; letter-spacing:-.035em; word-spacing:-.04em}
 .panorama a {text-decoration:none; color:inherit}
 .panorama em {color:var(--gold)}
-.wordmark .compare {color:#e1eaff; background:#0d1b2dbb; border:1px solid #8da7c35c; padding:.38rem .6rem; font-size:.84rem; font-weight:600; border-radius:.3rem}
-.compare:hover {color:var(--mint); text-decoration:underline}
 #appearance {position:absolute; right:0; bottom:3.45rem; background:#0d1b2ddd; font-size:.88rem}
 #intro,#overviewStats {margin-top:.55rem; font-weight:550; text-shadow:0 2px 4px #00132a}
 #overviewStats {display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap}
@@ -313,7 +311,6 @@ button[role=switch][aria-checked=true]::after {margin-left:1.11rem}
   .panorama .frame {padding:1rem 0 2.7rem}
   .panorama h1 {font-size:clamp(2rem,10vw,3rem)}
   .wordmark {gap:.8rem}
-  .wordmark .compare {font-size:.75rem; padding:.32rem .38rem}
   main.frame {margin-top:-1.55rem}
   #appearance {top:.85rem; bottom:auto; padding:.4rem; width:2.55rem; min-height:2.55rem}
   #appearance span {display:none}
@@ -342,14 +339,12 @@ button[role=switch][aria-checked=true]::after {margin-left:1.11rem}
   #controls button {font-size:.81rem; padding:.3rem 0}
   #playerMenu svg:first-child {display:none}
   #playerMenu {font-size:.81rem; padding:.35rem .45rem}
-  .wordmark .compare {font-size:.7rem}
   #overviewStats {gap:.5rem}
 }
 @media(max-width:22rem) {
   .role-options svg {display:none}
   #presets {grid-template-columns:repeat(2,minmax(0,1fr))}
   .wordmark {gap:.63rem}
-  .wordmark .compare {font-size:.65rem; padding:.22rem}
   #overviewStats small {font-size:.68rem}
   #overviewStats strong {font-size:.74rem}
   #overviewStats {gap:.38rem}

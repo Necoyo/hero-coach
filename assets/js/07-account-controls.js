@@ -21,7 +21,8 @@ async function reloadUpdatedSite(signal) {
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     const assets = siteAssets(page);
     if (signal.aborted || !page.getElementById("accountForm") || !assets || assets === siteAssets(document)) return false;
-    const context = {account, profileProvider, personal, selectedRole, wallpaper, streetSeason};
+    const context = {account, profileProvider, personal, selectedRole, wallpaper, streetSeason,
+      view:byId("recommendations")?.dataset.visibleRole, preferred:byId("defaultRole")?.value};
     history.replaceState({...history.state, heroCoachUpdate:context}, "", url);
     notice("Site update found. Reloading…");
     location.reload();

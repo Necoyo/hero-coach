@@ -1,23 +1,28 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Overwatch · Hero Coach</title>
-<link rel="stylesheet" href="assets/css/site.css?v=401a20d39a0c">
-<link rel="stylesheet" href="assets/css/lobby.css?v=bcc040059a08">
-<link rel="stylesheet" href="assets/css/landmarks.css?v=43adae413577">
-<link rel="stylesheet" href="assets/css/hero-inspection.css?v=8abfa186f118">
-<link rel="stylesheet" href="/hero-coach/assets/tool-nav.css?v=1">
-<style>
-@media(max-width:430px) {
-  header .header-top.row.spread {grid-template-columns:1fr;gap:7px;}
-  .header-top .header-toggles {justify-content:flex-start;margin-left:0;}
-}
-</style>
-<script src="/hero-coach/assets/tool-nav.js?v=1"></script>
-
-
-<body class="christmas" data-season="christmas" data-wallpaper="original">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10192c">
+  <meta name="referrer" content="same-origin">
+  <title>Hero Coach · Overwatch Tools</title>
+  <link rel="stylesheet" href="assets/css/coach.css?v=6a94c90bca28">
+  <link rel="stylesheet" href="assets/css/roles.css?v=b3f2fe4abed3">
+  <link rel="stylesheet" href="assets/tool-nav.css?v=1">
+  <script src="assets/tool-nav.js?v=2"></script>
+</head>
+<body id="top" data-season="base" data-wallpaper="original" data-view="welcome">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 017-6h2a7 6 0 017 6v2Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="support" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"/></symbol>
+    <symbol id="damage" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 20V8l2-4 2 4v12zm7 0V6l2-4 2 4v14zm7 0V8l2-4 2 4v12z"/></symbol>
+    <symbol id="tank" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 5q9-6 18 0v7q0 6-9 10-9-4-9-10Z"/></symbol>
+    <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/></symbol>
+      <symbol id="ranking" viewBox="0 0 24 24"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7M2 20h20"/></symbol>
+    <symbol id="performanceIcon" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-7M16 5h5v5"/></symbol>
+</svg>
+<!-- Keep the original interactive scenery intact for the full-screen viewer. -->
 <div class="street-world" id="streetWorld">
   <div class="street-camera">
     <div class="street-base" aria-hidden="true"></div><div class="street-season" aria-hidden="true"></div>
@@ -72,59 +77,142 @@
       <a data-tool href="/hero-coach/map-picks/">Map Picks</a>
       <a data-tool href="/hero-coach/OW2-Tracking-Tester.html">Tracking Tester</a>
     </div>
+    <div id="accountMenu">
+      <button id="playerMenu" aria-haspopup="dialog" aria-expanded="false" aria-controls="profiles"><svg aria-hidden="true"><use href="#person"/></svg><span id="loadLabel">Load profile</span><span id="playerHeading" hidden></span><svg aria-hidden="true"><use href="#down"/></svg></button>
+      <div id="profilePanel" hidden>
+        <div id="playerContext"></div>
+        <button id="refresh">Refresh stats</button>
+        <button id="accountToggle" aria-controls="profiles" aria-haspopup="dialog">Change profile</button>
+        <button id="copyProfile">Copy personal link</button>
+        <label id="copyFallback" hidden>Copy this profile link<input id="manualLink" readonly></label>
+        <small id="linkFeedback" role="status">Personal links include your BattleTag and choices.</small>
+        <button id="preferences">Preferences</button>
+        <a id="profileLink" target="_blank" rel="noopener noreferrer">Blizzard profile ↗</a>
+        <a href="./" id="clearProfile">Clear profile</a>
+      </div>
+    </div>
   </div>
 </nav>
-<main>
-<header>
-<div class="festive-trim" aria-hidden="true"><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="light-swag"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-<div class="header-top row spread"><div class="menu-brand"><div class="coach-wordmark"><span class="brand">Overwatch</span><strong>Hero <em>Coach</em></strong></div><nav class="game-nav" aria-label="Main menu"><a href="#advice">Hero picks</a><a href="#heroes">Hero stats</a><a href="#connectionPanel">Connection</a></nav></div><div class="header-toggles"><button type="button" id="christmasToggle" role="switch" aria-checked="true" aria-label="Toggle Christmas Mode">Christmas</button><div class="wallpaper-choice" role="group" aria-label="Wallpaper style"><button type="button" id="wallpaperOriginal" aria-label="Style 1: original wallpaper" title="Original wallpaper" aria-pressed="true">1</button><button type="button" id="wallpaperStreet" aria-label="Style 2: King’s Row" title="King’s Row" aria-pressed="false">2</button></div><button id="personalToggle" role="switch" aria-checked="false" aria-label="Toggle Less Aim Mode">Less Aim</button></div></div>
-<div class="player-stage"><div class="player-identity"><div class="player-heading-row"><h1 id="playerHeading">Necoy<span>#2548</span></h1><p class="player-location"><span id="playerContext">PC / Europe</span><a href="#connectionPanel" class="mobile-connection">Connection</a></p></div><nav class="profile-presets" aria-label="Quick profile selection"><button type="button" id="preset0" title="Load Necoy#2548" aria-pressed="true">Necoy</button><button type="button" id="preset1" title="Load Johnnei#2958" aria-pressed="false">Johnnei</button><button type="button" id="preset2" title="Load Maeryll#2831" aria-pressed="false">Maeryll</button><button type="button" id="preset3" title="Load Myaaw#2156" aria-pressed="false">Myaaw</button><button type="button" id="preset4" title="Load Rheonry#2804" aria-pressed="false">Rheonry</button><button type="button" id="preset5" title="Load Teilya#2311" aria-pressed="false">Teilya</button></nav></div><div id="overviewStats" class="overview-stats" aria-label="Career totals"></div></div>
-<div class="header-actions row spread"><button id="refresh" type="button" hidden>Refresh</button><button id="accountToggle" type="button" hidden>Settings</button></div>
-<div class="profile-console"><div class="profile-bar"><div class="account-settings" id="accountSettings"><form id="accountForm" class="row"><label>BattleTag <span class="tag-input"><input id="battletag" aria-label="Player name" value="Necoy" required maxlength="32" autocomplete="off" placeholder="Enter player name"><span>#</span><input id="tagNumber" aria-label="BattleTag number" value="2548" required pattern="[0-9]{3,12}" inputmode="numeric" placeholder="Number"></span></label><label>Platform <select id="platform"><option value="pc">PC</option><option value="console">Console</option></select></label><label>Region <select id="region"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label><button type="submit" id="loadProfile">Load / refresh</button></form></div></div>
-<div class="header-status" id="headerNotice"><div class="status-message"><p id="status" class="status" role="status">Starting dashboard…</p><p id="privacyHelp" class="profile-error-help" hidden><strong>Check that your profile is public:</strong><br>Overwatch → Options → Social → Privacy → Career Profile Visibility → Public.</p></div></div>
-</div></header>
-
-<section class="recommendations" aria-labelledby="advice">
-<div class="row spread"><h2 id="advice">Your hero picks</h2><a href="#heroes" class="jump-link">Hero stats ↓</a></div>
-<p id="pickStatus" class="muted advice-intro" role="status" aria-live="polite" aria-atomic="true">Loading your hero picks…</p>
-<div class="row advice-controls"><details class="info-popover advice-basis"><summary>How picks work</summary><div class="info-content"><div id="roleAdvice" class="role-advice" role="group" aria-label="Queue and practice advice" hidden></div><p id="modeExplanation" class="muted"></p><p id="adviceStatus" class="muted" role="status"></p><p>Not for you? Click × on a hero; the next pick moves up.</p></div></details><button type="button" id="resetSuggestions" disabled>Restore all suggestions</button></div><p id="metaStatus" class="muted" role="status"></p><div id="dismissalFeedback" class="dismissal-feedback" hidden><span id="dismissalNotice" role="status" aria-live="polite"></span><button id="undoDismissal" type="button">Undo</button></div><div class="advice-role-switch" role="group" aria-label="Show picks for a role">
-<button type="button" aria-controls="recommendations" data-pick-role="support" aria-pressed="true">Support</button>
-<button type="button" aria-controls="recommendations" data-pick-role="damage" aria-pressed="false">DPS</button>
-<button type="button" aria-controls="recommendations" data-pick-role="tank" aria-pressed="false">Tank</button>
-</div><div id="recommendations" class="grid" data-visible-role="support"></div>
-
-</section>
-<section class="panel" aria-labelledby="heroes">
-<div class="row spread"><h2 id="heroes" tabindex="-1">Hero performance</h2><small>Competitive + Quick Play</small></div>
-<div class="row role-tabs" aria-label="Choose role"><button data-role="support" aria-pressed="true">✚ Support</button><button data-role="damage" aria-pressed="false">⚔ DPS</button><button data-role="tank" aria-pressed="false">⬡ Tank</button></div>
+<div class="panorama">
+  <div class="frame">
+    <div class="wordmark"><h1><a id="homeCoach" href="#top">Hero <em>Coach</em></a></h1></div>
+    <div id="overviewStats" aria-label="Career totals"></div>
+    <p id="intro">Find your strongest heroes and see what to work on.</p>
+    <button id="appearance" aria-label="Appearance and preferences" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#picture"/></svg><span>Appearance</span></button>
+  </div>
+</div>
+<main class="frame">
+  <section id="profileForm" aria-label="Load a public profile">
+    <form id="accountForm" class="rail">
+      <label>BattleTag<input id="battletag" type="text" autocomplete="off" placeholder="Name#1234" maxlength="45" required autocapitalize="off" spellcheck="false" aria-describedby="tagHint"></label>
+      <input id="tagNumber" type="hidden">
+      <label>Platform<select id="platform"><option value="pc">PC</option><option value="console">Console</option></select></label>
+      <label>Region<select id="region"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label>
+      <button id="loadProfile" type="submit" class="primary">Load my profile</button>
+    </form>
+    <div id="tagHint"><span>Your career profile needs to be public.</span>
+      <details><summary>How to change visibility</summary><p>In Overwatch, open Options → Social → Privacy. Set Career Profile Visibility to Public.</p></details>
+    </div>
+  </section>
+  <div id="headerNotice" hidden>
+    <p id="status" role="status"></p>
+    <p id="privacyHelp" hidden><strong>Check that your profile is public</strong><br>Overwatch → Options → Social → Privacy → Career Profile Visibility → Public.</p>
+  </div>
+  <div id="result" hidden>
+    <div id="controls" class="rail">
+      <div class="role-options" role="group" aria-label="Show picks for a role">
+        <button data-pick-role="support"><svg aria-hidden="true"><use href="#support"/></svg>Support</button>
+        <button data-pick-role="damage"><svg aria-hidden="true"><use href="#damage"/></svg>DPS</button>
+        <button data-pick-role="tank"><svg aria-hidden="true"><use href="#tank"/></svg>Tank</button>
+        <button data-pick-role="all">All roles</button>
+      </div>
+      <button id="personalToggle" role="switch" aria-checked="false" aria-describedby="aimHint">Less Aim</button>
+      <span class="sr" id="aimHint">Favor heroes that require less precise aim when your performance supports it.</span>
+      <button id="openStats">Hero stats <svg aria-hidden="true"><use href="#down"/></svg></button>
+    </div>
+    <section class="advice" aria-labelledby="advice">
+      <div class="title-line">
+        <h2 id="advice">Your top three</h2>
+        <span id="roleLabel"></span>
+        <details class="info-popover advice-basis"><summary>How picks work</summary><div class="info-content"><div id="roleAdvice" class="role-advice" role="group" aria-label="Queue and practice advice" hidden></div><p id="modeExplanation" class="muted"></p><p id="adviceStatus" class="muted" role="status"></p><p>Not for you? Click × on a hero to move the next pick up.</p></div></details><button type="button" id="resetSuggestions" disabled>Restore all suggestions</button>
+      </div>
+      <p id="pickStatus" aria-live="polite" role="status"></p>
+      
+      <div id="dismissalFeedback" class="dismissal-feedback" hidden><span id="dismissalNotice" role="status" aria-live="polite"></span><button id="undoDismissal" type="button">Undo</button></div>
+      <div id="recommendations" class="grid" data-visible-role="support"></div>
+    </section>
+    <details class="fold" id="performance">
+      <summary id="heroes"><svg aria-hidden="true"><use href="#performanceIcon"/></svg>Hero performance <small>Competitive + Quick Play</small></summary>
+      <div class="panel">
+        <div class="role-tabs" role="group" aria-label="Choose role">
+          <button data-role="support" aria-pressed="true"><svg aria-hidden="true"><use href="#support"/></svg>Support</button>
+          <button data-role="damage" aria-pressed="false"><svg aria-hidden="true"><use href="#damage"/></svg>DPS</button>
+          <button data-role="tank" aria-pressed="false"><svg aria-hidden="true"><use href="#tank"/></svg>Tank</button>
+        </div>
 <div id="roster" class="roster" aria-label="Choose a hero"></div><p id="empty" class="muted"></p><div id="heroDetail" aria-live="polite"></div>
-</section>
-<details><summary>How do recommendations work?</summary>
+      </div>
+    </details>
+  </div>
+  <section id="welcomeGuide" aria-label="About Hero Coach">
+    <h2>What you’ll get</h2>
+    <div class="guide-grid">
+      <div data-tone="support"><h3><svg aria-hidden="true"><use href="#support"/></svg>Your best picks</h3><p>See who you play best in each role, plus a hero to try when you want a change.</p></div>
+      <div data-tone="damage"><h3><svg aria-hidden="true"><use href="#damage"/></svg>A focus for your next game</h3><p>Find one thing you do well and one thing to work on for each pick.</p></div>
+      <div data-tone="tank"><h3><svg aria-hidden="true"><use href="#tank"/></svg>A closer look at your stats</h3><p>Compare your results with players at your rank on the same hero.</p></div>
+    </div>
+  </section>
+  <details class="fold"><summary>How do recommendations work?</summary>
 <p><strong>Queue and practice.</strong> Queue follows your strongest reliable hero comparison across roles. A strong main can carry a role while you learn the other heroes. Practice points to a role and uses the Focus from its first hero pick. Early games can guide where to practice while your queue recommendation builds.</p>
 <p><strong>Your mains.</strong> Hero Coach ranks heroes you’ve played using your Competitive and Quick Play results. It compares role-specific stats per 10 minutes with other players on the same hero at your rank where possible. Less Aim prioritizes forgiving kits where your results support the pick.</p>
 <details><summary>Which heroes fit Less Aim?</summary><p>Ratings reflect how much aim a hero needs to do their job. The most forgiving kits have the biggest effect when your results support the pick.</p><div id="aimHeroTiers"></div></details>
 <p><strong>How much data is enough?</strong> Your first reported Quick Play or Competitive game can show stats. Select a portrait marked Early sample to see the numbers and how much more play would give you a steadier read. Stats update when your public profile reports new results.</p>
 <p><strong>Your fourth pick.</strong> A hero to learn through skills you already use well, a measured strength on that hero, or your Less Aim setting. A substantial shortfall in a core role stat can rule out a trial. If the remaining heroes have no evidence of a fit, the slot stays open.</p>
-<p><strong>Recent form.</strong> Refresh after playing. When enough new playtime is visible, the dashboard can compare changes in your stats with your earlier sessions. This history stays in the current browser and may disappear when a private window closes.</p>
+<p><strong>Recent form.</strong> Refresh after playing. When enough new playtime is visible, the dashboard can compare changes in your stats with your earlier sessions. Hero Coach tracks recent form while this page is open.</p>
 <details><summary>What affects the order?</summary><p>Support comparisons include healing and survival. DPS comparisons include damage, finishing and survival. Tanks also have mitigation. The model checks the stats available for that hero, including assists and hero-specific abilities. Low deaths earn credit when the other contribution stats support it.</p><p>The dashboard uses every eligible peer from the matched hero, platform, rank division and season. Smaller samples carry less confidence, and mixed-rank data is shown as context. Stronger evidence normally leads. A smaller sample with usable data can move ahead of an established hero who trails the benchmark when the shared role stats show a clear edge. Less Aim also checks how much aim the kit needs. Open the full ranking under a role to see its assessed heroes from strongest to weakest. Strengths in different areas raise a hero, neutral stats add no credit, and clear shortfalls lower the order. Large gaps in core stats cost more. Related numbers share an area, such as final blows and eliminations. The index settles close comparisons. Provisional picks favor stronger evidence and leave tentative peer differences out of the index. Heroes without a usable comparison are listed as unranked. Competitive population stats can move the index by up to one point. Playtime helps establish confidence, and a short winning streak has little weight.</p></details>
-<a href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API and source limitations</a></details><details id="connectionPanel"><summary>Data and connection</summary><div class="connection-refresh"><p id="connectionStatus">Starting dashboard…</p><small id="stamp">Stats last retrieved · —</small><p id="freshness"></p><small id="historyStorage">Recent history stays in this browser.</small></div><label>Profile source <select id="profileProvider"><option value="auto">Automatic · OWAPI.EU → OverFast</option><option value="eu">OWAPI.EU only</option><option value="overfast">OverFast only</option></select></label><p>Automatic tries the second source when data is missing. Both read public Blizzard profiles. Meta and hero descriptions come from OverFast.</p><div id="providerDiagnostics" aria-live="polite"></div><div id="dataDetails"></div></details><details><summary>Import or save a snapshot</summary><p id="storageNote">Your settings and successful updates are saved automatically in this browser.</p>
+<a href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API and source limitations</a></details><details class="fold" id="connectionPanel"><summary>Data and connection</summary><div class="connection-refresh"><p id="connectionStatus">Enter a BattleTag to check a profile.</p><small id="stamp">Stats last retrieved · —</small><p id="freshness"></p><small id="historyStorage">Recent form is tracked while this tab is open.</small></div><label>Profile source <select id="profileProvider"><option value="auto">Automatic · OWAPI.EU → OverFast</option><option value="eu">OWAPI.EU only</option><option value="overfast">OverFast only</option></select></label><p>Automatic tries the second source when data is missing. Both read public Blizzard profiles. Meta and hero descriptions come from OverFast.</p><div id="providerDiagnostics" aria-live="polite"></div><div id="dataDetails"></div><p id="metaStatus" hidden></p></details><details class="fold" id="snapshots" hidden><summary>Import or save a snapshot</summary><p id="storageNote">Save a snapshot to keep a copy of this profile’s stats.</p>
 <p>Save a successful update as a snapshot. You can also save the JSON for <a id="competitiveLink" target="_blank" rel="noopener">Competitive</a> or <a id="quickplayLink" target="_blank" rel="noopener">Quick Play</a> directly and open it here.</p>
 <div class="row"><button type="button" id="save">Save snapshot</button><label>Game mode for an imported file <select id="importMode"><option value="competitive">Competitive</option><option value="quickplay">Quick Play</option></select></label><label>Open JSON <input type="file" id="file" accept=".json,application/json"></label></div>
 </details>
-<footer class="muted"><button id="openStreet" class="street-button" type="button" aria-haspopup="dialog">View wallpaper</button> <a href="https://overwatch.blizzard.com/en-us/career/Necoy-2548/" id="profileLink" target="_blank" rel="noopener">Blizzard profile</a> · <a href="https://overfast-api.tekrop.fr/" target="_blank" rel="noopener">OverFast API</a><p><small>OWAPI.EU and OverFast read public Blizzard profiles and may return cached data. Personal stats are filtered by platform. Meta stats are filtered by platform, region, game mode and available rank group.</small></p></footer>
+  <footer><span>Fan-made tools by Necoyo</span><span>Overwatch and game artwork © Blizzard Entertainment</span></footer>
 </main>
+<dialog id="profiles" aria-labelledby="profileTitle">
+  <div class="settings-top"><h2 id="profileTitle">Player profile</h2><button id="cancelChange" aria-label="Close profiles" autofocus>×</button></div>
+  <div id="presets" role="group" aria-label="Quick profiles"></div>
+    <form id="quickProfile" class="rail">
+      <label>BattleTag<input id="quickTag" type="text" autocomplete="off" placeholder="Name#1234" maxlength="45" required autocapitalize="off" spellcheck="false" aria-describedby="quickHint"></label>
+      <label>Platform<select id="quickPlatform"><option value="pc">PC</option><option value="console">Console</option></select></label>
+      <label>Region<select id="quickRegion"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label>
+      <button type="submit" class="primary">Load profile</button>
+    </form>
+  <p id="quickHint">Your career profile needs to be public.</p>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="settings-top"><h2 id="settingsTitle">Preferences</h2><button id="done" aria-label="Close preferences">×</button></div>
+  <label for="defaultRole">Preferred role</label>
+  <select id="defaultRole"><option value="auto">Strongest role</option><option value="support">Support</option><option value="damage">DPS</option><option value="tank">Tank</option><option value="all">All roles</option></select>
+  <p>When there’s no clear strongest role, we’ll show a role with playable picks.</p>
+  <h3>Appearance</h3>
+  <div class="walls">
+    <button id="wallpaperOriginal" aria-pressed="true"><span>Hero selection</span></button>
+    <button id="wallpaperStreet" aria-pressed="false"><span>King’s Row</span></button>
+  </div>
+  <button id="christmasToggle" role="switch" aria-checked="false">Winter Wonderland</button>
+  <button id="openStreet" class="primary">Explore full scene</button>
+</dialog>
 <dialog id="streetView" aria-label="Wallpaper view"><div class="street-view-tools"><div><span id="streetCaption">Winter Wonderland</span><small class="street-hint" id="streetHint"></small></div><div class="street-actions"><button type="button" id="landmarkShortcut" aria-pressed="false">Northern lights</button><button type="button" id="closeStreet" autofocus>Back to Hero Coach</button></div></div></dialog>
-<!-- Ordered scripts share the existing app state; keep this order when moving sections. -->
+<!-- Use the same ranking, stats, account and scenery scripts as the current Coach. -->
 <script defer src="assets/js/00-peer-profiles.js?v=26288a053d0b"></script>
+<script defer src="assets/js/coach-links.js?v=50e4a7b56191"></script>
 <script defer src="assets/js/01-reference-comparisons.js?v=967fb211355c"></script>
 <script defer src="assets/js/02-profile-data.js?v=1dac27d2307f"></script>
 <script defer src="assets/js/03-advice-engine.js?v=4274d3755a56"></script>
 <script defer src="assets/js/04-recommendations.js?v=16f0ffe66079"></script>
 <script defer src="assets/js/05-hero-details.js?v=c6dc1df562fc"></script>
 <script defer src="assets/js/06-data-sources.js?v=ffcabb3b0a7b"></script>
-<script defer src="assets/js/07-account-controls.js?v=056684e7e7a4"></script>
+<script defer src="assets/js/coach.js?v=88776399af04"></script>
+<script defer src="assets/js/07-account-controls.js?v=5448c548d197"></script>
 <script defer src="assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
 <script defer src="assets/js/08-world.js?v=4ea2f108e4b1"></script>
 <script defer src="assets/js/09-interface-and-startup.js?v=a77a8c499a90"></script>
-
+</body>
 </html>

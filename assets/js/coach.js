@@ -1,8 +1,8 @@
-// Preview-only adapters for the existing Hero Coach scripts. Run after
+// Page controls for the existing Hero Coach scripts. Run after
 // the ranking engine and before the classic account and startup bindings.
 (() => {
   const ui = id => document.getElementById(id);
-  const links = previewLinks;
+  const links = coachLinks;
   const incoming = links.read();
   const preferences = ui("defaultRole");
   const board = ui("recommendations");
@@ -10,7 +10,9 @@
   const roles = ["support", "damage", "tank"];
   const labels = {support:"Support", damage:"DPS", tank:"Tank"};
   const current = () => Object.keys(data).length > 0;
-  let manual = incoming?.view || globalThis.overwatchNav?.preferredRole || null;
+  // The update marker is consumed by restoreAfterSiteUpdate during startup.
+  const update = history.state?.heroCoachUpdate;
+  let manual = incoming?.view || globalThis.overwatchNav?.preferredRole || update?.view || update?.selectedRole || null;
   let advice = null;
   const profiles = ui("profiles");
   const shortcuts = presetPlayers.map(player => player + ":pc");
@@ -21,7 +23,7 @@
   presetPlayers.length = 0;
   account = {player:"",platform:"pc",region:"europe"};
   persist = () => {
-    // Keep profile-specific choices and counters in this preview tab only.
+    // Keep profile-specific choices and counters in this tab only.
     if (account.player) savedAccounts[accountKey()] = {
       data, profile, career, goalRanks, rankOverrides, ignoredHeroes:[...ignoredHeroes]
     };
@@ -29,6 +31,7 @@
   restore = () => {
     streetSeason = incoming?.season || (new Date().getMonth() === 11 ? "christmas" : "base");
     wallpaper = incoming?.wallpaper || "original";
+    if (update?.preferred) preferences.value = update.preferred;
     if (!incoming?.player) return;
     const {player,platform,region,provider,lessAim,preferred} = incoming;
     account = {player,platform,region};
@@ -52,7 +55,7 @@
   function loadPlayer(player,platform,region) {
     if (profiles.open) profiles.close();
     globalThis.overwatchNav?.choose();
-    refresh({nextAccount:{player,platform,region}});
+    refresh({checkSite:true,nextAccount:{player,platform,region}});
   }
 
   function submitProfile(input,platform,region) {
@@ -118,7 +121,6 @@
     ui("loadProfile").textContent = busy && !loaded ? "Loading…" : "Load my profile";
     ui("loadProfile").setAttribute("aria-busy", String(busy));
     document.body.dataset.view = loaded ? "picks" : busy ? "loading" : "welcome";
-    for (const link of document.querySelectorAll(".compare")) link.href = links.original();
   }
 
   const originalRefresh = refresh;
@@ -133,9 +135,7 @@
       ui("performance").open = false;
     }
     toggleMenu(false);
-    // The preview has its own document and no need for the live page's
-    // automatic update redirect. Retain the engine's abort and race guards.
-    await originalRefresh({...options, checkSite:false});
+    await originalRefresh(options);
     updateForm();
   };
 
@@ -287,13 +287,13 @@
     }
   }
 
-  // Attach the preview controls once the shared account and scene scripts
+  // Attach the page controls once the shared account and scene scripts
   // have bound the standard buttons. Keep their ranking and stats handlers.
   document.addEventListener("DOMContentLoaded", () => {
     showForm();
     updateForm();
     if (!account.player) syncControls();
-    if (incoming?.player) globalThis.overwatchNav?.choose();
+    if (incoming?.player || update?.account?.player) globalThis.overwatchNav?.choose();
     if (incoming?.invalid) notice("This profile link is incomplete. Enter your full BattleTag.",true);
     ui("accountForm").onsubmit = event => {
       event.preventDefault();

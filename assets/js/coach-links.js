@@ -1,14 +1,13 @@
-// This route has no preset accounts. Clear the starter list before the
-// optional peer collector builds its set. Shared rank benchmarks still load.
+// Load only the requested profile. Keep the shared rank benchmarks.
 HeroCoachReference.friends.length = 0;
 
-// Pasting a different link into an already open preview can change only
+// Pasting a different link into an open Coach tab can change only
 // the fragment. Re-run the same startup validation as a fresh tab.
 window.addEventListener("hashchange", () => {
   if (/^#(?:player|ow-profile)=/.test(location.hash)) location.reload();
 });
 
-const previewLinks = (() => {
+const coachLinks = (() => {
   const validTag = /^[\p{L}\p{M}\p{N}_-]{2,32}-\d{3,12}$/u;
   const roles = ["support", "damage", "tank", "all"];
   const oneOf = (value, list, fallback) => list.includes(value) ? value : fallback;
@@ -53,14 +52,5 @@ const previewLinks = (() => {
     return link.href;
   }
 
-  function original() {
-    const url = new URL("../", location.href);
-    if (account.player && Object.keys(data).length) {
-      url.hash = "ow-profile=" + encodeURIComponent(JSON.stringify({
-        ...account, provider:profileProvider, role:selectedRole, lessAim:personal
-      }));
-    }
-    return url.href;
-  }
-  return {tag,read,build,original};
+  return {tag,read,build};
 })();
