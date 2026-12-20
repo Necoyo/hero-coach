@@ -31,16 +31,16 @@ header{position:relative;isolation:isolate;background:#243854;overflow:hidden;bo
 .panorama{object-position:center 46%}
 .panorama:not([src]){visibility:hidden}
 header:after,.tile:after{content:"";background:linear-gradient(90deg,rgba(9,20,36,.94),rgba(12,26,44,.68) 34%,rgba(12,26,44,.06) 76%),linear-gradient(0deg,#0e1929a6,transparent 58%)}
-.heading{justify-content:space-between;gap:1rem;min-height:clamp(12rem,17vw,15.5rem);padding:2rem 0 3.8rem}
-h1{font-size:clamp(4rem,7.2vw,6.6rem);text-shadow:0 2px 6px #10192c33;letter-spacing:-.035em}
+.heading{justify-content:space-between;gap:1rem;min-height:var(--banner-height);padding:var(--banner-padding)}
+h1{font-size:var(--banner-title);text-shadow:0 2px 6px #10192c33;letter-spacing:-.035em}
 #mapHome{display:inline-flex;align-items:center;gap:.13em;text-decoration:none;letter-spacing:-.035em}
 #mapHome:hover{color:var(--text);filter:brightness(1.13)}
 #mapHome:focus-visible{border-radius:.2rem}
 .picker #mapHome{flex:none;padding:0 .25rem;min-height:2.75rem;font-size:2rem;font-weight:750}
 em{color:var(--gold)}
-.heading p{color:#f3f6fc;font-weight:550;margin-top:.7rem;max-width:37rem;text-shadow:0 1px 5px #0e1929}
-#intro[hidden]+.wrap .picker{margin-top:1rem}
-.picker{position:relative;margin-top:-1.7rem;display:flex;align-items:center;padding:.85rem;gap:.8rem;border:1px solid #435974;border-radius:.6rem;background:#192a40;box-shadow:0 8px 24px #040d1b32;z-index:2}
+.heading p{color:#f3f6fc;font-weight:550;margin-top:var(--banner-gap);max-width:37rem;text-shadow:0 1px 5px #0e1929}
+#intro[hidden]+.wrap .picker{margin-top:.75rem}
+.picker{position:relative;margin-top:calc(-1 * var(--banner-overlap));display:flex;align-items:center;padding:.85rem;gap:.8rem;border:1px solid #485f7d;border-radius:8px;background:#192a40;box-shadow:0 6px 16px #04132735;z-index:2}
 .search{position:relative;flex:1;min-width:13rem}
 .search>svg,.arrow{position:absolute;top:50%;transform:translateY(-50%)}
 .search>svg{left:.85rem;color:var(--muted);pointer-events:none}
@@ -65,8 +65,8 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 .roles{gap:.4rem}
 .roles button,#presets button,.more{border-color:var(--line);background:#1b2b40}
 .roles button{min-width:7rem}
-.roles [aria-pressed=true],#formats [aria-pressed=true],.action{color:#18202a;background:var(--gold);border-color:#ffca88;font-weight:750}
-.roles [aria-pressed=true]:hover,#formats [aria-pressed=true]:hover,.action:not(:disabled):hover{background:#ffc981;border-color:#fff1da}
+#formats [aria-pressed=true],.action{color:#18202a;background:var(--gold);border-color:#ffca88;font-weight:750}
+#formats [aria-pressed=true]:hover,.action:not(:disabled):hover{background:#ffc981;border-color:#fff1da}
 .toggle{gap:.6rem;position:relative;font-size:.94rem;font-weight:650}
 .toggle input{position:absolute;opacity:0}
 .toggle span{display:inline-flex;background:#384a61;width:2.6rem;border-radius:1rem;padding:.22rem}
@@ -127,13 +127,10 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 .tile strong{font-size:clamp(1.4rem,2.15vw,1.95rem);text-shadow:0 1px 4px #0d1828}
 .more{margin:1.3rem auto 0;display:flex}
 .pick,.copy{display:flex;flex-direction:column}
-.first{border-color:var(--gold)}
 .art{position:relative;isolation:isolate;display:flex;align-items:end;overflow:hidden;padding:1.35rem;min-height:9rem;background:linear-gradient(115deg,#20364e 52%,#2d4d69 52%,#355773 73%,#426789 73%)}
-.first .art{background:linear-gradient(115deg,#3b3336 52%,#805235 52%,#c97e40 73%,#eda353 73%)}
 .art img{position:absolute;right:0;bottom:-6%;width:47%;height:110%;object-fit:contain;object-position:bottom right;z-index:-1}
 .identity{max-width:64%;text-shadow:0 2px 6px #081727}
 .art small{color:#b4e9ff}
-.first .art small{color:var(--gold)}
 .calculation{padding:.52rem .7rem;border-radius:.32rem;background:#112236;font-size:.88rem;color:#deebfa}
 .calculation summary{color:#d8eaff}
 .calculation summary strong{float:right;font-variant-numeric:tabular-nums}
@@ -191,7 +188,6 @@ dialog details label{margin-top:.85rem}
   .modes button{padding:.5rem .3rem}
   .modes svg{display:none}
   .roles button{min-width:auto}
-  .heading{min-height:10rem;padding:1.6rem 0 3rem}
 }
 @media(max-width:38rem){
   #extraFit{padding:.75rem}
@@ -201,10 +197,8 @@ dialog details label{margin-top:.85rem}
   .profile{padding:.4rem .55rem;gap:.3rem}
   .coach{display:none}
   .home svg{width:1.85rem;height:1.85rem;padding:.35rem}
-  .heading{min-height:8.6rem;padding:1.1rem 0 2.6rem}
-  h1{font-size:3.05rem}
-  .heading p{font-size:.92rem;margin-top:.4rem;max-width:90%}
-  .picker{padding:.55rem;gap:.35rem;margin-top:-1.4rem}
+  .heading p{font-size:.92rem;max-width:90%;text-wrap:balance}
+  .picker{padding:.55rem;gap:.35rem}
   .picker #mapHome{font-size:clamp(1.18rem,5.5vw,1.65rem);padding:0 .1rem}
   .picker:has(#mapHome) .search>svg{display:none}
   .picker:has(#mapHome) #search{padding-left:.6rem;font-size:.95rem;text-overflow:ellipsis}
@@ -440,9 +434,7 @@ dialog details label{margin-top:.85rem}
   #shortlist{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.45rem;margin-top:.7rem}
   #shortlist button{isolation:isolate;position:relative;overflow:hidden;padding:.25rem;align-items:end;min-height:7.6rem;
     border:1px solid #476382;border-radius:.5rem;background:linear-gradient(115deg,#20364e 35%,#355773 35% 64%,#426789 64%)}
-  #shortlist button:first-child{background:linear-gradient(115deg,#574137 35%,#9a5832 35% 64%,#e49349 64%)}
   #shortlist button[aria-pressed=true]{border:2px solid var(--mint);padding:calc(.25rem - 1px)}
-  #shortlist button:first-child[aria-pressed=true]{border-color:var(--gold)}
   #shortlist button:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#081729 0%,#091827ce 21%,transparent 65%);z-index:-1}
   #shortlist img{position:absolute;top:0;right:0;width:100%;height:100%;object-fit:contain;object-position:center top;z-index:-2}
   #shortlist span{position:absolute;left:.32rem;top:.32rem;display:grid;place-items:center;min-width:1.3rem;min-height:1.3rem;
@@ -452,10 +444,8 @@ dialog details label{margin-top:.85rem}
     text-transform:uppercase;overflow-wrap:anywhere;text-shadow:0 1px 5px #000}
   #results.hasChoices .pick:not(.inspecting),#results.hasChoices .art,#results.hasChoices.alternative #reason{display:none}
   #results.hasChoices .pick{display:block}
-  #results.hasChoices .pick:not(.first){border-color:var(--mint)}
   #results.hasChoices #picks{margin-top:.65rem}
   #results.hasChoices .copy:before{content:attr(data-title);font-weight:750;color:var(--mint)}
-  #results.hasChoices .first .copy:before{color:var(--gold)}
   #reason{margin:.6rem 0}
   #verdict summary{min-height:2.45rem;display:list-item;padding:.55rem 0}
 }
@@ -498,4 +488,158 @@ dialog details label{margin-top:.85rem}
   #mystery{gap:.45rem}
   #mystery>div{height:clamp(5.5rem,27vw,7.6rem)}
   #mystery>div:after{font-size:clamp(2rem,9vw,2.8rem)}
+}
+
+/* Match controls and recommendations */
+#round {margin-top:.75rem}
+#profileButton {max-width:32%; min-height:44px; padding:.5rem .9rem; border-color:#415976; background:#192a40}
+#profileButton:hover {background:#294361; border-color:#9bbfdf}
+@media (min-width:53.01rem) {
+  #round:has(#place:not([hidden])) {min-height:8.75rem; padding:1rem 1.4rem}
+  #results {padding-top:1.1rem}
+}
+@media (max-width:42rem) {
+  #profileButton {font-size:.86rem; padding:.35rem .5rem; gap:.35rem; min-height:40px; max-width:42%}
+}
+@media (max-width:25rem) {
+  #profileButton {font-size:.81rem; padding:.35rem .45rem}
+  #profileButton svg:first-child {display:none}
+}
+
+/* Read the role from the live control, both in the gallery and after selection.
+   Team filters preview their own colors without changing the player's role. */
+body:has(#roles [data-key=support][aria-pressed=true]),
+:is(#roles,#rosterFilter) [data-key=support] {--ink:#6df0c0; --shade:#07564d}
+body:has(#roles [data-key=damage][aria-pressed=true]),
+:is(#roles,#rosterFilter) [data-key=damage] {--ink:#ff937c; --shade:#7a3547}
+body:has(#roles [data-key=tank][aria-pressed=true]),
+:is(#roles,#rosterFilter) [data-key=tank] {--ink:#83caff; --shade:#1c5084}
+#rosterFilter [data-key=all] {--ink:#e0ebf9; --shade:#394e66}
+:is(#roles,#rosterFilter) button {color:var(--text); background:#122137; border-color:#415976}
+#roles button {min-height:44px; font-size:.96rem}
+#roles svg {width:1.15rem; height:1.15rem; color:var(--ink)}
+:is(#roles,#rosterFilter) button:is(:hover,:focus-visible,:active),
+#teamButton:is(:hover,:focus-visible,:active),#copySetup:is(:hover,:focus-visible,:active),
+.toggle:has(input:enabled):is(:hover,:active,:focus-within) {
+  color:white; background:var(--shade); border-color:var(--ink);
+  box-shadow:0 0 .85rem color-mix(in srgb,var(--ink) 17%,transparent)
+}
+:is(#roles,#rosterFilter) button[aria-pressed=true] {
+  background:var(--ink); color:#0d192a; border-color:var(--ink); font-weight:750
+}
+#roles [aria-pressed=true] svg {color:currentColor}
+:is(#roles,#rosterFilter) button:focus-visible {outline:2px solid white; outline-offset:3px}
+#resultsTitle {border-left:.24rem solid var(--ink); padding-left:.63rem}
+#pickHeader.prompt #resultsTitle {border:none; padding-left:0}
+#context,#copySetup,#why {color:var(--ink)}
+body:has(#sides:not([hidden]) [data-key=attack][aria-pressed=true]) #context {color:var(--gold)}
+body:has(#sides:not([hidden]) [data-key=defense][aria-pressed=true]) #context {color:#93d9ff}
+body:has(#sides:not([hidden]) [data-key=""][aria-pressed=true]) #context {color:var(--mint)}
+.toggle {border-radius:.35rem; border:1px solid transparent; padding:.4rem; margin:-.4rem}
+.toggle input:checked+span {background:var(--ink)}
+.toggle input:checked+span::before {background:var(--bg)}
+@media (max-width:53rem) {
+  #roles button {font-size:.87rem; padding:.42rem .45rem; min-height:2.65rem}
+  .options #roles button {flex:1}
+  .toggle {margin:0; padding:.35rem .15rem; min-height:2.65rem}
+  #roleDock .roles svg,.options:has(#teamButton:not([hidden])) #roles svg {display:inline; width:1rem; height:1rem}
+}
+@media (max-width:26rem) {
+  #roles button {font-size:.81rem; padding-inline:.25rem; gap:.28rem}
+  .options #roles button:first-child {flex:1.28}
+}
+@media (max-width:24rem) {
+  .options:has(#teamButton:not([hidden])) #roles svg {display:none}
+  .options #roles {grid-column:1/9}
+}
+@media (max-width:22rem) {
+  #roleDock .roles svg {display:none}
+  #roles button {font-size:.77rem}
+}
+
+/* Rank is independent of the hero being inspected. A personal best in
+   second place uses the role color. Only the map winner gets gold. */
+#picks .pick,#shortlist button {
+  --edge:var(--ink); --dark:#20364e;
+  --mid:color-mix(in srgb,var(--shade) 48%,#305171);
+  --light:color-mix(in srgb,var(--ink) 28%,#305171);
+  --art:linear-gradient(115deg,var(--dark) var(--a,52%),var(--mid) var(--a,52%) var(--b,73%),var(--light) var(--b,73%))
+}
+#picks .pick:first-child,#shortlist button:first-child {
+  --edge:var(--gold); --dark:#3b3336; --mid:#805235; --light:#eda353;
+  --art:linear-gradient(115deg,var(--dark) var(--a,52%),var(--mid) var(--a,52%),#c97e40 var(--b,73%),var(--light) var(--b,73%));
+  border-color:var(--gold)
+}
+#picks .pick {container-type:inline-size}
+#picks .art,#shortlist button {background:var(--art)}
+#picks .art small {color:var(--edge); font-size:.8125rem; letter-spacing:.065em}
+#picks h3 {font:italic 700 clamp(1.8rem,min(10.6cqi,3vw),2.75rem)/1.07 var(--display); letter-spacing:-.03em; text-wrap:balance}
+#picks .identity {max-width:77%; text-shadow:0 2px 6px #041022}
+#picks .art img {width:47%; height:110%; bottom:-6%}
+#picks .art img,#shortlist img {transform-origin:55% 30%}
+#picks .art::after,#shortlist button::before {
+  content:""; position:absolute; inset:auto 0 0; height:3px; z-index:2; pointer-events:none;
+  background:linear-gradient(90deg,var(--edge),white 65%,var(--edge));
+  transform-origin:left; transform:scaleX(var(--lit,0))
+}
+#picks .pick:not(:first-child) .art::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:var(--lit,0);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--shade) 59%,#0e1929) 52%,
+    var(--shade) 52% 73%,color-mix(in srgb,var(--ink) 49%,var(--shade)) 73%)
+}
+#results #picks .pick:is(:active,:focus-within,:has(.calculation[open])),
+#shortlist button:is(:active,:focus-visible,[aria-pressed=true]) {
+  --lit:1; border-color:var(--edge);
+  box-shadow:0 0 0 1px var(--edge),0 0 1.3rem color-mix(in srgb,var(--edge) 27%,transparent)
+}
+@media (hover:hover) {
+  #results #picks .pick:hover,#shortlist button:hover {
+    --lit:1; border-color:var(--edge);
+    box-shadow:0 0 0 1px var(--edge),0 0 1.3rem color-mix(in srgb,var(--edge) 27%,transparent)
+  }
+}
+@media (max-width:53rem) {
+  #shortlist button {--a:35%; --b:64%}
+  #shortlist button[aria-pressed=true] {border-color:var(--edge)}
+  #results.hasChoices #picks .pick {border-color:var(--edge)}
+  #results.hasChoices #picks .copy::before {color:var(--edge)}
+  #results:not(.hasChoices) .pick {display:flex}
+  #results:not(.hasChoices) .art {min-height:8.5rem}
+}
+#mystery>div:not(:first-child) {--rim:var(--ink); --glow:var(--shade)}
+
+/* Keep map fit, positive/negative changes and Attack/Defense semantic. */
+.calculation {border:1px solid transparent; padding:0}
+.calculation>summary {padding:.6rem .7rem; border-radius:.3rem}
+.calculation[open] {padding:0 .7rem .65rem}
+.calculation[open]>summary {margin-inline:-.7rem}
+#extraFit,#caution {background:var(--panel); padding:0; border:1px solid #3a526e; border-radius:.48rem}
+:is(#extraFit,#caution)>summary {
+  color:var(--text); min-height:3.5rem; display:flex; align-items:center; gap:.75rem;
+  padding:.8rem 1.15rem; list-style:none; border-radius:.42rem
+}
+:is(#extraFit,#caution)>summary::-webkit-details-marker {display:none}
+:is(#extraFit,#caution)>summary::after {
+  content:""; width:.55rem; height:.55rem; margin-left:auto; flex:none;
+  border:solid var(--ink); border-width:0 2px 2px 0; transform:rotate(45deg)
+}
+:is(#extraFit,#caution)[open]>summary::after {transform:rotate(225deg)}
+:is(#extraFit,#caution)[open] {padding:0 1.15rem 1rem}
+:is(#extraFit,#caution)[open]>summary {margin-inline:-1.15rem; background:color-mix(in srgb,var(--shade) 22%,#182a42)}
+:is(#extraFit,#caution,.calculation):has(>summary:is(:hover,:active,:focus-visible)) {
+  border-color:var(--ink); box-shadow:0 0 0 1px var(--ink),0 0 .9rem color-mix(in srgb,var(--ink) 18%,transparent)
+}
+:is(#extraFit,#caution,.calculation)>summary:is(:hover,:active,:focus-visible) {
+  background:var(--shade); color:white
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(#roles,#rosterFilter) button,#teamButton,.toggle,#copySetup,#picks .pick,#shortlist button,
+  :is(#extraFit,#caution,.calculation),:is(#extraFit,#caution,.calculation)>summary {
+    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease
+  }
+  #picks .art img,#shortlist img {transform:scale(calc(1 + .13 * var(--lit,0))); transition:transform .25s ease-out}
+  #picks .art::before {transition:opacity .18s ease}
+  #picks .art::after,#shortlist button::before {transition:transform .23s ease-out}
+  :is(#extraFit,#caution)>summary::after {transition:transform .16s ease}
+  #resultsTitle {transition:border-color .16s ease}
 }

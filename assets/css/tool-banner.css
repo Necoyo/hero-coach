@@ -1,0 +1,21 @@
+/* Both tool banners use the original Map Picks title, padding and panel overlap. */
+:root {
+  --banner-height:clamp(12rem,17vw,15.5rem);
+  --banner-padding:2rem 0 3.8rem;
+  --banner-title:clamp(4rem,7.2vw,6.6rem);
+  --banner-gap:.7rem;
+  --banner-overlap:1.7rem;
+}
+@media (max-width:53rem) {
+  :root {--banner-height:10rem; --banner-padding:1.6rem 0 3rem}
+}
+@media (max-width:38rem) {
+  /* Allow two lines of subtitle or career totals without moving the controls. */
+  :root {
+    --banner-height:calc(1.1rem + 3.05rem + .4rem + 2 * 1.38rem + 2.6rem);
+    --banner-padding:1.1rem 0 2.6rem;
+    --banner-title:3.05rem;
+    --banner-gap:.4rem;
+    --banner-overlap:1.4rem;
+  }
+}

@@ -26,7 +26,7 @@ a {color:var(--mint)}
   width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none
 }
 .frame {width:min(74rem,92%); margin:auto; position:relative; max-width:none}
-main.frame {padding:0 0 2.5rem; margin-top:-1.9rem}
+main.frame {padding:0 0 2.5rem; margin-top:calc(-1 * var(--banner-overlap))}
 :where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button,.performance-link {
   all:revert; display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
   font:650 .94rem/1.3 "Segoe UI",sans-serif; color:inherit; background:#192a40;
@@ -64,13 +64,16 @@ main.frame {padding:0 0 2.5rem; margin-top:-1.9rem}
 #playerContext,#linkFeedback {font-size:.875rem; font-weight:450; color:var(--muted); padding:.3rem}
 .panorama {background:linear-gradient(90deg,#091424f0,#0c1a2c94 41%,transparent 86%),
   linear-gradient(0deg,#0e19298f,transparent 58%),var(--scene) center 48%/cover; border-bottom:1px solid var(--line)}
-.panorama .frame {padding:1.65rem 0 3.55rem}
+.panorama .frame {
+  display:flex; flex-direction:column; justify-content:center;
+  min-height:var(--banner-height); padding:var(--banner-padding)
+}
 .wordmark {display:flex; align-items:center; gap:1.3rem; flex-wrap:wrap}
-.panorama h1 {font:italic 700 clamp(3rem,6.6vw,5rem)/1 var(--display); text-transform:uppercase; letter-spacing:-.035em; word-spacing:-.04em}
+.panorama h1 {font:italic 700 var(--banner-title)/1 var(--display); text-transform:uppercase; letter-spacing:-.035em; word-spacing:-.04em}
 .panorama a {text-decoration:none; color:inherit}
 .panorama em {color:var(--gold)}
-#appearance {position:absolute; right:0; bottom:3.45rem; background:#0d1b2ddd; font-size:.88rem}
-#intro,#overviewStats {margin-top:.55rem; font-weight:550; text-shadow:0 2px 4px #00132a}
+#appearance {position:absolute; right:0; bottom:3.8rem; background:#0d1b2ddd; font-size:.88rem}
+#intro,#overviewStats {margin-top:var(--banner-gap); min-height:1.5rem; font-weight:550; text-shadow:0 2px 4px #00132a}
 #overviewStats {display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap}
 #overviewStats div {all:revert; display:flex; flex-direction:row-reverse; gap:.4rem; align-items:baseline}
 #overviewStats :is(strong,small) {all:revert; font-size:.96rem}
@@ -308,10 +311,7 @@ button[role=switch][aria-checked=true]::after {margin-left:1.11rem}
   .wordmark {gap:.8rem}
 }
 @media(max-width:42rem) {
-  .panorama .frame {padding:1rem 0 2.7rem}
-  .panorama h1 {font-size:clamp(2rem,10vw,3rem)}
   .wordmark {gap:.8rem}
-  main.frame {margin-top:-1.55rem}
   #appearance {top:.85rem; bottom:auto; padding:.4rem; width:2.55rem; min-height:2.55rem}
   #appearance span {display:none}
   #overviewStats {gap:.65rem}
@@ -333,6 +333,13 @@ button[role=switch][aria-checked=true]::after {margin-left:1.11rem}
   #performance>summary small {display:none}
   #settings,#profiles {padding:1rem}
   .fold>summary {font-size:.92rem}
+}
+@media(max-width:38rem) {
+  .panorama .frame {justify-content:flex-start}
+  .panorama h1 {font-size:min(var(--banner-title),13vw)}
+  #intro {font-size:.92rem; line-height:1.5; max-width:90%; text-wrap:balance}
+  #overviewStats {row-gap:.1rem}
+  #appearance {top:1.1rem}
 }
 @media(max-width:25rem) {
   .role-options svg {width:.93rem; height:.93rem}
