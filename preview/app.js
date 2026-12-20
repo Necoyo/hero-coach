@@ -12,7 +12,8 @@
   const current = () => Object.keys(data).length > 0;
   let manual = incoming?.view || globalThis.overwatchNav?.preferredRole || null;
   let advice = null;
-  let changing = false;
+  const profiles = ui("profiles");
+  const shortcuts = presetPlayers.map(player => player + ":pc");
   let previousIdentity = "";
 
   // A blank visit must never refresh a preset or restore someone else's
@@ -48,6 +49,53 @@
     ui("copyFallback").hidden = true;
     ui("linkFeedback").textContent = "Personal links include your BattleTag and choices.";
   }
+  function loadPlayer(player,platform,region) {
+    if (profiles.open) profiles.close();
+    globalThis.overwatchNav?.choose();
+    refresh({nextAccount:{player,platform,region}});
+  }
+
+  function submitProfile(input,platform,region) {
+    const player = links.tag(input.value);
+    if (!player) {
+      const message = "Enter your complete BattleTag, including the number after #.";
+      if (profiles.open) {
+        input.setCustomValidity(message);
+        input.reportValidity();
+      } else {
+        notice(message,true);
+        input.focus();
+      }
+      return;
+    }
+    loadPlayer(player,platform.value,region.value);
+  }
+
+  function showProfiles() {
+    toggleMenu(false);
+    ui("quickTag").setCustomValidity("");
+    ui("quickTag").value = ui("battletag").value;
+    ui("quickPlatform").value = ui("platform").value;
+    ui("quickRegion").value = ui("region").value;
+    // Match Map Picks. Show shortcuts on demand, never prefetch a profile.
+    const keys = new Set([...shortcuts, ...Object.keys(savedAccounts)]);
+    const presets = ui("presets");
+    presets.replaceChildren();
+    for (const key of keys) {
+      const [player,platform] = key.split(":");
+      if (!links.tag(player) || !["pc","console"].includes(platform)) continue;
+      const name = player.replace(/-\d+$/, "");
+      const button = node("button", name + (platform === "pc" ? "" : " · Console"));
+      button.type = "button";
+      button.title = player.replace(/-(\d+)$/, "#$1");
+      button.setAttribute("aria-pressed", String(current() && key === accountKey()));
+      button.onclick = () => loadPlayer(player,platform,ui("quickRegion").value);
+      presets.append(button);
+    }
+    if (!current()) ui("playerMenu").setAttribute("aria-expanded", "true");
+    profiles.showModal();
+  }
+
   function updateForm() {
     const loaded = current();
     const id = accountKey() + ":" + account.region;
@@ -55,11 +103,12 @@
       previousIdentity = id;
       showForm();
     }
-    const show = loaded && !changing;
-    ui("accountMenu").hidden = !loaded;
-    ui("profileForm").hidden = show;
-    ui("cancelChange").hidden = !loaded;
-    ui("accountToggle").setAttribute("aria-expanded", String(loaded && changing));
+    ui("loadLabel").hidden = loaded;
+    ui("playerHeading").hidden = !loaded;
+    ui("playerMenu").setAttribute("aria-controls",loaded ? "profilePanel" : "profiles");
+    if (loaded) ui("playerMenu").removeAttribute("aria-haspopup");
+    else ui("playerMenu").setAttribute("aria-haspopup","dialog");
+    ui("profileForm").hidden = loaded;
     ui("intro").hidden = loaded;
     ui("overviewStats").hidden = !loaded;
     ui("welcomeGuide").hidden = loaded || busy;
@@ -83,7 +132,6 @@
       closeInfoPopover(null);
       ui("performance").open = false;
     }
-    changing = false;
     toggleMenu(false);
     // The preview has its own document and no need for the live page's
     // automatic update redirect. Retain the engine's abort and race guards.
@@ -152,6 +200,12 @@
       const icon = selector?.querySelector("svg");
       if (icon) article.querySelector(".role-mark")?.replaceChildren(icon.cloneNode(true));
       const tail = article.querySelector(".role-tail");
+      const ranking = tail.querySelector(".full-role-ranking > summary");
+      if (ranking) {
+        const mark = ui("heroes").querySelector("svg").cloneNode(true);
+        mark.querySelector("use").setAttribute("href","#ranking");
+        ranking.prepend(mark);
+      }
       // The original uses a shared row count across roles. A player with
       // few Tank games must still get one full row of Support picks here.
       for (const card of tail.querySelectorAll(":scope > .pick")) article.insertBefore(card,tail);
@@ -243,29 +297,19 @@
     if (incoming?.invalid) notice("This profile link is incomplete. Enter your full BattleTag.",true);
     ui("accountForm").onsubmit = event => {
       event.preventDefault();
-      const player = links.tag(ui("battletag").value);
-      if (!player) {
-        notice("Enter your complete BattleTag, including the number after #.",true);
-        ui("battletag").focus();
-        return;
-      }
-      globalThis.overwatchNav?.choose();
-      refresh({nextAccount:{player, platform:ui("platform").value, region:ui("region").value}});
+      submitProfile(ui("battletag"), ui("platform"), ui("region"));
     };
-    ui("playerMenu").onclick = () => toggleMenu(ui("profilePanel").hidden);
-    ui("accountToggle").onclick = () => {
-      toggleMenu(false);
-      changing = true;
-      showForm();
-      updateForm();
-      ui("battletag").select();
+    ui("quickProfile").onsubmit = event => {
+      event.preventDefault();
+      submitProfile(ui("quickTag"), ui("quickPlatform"), ui("quickRegion"));
     };
-    ui("cancelChange").onclick = () => {
-      changing = false;
-      showForm();
-      updateForm();
-      ui("headerNotice").hidden = true;
-      ui("playerMenu").focus();
+    ui("quickTag").oninput = () => ui("quickTag").setCustomValidity("");
+    ui("playerMenu").onclick = () => current() ? toggleMenu(ui("profilePanel").hidden) : showProfiles();
+    ui("accountToggle").onclick = showProfiles;
+    ui("cancelChange").onclick = () => profiles.close();
+    profiles.onclose = () => {
+      ui("playerMenu").setAttribute("aria-expanded", "false");
+      ui("playerMenu").focus({preventScroll:true});
     };
     ui("copyProfile").onclick = copyLink;
     document.addEventListener("click", event => {
@@ -301,10 +345,10 @@
       settings.showModal();
     };
     ui("done").onclick = () => settings.close();
-    settings.onclick = event => {
-      if (event.target !== settings) return;
-      const r = settings.getBoundingClientRect();
-      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) settings.close();
+    for (const dialog of [settings,profiles]) dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
     };
     preferences.onchange = () => {
       manual = null;
