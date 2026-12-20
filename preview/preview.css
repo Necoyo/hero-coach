@@ -1,0 +1,355 @@
+/* Keep the existing detailed reports, stat windows and interactive scenes.
+   The preview owns the page layout and the compact recommendation cards. */
+@layer visibility, coach;
+@import url("../assets/css/site.css?v=401a20d39a0c") layer(coach);
+@import url("../assets/css/lobby.css?v=bcc040059a08") layer(coach);
+@import url("../assets/css/landmarks.css?v=43adae413577") layer(coach);
+@import url("../assets/css/hero-inspection.css?v=8abfa186f118") layer(coach);
+@layer visibility {
+  .title-line .advice-basis {margin:0 0 0 auto!important}
+  [hidden], body > #streetWorld, .symbols {display:none!important}
+}
+
+:root {
+  --bg:#0e1929; --panel:#19293e; --muted:#b7c8df; --line:#364c67;
+  --gold:#ffb365; --mint:#87e8da; --text:#f2f7ff;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+}
+html,body {background:var(--bg); color:var(--text); min-height:100%}
+body {font:1rem/1.45 "Segoe UI",sans-serif; margin:0; --bg:#0e1929; --lobby:url('../assets/images/lobby-night.jpg'); --city:url("../assets/images/street-base-wide.jpg"); --scene:var(--lobby)}
+body[data-season=christmas] {--lobby:url('../assets/images/lobby-winter.jpg'); --city:url("../assets/images/street-winter-wide.jpg")}
+body[data-wallpaper=street] {--scene:var(--city)}
+body::before,body::after,main::before,main::after {content:none}
+.sr {position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+a {color:var(--mint)}
+:is(#controls,.rail,#settings,#accountMenu,.title-line,.panorama,.guide-grid) svg {
+  width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none
+}
+.frame {width:min(74rem,92%); margin:auto; position:relative; max-width:none}
+main.frame {padding:0 0 2.5rem; margin-top:-1.9rem}
+:where(.rail,#settings,#accountMenu,.title-line,.panorama) button,.performance-link {
+  all:revert; display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+  font:650 .94rem/1.3 "Segoe UI",sans-serif; color:inherit; background:#192a40;
+  min-height:44px; border:1px solid #415976; border-radius:5px; cursor:pointer; padding:.5rem .9rem; box-sizing:border-box
+}
+:where(.rail,#settings,#accountMenu,.title-line,.panorama) button:hover,.performance-link:hover {border-color:#9bbfdf; background-color:#294361}
+:where(.rail,#settings,#accountMenu,.title-line,.panorama) button:disabled {opacity:.65; cursor:progress}
+:where(.rail,#settings,#accountMenu) button.primary,.role-options button[aria-pressed=true] {
+  background:var(--gold); border-color:#ffd08c; color:#101929; font-weight:750
+}
+:where(.rail,#settings) button.primary:hover,.role-options button[aria-pressed=true]:hover {background:#ffc481}
+:focus-visible {outline:3px solid #90e9ff; outline-offset:3px}
+:is(.rail,#settings,#accountMenu,.fold,.rank-menu) :is(input,select) {
+  display:block; min-width:0; width:100%; min-height:44px; border:1px solid #49617e; border-radius:5px;
+  background:#0d192a; color:var(--text); font:400 1rem "Segoe UI",sans-serif; margin-top:.3rem; padding:.55rem .7rem
+}
+:is(.rail,#settings,.fold,.rank-menu) label {display:block; min-width:0; color:inherit; font:600 .9rem "Segoe UI",sans-serif}
+#battletag::placeholder {color:#b4c6de}
+:where(.panorama,.guide-grid,#welcomeGuide,.title-line,#settings) :is(h1,h2,h3,p) {all:revert; display:block; margin:0; color:inherit; font-family:inherit}
+:is(#welcomeGuide,.title-line,#settings) h2 {font:700 clamp(1.3rem,2.4vw,1.75rem)/1.2 "Segoe UI",sans-serif; letter-spacing:-.03em}
+
+/* Navigation and banner */
+#accountMenu {position:relative; max-width:32%}
+#playerMenu {max-width:100%}
+#playerMenu svg:first-child {color:var(--gold)}
+#playerHeading {overflow:hidden; white-space:nowrap; text-overflow:ellipsis; display:block}
+#playerHeading span {color:var(--muted); font-weight:450}
+#profilePanel {
+  position:absolute; right:0; top:calc(100% + .6rem); width:min(19rem,92vw); max-height:80dvh;
+  overflow:auto; background:#15253a; box-shadow:0 1rem 2rem #060d1daa; border:1px solid #506989; border-radius:8px;
+  display:grid; gap:.35rem; padding:.8rem; font-size:.94rem
+}
+#profilePanel a {color:var(--mint); justify-content:center}
+#playerContext,#linkFeedback {font-size:.875rem; font-weight:450; color:var(--muted); padding:.3rem}
+.panorama {background:linear-gradient(90deg,#091424f0,#0c1a2c94 41%,transparent 86%),
+  linear-gradient(0deg,#0e19298f,transparent 58%),var(--scene) center 48%/cover; border-bottom:1px solid var(--line)}
+.panorama .frame {padding:1.65rem 0 3.55rem}
+.wordmark {display:flex; align-items:center; gap:1.3rem; flex-wrap:wrap}
+.panorama h1 {font:italic 700 clamp(3rem,6.6vw,5rem)/1 var(--display); text-transform:uppercase; letter-spacing:-.035em; word-spacing:-.04em}
+.panorama a {text-decoration:none; color:inherit}
+.panorama em {color:var(--gold)}
+.wordmark .compare {color:#e1eaff; background:#0d1b2dbb; border:1px solid #8da7c35c; padding:.38rem .6rem; font-size:.84rem; font-weight:600; border-radius:.3rem}
+.compare:hover {color:var(--mint); text-decoration:underline}
+#appearance {position:absolute; right:0; bottom:3.45rem; background:#0d1b2ddd; font-size:.88rem}
+#intro,#overviewStats {margin-top:.55rem; font-weight:550; text-shadow:0 2px 4px #00132a}
+#overviewStats {display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap}
+#overviewStats div {all:revert; display:flex; flex-direction:row-reverse; gap:.4rem; align-items:baseline}
+#overviewStats :is(strong,small) {all:revert; font-size:.96rem}
+#overviewStats small {color:#d5e0f0; font-weight:450}
+.rail {background:#192a40; border:1px solid #485f7d; border-radius:8px; box-shadow:0 6px 16px #04132735; gap:.875rem}
+#profileForm {all:revert; display:block; margin-bottom:1.4rem}
+#accountForm {display:flex; flex-wrap:wrap; padding:1rem 1.25rem; align-items:end}
+#accountForm label {flex:1}
+#accountForm label:first-child {flex:2}
+#loadProfile {min-width:11.2rem}
+#tagHint {display:flex; gap:.7rem; flex-wrap:wrap; align-items:baseline; margin:1rem 0; color:var(--muted); font-size:.94rem}
+#tagHint details,#tagHint summary,#tagHint p {all:revert; display:block; max-width:36rem; margin:0}
+#tagHint p {margin-top:.45rem}
+#tagHint summary {cursor:pointer; color:var(--mint); font-weight:600}
+#headerNotice {all:revert; display:block; background:#15263a; border:1px solid var(--line); padding:.9rem 1rem; border-radius:.4rem; margin:0 0 1rem}
+#headerNotice p {margin:0; font-size:.95rem; color:var(--text)}
+#headerNotice #privacyHelp {margin-top:.5rem}
+#headerNotice .error {color:#ffb9ab}
+#welcomeGuide {margin:2rem 0}
+.guide-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-top:1rem}
+.guide-grid>div {background:var(--panel); border:1px solid var(--line); padding:1.25rem; border-radius:8px}
+.guide-grid h3 {display:flex; align-items:center; gap:.55rem; line-height:1.25; font-size:1.12rem}
+.guide-grid svg {color:var(--gold)}
+.guide-grid p,#settings p {color:var(--muted); margin-top:.5rem}
+.fold {all:revert; display:block; padding:0; border-top:1px solid var(--line); margin:0; font-size:.95rem; overflow-wrap:anywhere}
+.fold>summary {all:revert; display:list-item; color:var(--text); font-weight:650; padding:1rem 0; cursor:pointer}
+.fold>summary:hover {color:var(--mint)}
+.fold[open] {padding-bottom:1rem}
+.fold>p,.fold>details p {color:#d1dfed; max-width:80ch; font-size:.94rem}
+.fold>details>summary {color:var(--gold); font-size:.94rem}
+#profileProvider {max-width:23rem}
+footer {all:revert; border-top:1px solid var(--line); padding:1.75rem 0; display:flex; justify-content:space-between; color:var(--muted); gap:.8rem; flex-wrap:wrap; font-size:.88rem}
+
+/* Role chooser and Less Aim switch */
+#controls,.role-options,.title-line,#roleLabel,.settings-top {display:flex; align-items:center; flex-wrap:wrap}
+#controls {padding:.75rem .875rem}
+.role-options {gap:.4rem}
+.role-options button {min-width:6.85rem; background:#122137}
+#openStats {margin-left:auto}
+#openStats,#personalToggle {background:none; border-color:transparent; color:var(--mint); padding:.45rem}
+#openStats:hover,#personalToggle:hover {background:#243a55}
+#personalToggle,#christmasToggle {position:relative; color:var(--text); gap:.65rem}
+button[role=switch]::before {content:""; width:2.5rem; height:1.45rem; border-radius:2rem; background:#425670}
+button[role=switch]::after {content:""; position:absolute; width:1.07rem; height:1.07rem; top:50%; transform:translateY(-50%); left:.7rem; border-radius:50%; background:#edf4fc}
+button[role=switch][aria-checked=true]::before {background:var(--mint)}
+button[role=switch][aria-checked=true]::after {margin-left:1.05rem; background:#0b2433}
+#settings {width:min(26rem,92%); color:var(--text); padding:1.4rem; background:#15263a; border:1px solid #4d6581; border-radius:.6rem; max-height:92dvh; overflow:auto}
+#settings::backdrop {background:#030b1acd}
+.settings-top {justify-content:space-between; margin-bottom:1rem}
+#settings #done {font-size:1.5rem; width:44px}
+#settings p {font-size:.9rem}
+#settings h3 {margin-top:1.25rem}
+.walls {display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin:.6rem 0}
+.walls button {height:6rem; align-items:end; padding:.5rem; font-size:.88rem; text-shadow:0 1px 5px #051128; background:linear-gradient(transparent,#071320ed),var(--lobby) center/cover}
+#wallpaperStreet {background-image:linear-gradient(transparent,#071320ed),var(--city)}
+.walls button[aria-pressed=true] {outline:2px solid var(--gold); outline-offset:-2px}
+#settings #christmasToggle {display:flex; background:none; padding:.45rem; margin:1rem 0; border-color:transparent}
+#settings #openStreet {width:100%}
+
+/* Summary and rank controls */
+.advice {all:revert; display:block; margin:1.3rem 0 1rem}
+.title-line {gap:1rem}
+.title-line .advice-basis {all:revert; display:block; margin:0 0 0 auto}
+.title-line .advice-basis>summary {all:revert; display:block; color:var(--mint); font-weight:650; font-size:.94rem; cursor:pointer; padding:.45rem 0}
+.title-line summary::after {content:none}
+#roleLabel {gap:.6rem; color:var(--muted); font-size:.94rem}
+#roleLabel b,.strongest-role-badge {all:revert; font-size:.9rem; font-weight:650; color:var(--gold)}
+#pickStatus {all:revert; display:block; margin:.6rem 0 0; color:var(--muted); font-size:.94rem}
+#pickStatus:empty,#roleLabel:empty {display:none}
+.goal-settings {all:revert; display:block; position:relative}
+.goal-settings>summary {all:revert; display:block; padding:.4rem 0; color:var(--muted); font-weight:600; cursor:pointer}
+.goal-settings>summary::after {content:" ▾"; font-size:.85em}
+.goal-settings>summary:hover {color:var(--text)}
+.rank-menu {all:revert; box-sizing:border-box; display:grid; gap:.6rem; position:absolute; z-index:2; width:min(21rem,92vw); max-height:60dvh; overflow:auto;
+  padding:1rem; top:100%; left:0; border-radius:.4rem; border:1px solid #506989; background:#15253a; box-shadow:0 10px 24px #020a18aa}
+.rank-menu small,.rank-override p {font:400 .86rem/1.4 "Segoe UI",sans-serif; color:var(--muted)}
+.rank-override {font-size:.9rem}
+#recommendations,#recommendations :where(article,.role-header,.role-intro,.role-heading,.rank-flow,.current-rank,.role-tail,.pick,.hero-stats-entry,.hero-stats-entry>summary,.hero-stats-title,.hero-stats-art,.hero-stats-art img,.pick-name,.pick-info,.coach-pair,.coach-signal,.coach-label,.coach-signal strong,.hero-stats-action,.trial-heading,.flex-choice,.flex-label,.pick-footer) {
+  all:revert; box-sizing:border-box; display:block; min-width:0; margin:0
+}
+#recommendations :is(.pick,.hero-stats-entry>summary,.pick-name,.role-header,.flex-choice,.hero-stats-action,.role-heading,.pick-info,.coach-signal,.hero-stats-art,.hero-stats-title)::before,
+#recommendations :is(.pick,.hero-stats-entry>summary,.pick-name,.role-header,.flex-choice,.role-heading,.pick-info,.coach-signal,.hero-stats-art,.hero-stats-title)::after {content:none}
+#recommendations {display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; margin-top:.9rem}
+#recommendations article {display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr)); gap:1rem; align-content:start}
+#recommendations .role-header {display:none}
+#recommendations[data-visible-role=all] {grid-template-columns:repeat(3,minmax(0,1fr))}
+#recommendations[data-visible-role=all] article {grid-template-columns:minmax(0,1fr)}
+#recommendations[data-visible-role=all] .role-header {display:grid; gap:.25rem; padding:.25rem .4rem}
+#recommendations :is(.role-heading,.rank-flow,.current-rank) {display:flex; align-items:center; gap:.45rem; flex-wrap:wrap}
+#recommendations .role-heading {font-size:1.2rem; font-weight:700}
+#recommendations .role-mark {all:revert; color:var(--gold)}
+#recommendations .strongest-role-badge {margin-left:auto}
+#recommendations .rank-flow {justify-content:space-between; color:var(--muted); font-size:.9rem}
+#recommendations .current-rank small {display:none}
+#recommendations .rank-icon {all:revert; width:1.65rem; height:1.65rem}
+#recommendations .current-rank strong {all:revert; font-weight:600}
+#recommendations .rank-menu {left:auto; right:0; width:min(21rem,85vw)}
+#recommendations article:first-child .rank-menu {left:0; right:auto; transform:translateX(-40%)}
+
+/* Pick cards use the portraits, signals, confidence and dialogs from the
+   shared advice engine. The card width also changes in All roles. */
+#recommendations .pick,#recommendations .flex-choice {
+  position:relative; border:1px solid var(--line); background:var(--panel); border-radius:8px;
+  overflow:hidden; container-type:inline-size
+}
+#recommendations .pick {display:flex; flex-direction:column; cursor:pointer}
+#recommendations .pick:hover,#recommendations .flex-choice:has(summary:hover) {border-color:#7eabc9}
+#recommendations :is(.pick,.flex-choice):focus-within {outline:2px solid #90e9ff; outline-offset:3px}
+#recommendations :is(.dismiss-pick,.flex-dismiss) {
+  all:revert; box-sizing:border-box; position:absolute; top:.5rem; right:.5rem; width:2.05rem; height:2.05rem;
+  display:grid; place-items:center; border-radius:5px; background:#0a1a2ed9; color:#f1f6fc;
+  border:1px solid #b0cbe85c; cursor:pointer; font:500 1.4rem/1 "Segoe UI",sans-serif; z-index:1
+}
+#recommendations :is(.dismiss-pick,.flex-dismiss):hover {background:#9e4139}
+#recommendations .hero-stats-entry>summary {
+  position:relative; display:flex; align-items:end; overflow:hidden; min-height:8.4rem;
+  background:linear-gradient(115deg,#20364e 0 51%,#325474 51% 66%,#416886 66%);
+  list-style:none; cursor:pointer; padding:1rem 1.15rem; color:var(--text)
+}
+#recommendations .hero-stats-art {position:absolute; right:-3%; top:-.4rem; width:min(49%,11rem); height:100%}
+#recommendations .hero-stats-art img {width:100%; height:auto; aspect-ratio:1; object-fit:cover}
+#recommendations .hero-stats-title {position:relative; z-index:1; text-shadow:0 2px 6px #041022; pointer-events:none}
+#recommendations :is(.place,.coach-label,.flex-label) {font-size:.8125rem; font-weight:750; letter-spacing:.065em; text-transform:uppercase}
+#recommendations .pick-name {font:italic 700 clamp(1.7rem,10.6cqi,2.7rem)/1.07 var(--display); text-transform:uppercase; letter-spacing:-.03em; margin-top:.28rem; text-wrap:balance}
+#recommendations .pick-info {display:flex; flex:1; flex-direction:column; padding:1rem 1.15rem; gap:.65rem}
+#recommendations .coach-pair {display:grid; gap:.68rem}
+#recommendations .coach-signal {display:grid; gap:.12rem}
+#recommendations .coach-label {color:var(--mint)}
+#recommendations .focus .coach-label,#recommendations .flex-label {color:var(--gold)}
+#recommendations .coach-signal strong {font:500 1rem/1.4 "Segoe UI",sans-serif; color:var(--text)}
+#recommendations .advice-confidence {all:revert; font:600 .85rem/1.4 "Segoe UI",sans-serif; color:#ffe0b6}
+#recommendations .hero-stats-action {display:flex; align-items:center; justify-content:space-between; color:var(--mint); font-weight:650; font-size:.94rem; gap:.5rem}
+#recommendations .hero-stats-action::after {content:"›"; font:400 1.5rem/1 "Segoe UI",sans-serif; color:inherit}
+#recommendations .pick>.hero-stats-action {margin:0 1.15rem; padding:.65rem 0 .8rem; border-top:1px solid var(--line)}
+#recommendations .role-tail {grid-column:1/-1; display:grid; gap:.9rem; align-content:start}
+#recommendations .flex-choice>.coach-pair {display:none}
+#recommendations .flex-choice:not(:has(.trial-heading)) {padding:1rem}
+#recommendations .trial-heading .advice-confidence {display:block; margin-top:.12rem}
+#recommendations .trial-heading summary {background:transparent; min-height:5rem; padding:.6rem 3.8rem .6rem 6.7rem; gap:.7rem; align-items:center}
+#recommendations .trial-heading .hero-stats-art img {height:100%}
+#recommendations .trial-heading .hero-stats-art {left:0; top:0; width:5.5rem; background:linear-gradient(115deg,#2c4a69,#3e607b)}
+#recommendations .trial-heading .pick-name {font-size:1.65rem; margin-top:0}
+#recommendations .trial-heading .hero-stats-action {margin-left:auto}
+#recommendations .flex-dismiss {top:1.45rem; right:.85rem}
+#recommendations .full-role-ranking,#performance {background:#162539; padding:0 1rem; border-radius:6px; border:1px solid var(--line); min-width:0}
+#recommendations .full-role-ranking>summary,#performance>summary {display:list-item; color:var(--text); font:650 .96rem/1.4 "Segoe UI",sans-serif; cursor:pointer; padding:.84rem 0}
+#recommendations .full-role-ranking>summary:hover,#performance>summary:hover {color:var(--mint)}
+#performance {margin-bottom:1.5rem; scroll-margin-top:1rem}
+#performance>summary small {margin-left:.5rem; color:var(--muted); font-weight:450}
+#performance .panel {font-size:.875rem; padding:0 .25rem .8rem; background:none; border:none}
+.performance-link {margin-bottom:.75rem; width:100%; color:var(--mint)}
+
+@container (max-width:23rem) {
+  #recommendations .hero-stats-entry>summary {min-height:6.7rem; padding:.9rem}
+  #recommendations .hero-stats-art {width:9rem}
+  #recommendations .pick-info {padding:.8rem .9rem}
+  #recommendations .coach-signal {grid-template-columns:4.7rem 1fr; align-items:baseline}
+  #recommendations .coach-label {font-size:.7rem}
+  #recommendations .coach-signal strong {font-size:.9rem}
+  #recommendations .pick>.hero-stats-action {margin:0 .9rem; padding:.52rem 0 .65rem}
+}
+@container (max-width:29rem) {
+  #recommendations .trial-heading summary {display:grid; grid-template-columns:1fr; padding:.65rem 2.8rem .65rem 5.85rem; gap:.3rem}
+  #recommendations .trial-heading .hero-stats-art {width:5.2rem; height:100%}
+  #recommendations .trial-heading .hero-stats-action {margin:0; justify-content:start; font-size:.86rem}
+  #recommendations .flex-dismiss {right:.4rem; top:.6rem}
+}
+@media(max-width:60rem) {
+  #controls {gap:.6rem}
+  .role-options button {min-width:0; padding:.5rem .65rem}
+  #accountForm {padding:1rem}
+  #accountForm label {flex:1 1 7rem}
+  #accountForm label:first-child {flex:2 1 12rem}
+  #accountMenu {max-width:48%}
+  #playerHeading span {display:none}
+  #recommendations,#recommendations article {gap:.7rem}
+  #recommendations .role-heading {font-size:1.04rem}
+  #recommendations .strongest-role-badge {font-size:.8rem}
+  .guide-grid {gap:.65rem}
+  .guide-grid>div {padding:1rem}
+}
+@media(max-width:52rem) {
+  #controls {display:grid; gap:.3rem; padding:.6rem; grid-template-columns:repeat(4,1fr)}
+  .role-options {display:contents}
+  #controls button {font-size:.88rem; padding:.35rem; gap:.3rem}
+  #controls #personalToggle {grid-column:1/3; justify-self:start; gap:.55rem; padding-inline:.45rem}
+  #controls #openStats {grid-column:3/5; justify-self:end; white-space:nowrap}
+  #recommendations[data-visible-role=all],#recommendations article,.guide-grid {grid-template-columns:minmax(0,1fr)}
+  #recommendations article:first-child .rank-menu {left:auto; right:0; transform:none}
+  #recommendations[data-visible-role=all] article+article {margin-top:1.5rem}
+  #recommendations[data-visible-role=all] .role-header {border-top:1px solid var(--line); padding:.75rem .25rem 0}
+  #recommendations .role-heading {font-size:1.25rem}
+  #accountForm {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem}
+  #accountForm label:first-child,#accountForm button {grid-column:span 2}
+  #roleLabel .goal-settings {position:static}
+  #roleLabel .rank-menu {inset:auto 0 auto auto; top:100%; width:min(21rem,100%)}
+  .title-line {position:relative; gap:.7rem}
+  #tagHint {gap:.3rem}
+  .wordmark {gap:.8rem}
+}
+@media(max-width:42rem) {
+  .panorama .frame {padding:1rem 0 2.7rem}
+  .panorama h1 {font-size:clamp(2rem,10vw,3rem)}
+  .wordmark {gap:.8rem}
+  .wordmark .compare {font-size:.75rem; padding:.32rem .38rem}
+  main.frame {margin-top:-1.55rem}
+  #appearance {top:.85rem; bottom:auto; padding:.4rem; width:2.55rem; min-height:2.55rem}
+  #appearance span {display:none}
+  #overviewStats {gap:.65rem}
+  #overviewStats div {gap:.25rem}
+  #intro,#overviewStats :is(strong,small) {font-size:clamp(.75rem,3.44vw,.9rem)}
+  #accountForm {padding:.9rem}
+  #playerMenu {font-size:.86rem; padding:.35rem .5rem; gap:.35rem; min-height:40px}
+  #tagHint,.guide-grid p {font-size:.9rem}
+  #welcomeGuide {margin:1.5rem 0}
+  .advice {margin:.9rem 0}
+  .title-line {gap:.15rem .6rem; justify-content:space-between}
+  .title-line .advice-basis {order:1}
+  .title-line .advice-basis>summary,#roleLabel,#roleLabel b {font-size:.83rem}
+  #roleLabel {order:2; width:100%}
+  #resetSuggestions {order:3; font-size:.85rem; min-height:38px}
+  #pickStatus {font-size:.85rem}
+  #recommendations {margin-top:.45rem}
+  #performance {padding:0 .7rem}
+  #performance>summary small {display:none}
+  #settings {padding:1rem}
+  .fold>summary {font-size:.92rem}
+}
+@media(max-width:25rem) {
+  .role-options svg {display:none}
+  #controls button {font-size:.81rem; padding:.3rem 0}
+  #playerMenu svg:first-child {display:none}
+  .wordmark .compare {font-size:.7rem}
+  #overviewStats {gap:.5rem}
+}
+@media(max-width:22rem) {
+  .wordmark {gap:.63rem}
+  .wordmark .compare {font-size:.65rem; padding:.22rem}
+  #overviewStats small {font-size:.68rem}
+  #overviewStats strong {font-size:.74rem}
+  #overviewStats {gap:.38rem}
+  #roleLabel,#roleLabel b,.title-line .advice-basis>summary {font-size:.77rem}
+}
+
+#heroDetail {scroll-margin-top:1rem}
+@media (max-width:28rem) {
+  :is(.window-content,#heroDetail) .impact-table thead th {font-size:clamp(.6rem,2.95vw,.75rem); padding-inline:2px}
+  #heroDetail .impact-table {min-width:18.3rem}
+  #heroDetail .impact-table :is(td,th,td strong) {font-size:.72rem; padding-inline:1px}
+  #heroDetail .impact-table :is(th,td) small {font-size:.68rem}
+  #heroDetail .impact-table thead th {font-size:.65rem}
+  #heroDetail .impact-table th:first-child {width:29%}
+  #heroDetail .impact-table th:nth-child(2) {width:19%}
+  #heroDetail .impact-table th:nth-child(3) {width:25%}
+  #heroDetail .impact-table th:nth-child(4) {width:27%}
+  .window-content .impact-table th:first-child {width:31%}
+  .window-content .impact-table th:nth-child(3) {width:25%}
+}
+/* Leave room for the name and badge on shorter cards and small phones. */
+@container (max-width:19rem) {
+  #recommendations .hero-stats-art {width:8.5rem; right:-6%}
+  #recommendations .pick-name {font-size:1.55rem}
+  #recommendations .place {font-size:.72rem}
+}
+
+/* Align comparisons when every role has three picks. Shorter lists
+   keep their natural height and the trial immediately follows the picks. */
+@media(min-width:52.01rem) {
+  @supports (grid-template-rows:subgrid) {
+    #recommendations.compare-rows[data-visible-role=all] .pick {min-height:min-content}
+    #recommendations.compare-rows[data-visible-role=all] article {
+      grid-row:span 5;
+      grid-template-rows:subgrid;
+    }
+  }
+}
+#recommendations .strongest-role-badge::before {content:none}
+@media(prefers-reduced-motion:no-preference) {
+  button[role=switch]::after {transition:margin-left .16s ease,background-color .16s ease}
+  button[role=switch]::before,.role-options button {transition:background-color .16s ease}
+}
