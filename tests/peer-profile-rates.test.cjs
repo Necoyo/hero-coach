@@ -28,7 +28,13 @@ test('the collector publishes ability benchmark inputs only in the observed mode
       competitive:{career_stats:{[hero]:block(2800,{players_protected_avg_per_10_min:0})}}
     }}
   };
+  for(const [mode,value] of [['quickplay',0],['competitive',7]]){
+    payload.stats.pc[mode].career_stats[hero].push({category:'average',stats:[{key:'deaths_avg_per_10_min',value}]});
+  }
   const tank=extract(payload,'Peer-1234','pc',hero,'tank');
+  assert.equal(tank.metrics['core:quickplay:deaths'],0);
+  assert.equal(tank.metrics['core:competitive:deaths'],7);
+  assert.equal(tank.metrics['core:competitive:damage'],undefined);
   const protection='utility:players_protected_avg_per_10_min';
   assert.equal(tank.metrics[abilityPeerKey({key:protection,mode:'competitive'},'tank')],0);
   assert.equal(tank.metrics[abilityPeerKey({key:protection,mode:'quickplay'},'tank')],undefined);

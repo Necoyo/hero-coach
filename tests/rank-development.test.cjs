@@ -167,7 +167,7 @@ test('real elimination rates reach the comparison table for all roles', () => {
   assert.equal(run("eliminations('torbjorn','damage').value"),16);
   assert.equal(run("eliminations('mercy','support').value"),0);
   assert.equal(run("eliminations('sigma','tank').value"),null);
-  assert.equal(run("eliminations('mizuki','support').baseline"),10.3);
+  assert.equal(run("eliminations('mizuki','support').baseline"),null,'a ranked average cannot grade Quick Play');
 });
 
 test('missing Competitive details do not erase a substantial Quick Play record', () => {
@@ -188,6 +188,8 @@ test('missing Competitive details do not erase a substantial Quick Play record',
     const benchmark=(average)=>({average,n:17000,source:'counterwatch'});
     referenceCache[referenceKey(hero.key)]={version:2,state:'ready',at,own:{},current:{
       division:'platinum',scope:'target-rank',source:'counterwatch',matches:17000,
+      careerMetrics:Object.fromEntries(Object.entries({healing:8000,damage:6500,deaths:6,elims:15,assists:10})
+        .map(([k,median])=>[k,{median,n:100,q25:.8*median,q75:1.2*median}])),
       metrics:{healing:benchmark(8000),damage:benchmark(6500),deaths:benchmark(6),
         elims:benchmark(15),assists:benchmark(10),'utility:knockback_kills_avg_per_10_min':benchmark(2)}
     }};
@@ -1075,7 +1077,7 @@ test('tank protection adds one measured contribution with matched peers and a sh
   assert.equal(result.unmatched,false);
 });
 
-test('all roles pool measured modes and prefer the Competitive target for abilities', () => {
+test('all roles compare abilities in the measured mode before combining results', () => {
   const run=dashboard();
   for(const [role,key,field] of [
     ['support','lifeweaver','players_saved'],['damage','mei','enemies_frozen'],['tank','reinhardt','earthshatter_stuns']
@@ -1108,18 +1110,90 @@ test('all roles pool measured modes and prefer the Competitive target for abilit
       return {initial,scored:after.rows.find(r=>r.key===metric),shown:rows.find(r=>r.key===metric),context:rows.find(r=>r.key===context),fallback};
     })()`);
     assert.equal(result.initial.value,7);
-    assert.equal(result.initial.baseline,20);
+    assert.equal(result.initial.baseline,9);
     assert.equal(result.initial.scored,true);
     assert.equal(result.initial.modeSample.mode,'quickplay');
-    assert.equal(result.initial.abilityScope.benchmarkMode,'competitive');
-    assert.equal(result.scored.baseline,20);
+    assert.equal(result.initial.abilityScope.benchmarkMode,'career');
+    assert.equal(result.scored.baseline,8);
+    assert.ok(result.scored.effect>0,'the Quick Play gain outweighs the short ranked shortfall');
     assert.equal(result.shown.value,(7*12000+3*2000)/14000);
     assert.equal(result.shown.abilityScope.mode,null);
-    assert.equal(result.shown.abilityScope.benchmarkMode,'competitive');
+    assert.equal(result.shown.abilityScope.benchmarkMode,'matched');
+    assert.deepEqual(Array.from(result.shown.abilityScope.breakdown,p=>p.baseline),[6,20]);
     assert.equal(result.context.baseline,1.5);
     assert.equal(result.context.scored,false);
-    assert.equal(result.fallback.baseline,9);
-    assert.equal(result.fallback.abilityScope.benchmarkMode,'career');
+    assert.ok(Math.abs(result.fallback.baseline-45/7)<1e-8);
+    assert.deepEqual(Array.from(result.fallback.abilityScope.breakdown,p=>p.benchmarkMode),['quickplay','career']);
+  }
+});
+
+test('every hero uses separate peer gaps, a bounded ranked emphasis and measured playtime',()=>{
+  const run=dashboard();
+  const results=run(`catalog.map(hero=>{
+    const key=hero.role==='support'?'healing':'damage';
+    const peer=median=>({median,n:50,q25:median*.8,q75:median*1.2});
+    const group={metrics:{[key]:peer(90),['core:quickplay:'+key]:peer(100),['core:competitive:'+key]:peer(200)}};
+    function compare(games,seconds,ranked){
+      const samples=[{mode:'quickplay',seconds:12000,games:25,value:100},{mode:'competitive',seconds,games,value:ranked}];
+      return matchedMetric(hero.role,group,key,samples,samples);
+    }
+    const strong=compare(25,12000,240),poor=compare(25,12000,160);
+    const brief=compare(1,600,1000),swaps=compare(25,1200,1000);
+    group.metrics[key]={source:'counterwatch',average:180,n:2000};
+    const mixed=compare(25,12000,180);
+    return {strong,poor,brief,swaps,mixed};
+  })`);
+  assert.ok(results.length>0);
+  for(const {strong,poor,brief,swaps,mixed} of results){
+    assert.equal(strong.value,170);
+    assert.equal(strong.peer.median,150);
+    assert.equal(strong.breakdown[1].weight,.75);
+    assert.ok(strong.effect>.25&&poor.effect<-.25);
+    for(const early of [brief,swaps]){
+      assert.equal(early.mode,'quickplay');
+      assert.equal(early.effect,0);
+    }
+    assert.equal(mixed.effect,0);
+    assert.deepEqual(Array.from(mixed.breakdown,p=>p.baseline),[100,180]);
+  }
+});
+
+test('one secondary weakness can coexist with useful survival, but passive play cannot',()=>{
+  const run=dashboard();
+  for(const role of ['support','damage','tank']){
+    const result=run(`(()=>{
+      const hero={role:'${role}'};
+      const primary=hero.role==='support'?'healing':'damage';
+      const score=(main,other)=>contributionContext(hero,[
+        {key:primary,effect:main,weight:.3},
+        {key:'elims',effect:other,weight:.15},
+        {key:'deaths',effect:.9,weight:.3}
+      ]).survivalFactor;
+      return [score(.4,-1),score(-1,1),score(-1,-1),score(.4,1)];
+    })()`);
+    assert.ok(result[0]>.65&&result[0]<=result[3]);
+    assert.equal(result[1],0);
+    assert.equal(result[2],0);
+  }
+});
+
+test('more evidence strengthens positive gaps without awarding playtime alone',()=>{
+  const run=dashboard();
+  for(const role of ['support','damage','tank']){
+    const result=run(`(()=>{
+      const hero={key:'example',role:'${role}'},key=hero.role==='support'?'healing':'damage';
+      const peer={n:60,median:10,q25:8,q75:12};
+      referenceResult=()=>({own:{},current:{scope:'same-rank',metrics:{[key]:peer,deaths:peer}}});
+      function assess(games,value){
+        combinedHero=()=>({games_played:games,time_played:games*600});
+        personalRates=()=>({[key]:value,deaths:10});
+        return performanceAssessment(hero).rankingScore;
+      }
+      return [assess(15,13),assess(100,13),assess(100,10),assess(15,7),assess(100,7)];
+    })()`);
+    assert.ok(result[0]>0&&result[1]>result[0]);
+    assert.equal(result[2],0);
+    assert.equal(result[3],result[4]);
   }
 });
 

@@ -23,6 +23,18 @@ async function loadPlayer(name){
   await run('loadAllMeta(true)');
   await run('loadReference()');
   assert(run("referenceBatch[account.player.toLowerCase()+'|pc']?.state==='ready'"),'Missing benchmark');
+  // Check every hero, including unplayed heroes outside the recommendation pool.
+  const checks=run(`catalog.map(hero=>{
+    const assessment=performanceAssessment(hero),evidence=adviceEvidence(hero);
+    const valid=assessment.rows.every(row=>{
+      if(![row.value,row.baseline,row.weight,row.effect,row.confidence].every(Number.isFinite))return false;
+      const parts=row.comparison?.breakdown;
+      return !parts||(Math.abs(parts.reduce((sum,p)=>sum+p.weight,0)-1)<1e-8&&
+        parts.every(p=>p.benchmarkMode===p.mode||p.benchmarkMode==='career'));
+    });
+    return valid&&(evidence.level!=='supported'||(evidence.games>0&&!evidence.early&&Number.isFinite(assessment.rankingScore)));
+  })`);
+  assert(checks.length&&checks.every(Boolean),'Invalid hero assessment or mismatched mode');
   return run('('+function(){
     const roles=['support','damage','tank'].map(role=>{
       const raw=eligiblePicks(role),division=roleRank(role);
@@ -33,7 +45,7 @@ async function loadPlayer(name){
           index:h.parts?.total??null,games:h.stats.games_played,smaller:!!h.smallerSample,
           aimFit:h.aimFit,reason:adviceEvidence(h.hero).reason}))};
     });
-    return {name,roles,sources:Object.keys(data),at:Date.now()};
+    return {name,roles,sources:Object.keys(data),heroChecks:catalog.length,at:Date.now()};
   }.toString()+')()');
 }
 async function collect(){
@@ -73,6 +85,7 @@ function verify(src){
   run('applyMapUpdates()');
   const api=run('({mapOrder,roundPlan,mapSections,hasSides,personalGap,mapEvidence,heroGuide,reviewSources,rateConflict})');
   const count={profiles:src.profiles.length,whole:0,contexts:0,heroContexts:0,lineups:0,missingTables:0};
+  count.heroChecks=src.profiles.reduce((sum,p)=>sum+(p.heroChecks||0),0);
   assert.deepEqual(Array.from(src.profiles,p=>p.name),names);
   for(const tables of Object.values(src.rates))count.missingTables+=Object.values(tables).filter(t=>!t.length).length;
   for(const m of src.maps){

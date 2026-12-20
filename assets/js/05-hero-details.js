@@ -80,7 +80,7 @@ function renderRoster() {
   comparison.append(node("small",meta ? "Pick rate " + percent(meta.pickrate) + " · Ban rate " + percent(meta.banrate) + " · population context only; win rate is the main population input" : "Population stats are missing for this hero and selection."));
   comparison.append(infoPopover("About this comparison",node("p","Career stats and meta may cover different periods and game variants. This difference does not assess your rank.")));
   detail.append(comparison);
-  detail.append(infoPopover("About the measurements",node('p',"Quick Play and Competitive both count. Ability rates use your measured time in both modes and compare with Competitive peers when enough are available. Short samples are shown as context.")));
+  detail.append(infoPopover("About the measurements",node('p',"Quick Play and Competitive both count. We compare each mode separately, using career medians if matching peers are scarce. Rates reflect measured time. Established Competitive results carry extra weight in the ranking.")));
 }
 function developmentPanel(hero){
  const division=developmentDivision(hero.role),rank=division==='champion'?'Champion':division==='grandmaster'?'Grandmaster':ranks[division];
@@ -101,6 +101,7 @@ function developmentPanel(hero){
  return infoPopover('Development towards '+rank,box);
 }
 function meaningfulMetric(m){
+ if(m?.comparison?.breakdown?.length>1&&m.effect*m.difference*(m.key==='deaths'?-1:1)<0)return false;
  const floor=(m?.key?.startsWith('utility:')||m?.protection)?.1:.5;
  return Number.isFinite(m?.difference)&&Math.abs(m.difference)>=Math.max(floor,Math.abs(m.baseline)*.05)&&Math.abs(m.effect)>=.25;
 }
@@ -111,13 +112,13 @@ function contributionContext(hero,rows){
  const primary=rows.find(r=>r.key===(hero.role==='support'?'healing':'damage'));
  const output=rows.filter(r=>r.key!=='deaths'&&r.weight>0),weight=output.reduce((n,r)=>n+r.weight,0);
  const effect=weight?output.reduce((n,r)=>n+r.effect*r.weight,0)/weight:null;
- const weakPrimary=primary&&primary.effect<0&&meaningfulMetric(primary);
- const credit=Boolean(primary)&&!weakPrimary&&effect!==null&&effect>=-.12;
- // Survival is meaningful when the hero's role-critical output is at peer level;
- // requiring a second unrelated output metric wrongly rejected damage + survival.
+ // Limit the influence of one outlying stat on survival only. Its full
+ // shortfall still counts in its own area. Idle play earns no survival bonus.
+ const balanced=weight?output.reduce((sum,r)=>sum+Math.max(-.5,r.effect)*r.weight,0)/weight:0;
  const clamp=value=>Math.max(0,Math.min(1,value));
- const survivalFactor=primary&&effect!==null?clamp((effect+.12)/.40)*clamp((primary.effect+.45)/.45):0;
- return {credit:survivalFactor>0,survivalFactor,canPraiseSurvival:credit,effect,primary,outputs:output};
+ const survivalFactor=primary?Math.min(clamp((balanced+.30)/.45),clamp((primary.effect+.65)/.55)):0;
+ const canPraiseSurvival=survivalFactor>=.5&&!(primary.effect<0&&meaningfulMetric(primary));
+ return {credit:survivalFactor>0,survivalFactor,canPraiseSurvival,effect,primary,outputs:output};
 }
 function comparisonRows(hero,a=performanceAssessment(hero)){
  const orders={support:['healing','damage','deaths','assists','finals','elims'],tank:['damage','mitigation','deaths','finals','elims'],damage:['damage','finals','deaths','elims']};
@@ -135,22 +136,24 @@ function comparisonRows(hero,a=performanceAssessment(hero)){
   const observed=samples.filter(({mode})=>Number.isFinite(modeMetrics[mode]?.[key]));
   const sample=observed[0];
   const alternate=!measured?abilities.find(item=>item.key===key):null;
-  const b=alternate?.peer||a.group?.metrics?.[key];
+  const core=!measured&&a.group&&referenceLabels[key]?coreComparison(hero.role,a.group,key,samples,measurements):undefined;
+  const b=core===null?null:core?.peer||alternate?.peer||a.group?.metrics?.[key];
   const singleMode=observed.length===1&&(samples.length>1||own[key]===undefined)?{mode:sample.mode,...rateSample(observed)}:null;
-  const compared=measured?.abilityScope||measured?.protection||(alternate?{mode:alternate.mode,benchmarkMode:alternate.benchmarkMode,...alternate.sample}:null);
-  const modeSample=compared?.mode?compared:singleMode;
-  const value=measured?.abilityScope||measured?.protection?measured.value:alternate?.value??own[key]??(modeSample?modeMetrics[modeSample.mode][key]:null);
+  const compared=measured?.comparison||measured?.abilityScope||measured?.protection||(alternate?{mode:alternate.mode,benchmarkMode:alternate.benchmarkMode,breakdown:alternate.breakdown,...alternate.sample}:null);
+  const modeSample=compared?.mode&&(samples.length>1||!referenceLabels[key])?compared:singleMode;
+  const value=measured?.value??core?.value??alternate?.value??own[key]??(modeSample?modeMetrics[modeSample.mode][key]:null);
   const peer=benchmarkValue(b),baseline=measured?measured.baseline:b?.n>=3&&Number.isFinite(peer)?peer:null;
   const n=measured?.n||b?.n||0;
   const difference=baseline!==null&&(compared||own[key]!==undefined)?value-baseline:null;
-  return {key,label:metricName(key,hero),value,baseline,n,source:measured?.source||b?.source,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null,modeSample,abilityScope:compared};
+  return {key,label:metricName(key,hero),value,baseline,n,source:measured?measured.source:b?.source,difference,percent:difference!==null&&baseline!==0?difference/Math.abs(baseline)*100:null,scored:Number.isFinite(measured?.points),effect:measured?.effect??null,modeSample,comparison:compared,abilityScope:measured?.abilityScope||(!referenceLabels[key]?compared:null)};
  });
 }
 const rareRateFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
-const abilityBenchmarkLabels={competitive:'Competitive peers',quickplay:'Quick Play peers',combined:'Competitive + Quick Play peers',career:'Career median'};
+const abilityBenchmarkLabels={matched:'Mode-specific comparison',competitive:'Competitive peers',quickplay:'Quick Play peers',combined:'Competitive + Quick Play peers',career:'Career median'};
 function comparisonVerdict(m,canPraiseSurvival){
  if(m.value!==null&&(m.abilityScope||m.modeSample)?.early)return {label:'Short personal sample',tone:'tentative'};
  if(m.difference===null)return null;
+ if(m.comparison?.breakdown?.length>1&&m.effect*m.difference*(m.key==='deaths'?-1:1)<0)return {label:'Mixed by mode',tone:'neutral'};
  if(m.n>0&&m.n<10)return {label:'Small peer sample',tone:'tentative'};
  if(!m.scored||!Number.isFinite(m.effect))return {label:'Context only',tone:'tentative'};
  if(m.key==='deaths'&&m.difference<0&&!canPraiseSurvival)return {label:'Fewer deaths',tone:'neutral'};
@@ -179,16 +182,27 @@ function comparisonTable(hero,a=performanceAssessment(hero)){
   const context=allDamage?'Includes non-hero targets · context only':partialAssists?'Partial assist count · context only'
     :abilityContext?'Public profile · ability stat'
     :(ability||m.key==='mitigation')&&m.n===0&&m.value!==null?'Your stat only · peer benchmark pending':'No usable references';
-  const sample=m.abilityScope?abilityBenchmarkLabels[m.abilityScope.benchmarkMode]+' · '+benchmarkSample(m)
-    :m.source==='counterwatch'?'Counterwatch 5v5 Ranked avg · '+benchmarkSample(m)
-   :(community?'Career median · ':'')+benchmarkSample(m);
-  label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored||missingMitigation?'':' · context only'):m.n?'Only '+m.n+' references':context));
+  const breakdown=m.comparison?.breakdown;
+  const sample=m.source==='counterwatch'?'Counterwatch 5v5 Ranked avg · '+benchmarkSample(m)
+    :m.comparison?abilityBenchmarkLabels[m.comparison.benchmarkMode]+' · '+benchmarkSample(m)
+    :(community?'Career median · ':'')+benchmarkSample(m);
+  if(breakdown?.length>1){
+   for(const part of breakdown){
+    const target=part.source==='counterwatch'?'Ranked avg':part.benchmarkMode==='career'?'career median':'peer median';
+    label.append(node('small',modes[part.mode]+' · '+target+' · '+benchmarkSample(part)));
+   }
+  }else label.append(node('small',thinAbility?m.n+' of '+minimum+' peers needed to score':m.n>=3?sample+(m.scored||missingMitigation?'':' · context only'):m.n?'Only '+m.n+' references':context));
   if(missingMitigation)label.append(node('small',m.baseline!==null?'Benchmark only. Your public profile doesn’t report MIT.':'Your public profile doesn’t report MIT.'));
   const rare=(ability||abilityContext)&&[m.value,m.baseline].some(v=>v>0&&v<1);
   const needsDetail=m.difference!==null&&m.difference!==0&&fmt(m.value)===fmt(m.baseline);
   const format=rare||needsDetail?rareRateFormat.format:fmt;
   const you=node('td',m.value===null?(missingMitigation?'—':'Missing'):format(m.value),m.value===null?'missing-value':'your-value'),peer=node('td',m.baseline===null?'—':format(m.baseline),m.baseline===null?'missing-value':'peer-value'),gap=node('td','','metric-gap');
-  if(m.modeSample){
+  if(breakdown?.length>1){
+   for(const part of breakdown){
+    you.append(node('small',format(part.value)));
+    peer.append(node('small',format(part.baseline)));
+   }
+  }else if(m.modeSample){
    const {mode,games,seconds}=m.modeSample;
    const count=games>0?fmt(games)+(games===1?' game':' games'):null;
    you.append(node('small',[modes[mode]+' only',count,heroPlaytime(seconds)].filter(Boolean).join(' · ')));
@@ -319,6 +333,7 @@ function pickExplanation(item){
  if(close)box.append(node('p',close.name+' is close to third place, within '+(item.hero.role==='support'?rareRateFormat.format(close.gap)+' support ranking points':fmt(close.gap)+' index points')+'.','comparison-scope'));
  const cohort=a.scope==='same-rank'?'Same hero · same role rank':a.scope==='target-rank'?'Same hero · Platinum baseline for an unranked role':a.scope==='mixed-rank'?'Same hero · mixed ranks (limited comparison)':'Compatible comparison pending';
  box.append(node('p',cohort,'comparison-scope'));
+ if(a.rows.some(r=>r.comparison?.breakdown.length>1))box.append(node('small','Totals reflect time played. Each mode is compared separately. Established Competitive performance counts more in your ranking.','comparison-note'));
  box.append(nextRankGuidance(item.hero));
  box.append(node('small','Higher output and fewer deaths are signals, not proof of fight impact. Low deaths only receive positive scoring credit when measured contribution holds up.','comparison-note'));
  if(a.state==='unavailable')box.append(node('p',a.reason));

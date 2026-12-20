@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),crypto=require('node:crypto');
-const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, peerMaxAge, peerGroup, tankProtectionLimits} = require('../assets/js/00-peer-profiles.js');
+const {extract, competitiveRankSet, normalizeRankRecord, heroes, friends, excludedReference, peerMaxAge, peerGroup, tankProtectionLimits} = require('../assets/js/00-peer-profiles.js');
 const HOUR=3600000;
 const validDivisions=new Set(['bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','champion']);
 const commonNames=['Player','Adventurer','Hero','Shadow','Luna','Alex','Nova','Ghost','Phoenix','Loki','Zero','Ace','Wolf','Dragon','Ninja','Angel','Raven','Sam','Max','John','Jack','Mike','David','Chris','Sky','Star','Echo','Kai','Yuki','Sakura','Kira','Ryu','Neko','Mochi','Cookie','Potato','Blue','Red','Green','Orange','Purple','Pink','Happy','Lucky','Mercy','Moira','Ana','Genji','Hanzo','Reinhardt','Tracer','Dva','Sigma','Lucio','Kiriko','Juno','Brigitte','Widowmaker','Soldier','Reaper','Maya','Nyx','Rain','Snow','Frost','Blaze','Storm','Moon','Sun','Chill','Sleepy','Dream','Night','Demon','Doom','Angel','Falcon','Tiger','Bear','Panda','Kitty','Cat','Fox','Bee','Dog','Hunter','Silent','Unknown','Anonymous','Mystic','Cosmic','Galaxy','Eclipse','Light','Dark','Void','Silver','Gold','Platinum'];
@@ -222,7 +222,7 @@ async function main(){
    }
   }catch(e){errors++;console.log('Discovery page unavailable: '+e.message);}
  }
- let names=Object.entries(state.names).filter(([,n])=>now-n.at>12*HOUR).sort(([a,x],[b,y])=>x.at-y.at||hash(a+state.run).localeCompare(hash(b+state.run)));
+ let names=Object.entries(state.names).filter(([name,n])=>!excludedReference(name)&&now-n.at>12*HOUR).sort(([a,x],[b,y])=>x.at-y.at||hash(a+state.run).localeCompare(hash(b+state.run)));
  // Balance open name searches with leaderboard-observed names so discovery is
  // not dominated by the highest-ranked accounts.
  const tankNames=targetedTankNames(names,coverageBefore,now,36);
@@ -252,7 +252,7 @@ async function main(){
  const previousTimes=new Map();for(const r of [...old.pc,...old.console])previousTimes.set(rowIdentity(r),Math.max(previousTimes.get(rowIdentity(r))||0,r.at));
  const observedAt=e=>previousTimes.get(hash(identity(e.id)))||0;
  for(const e of Object.values(state.players))if(observedAt(e))e.usable=true;
- const eligible=Object.values(state.players).filter(e=>!e.retryAt||e.retryAt<=now).filter(e=>now-(e.checkedAt||observedAt(e))>(saved?24:3)*HOUR);
+ const eligible=Object.values(state.players).filter(e=>!excludedReference(e.id)&&!excludedReference(e.name)).filter(e=>!e.retryAt||e.retryAt<=now).filter(e=>now-(e.checkedAt||observedAt(e))>(saved?24:3)*HOUR);
  // Backfill scope for known tank measurements once, then rotate older profiles.
  const retained=e=>observedAt(e)>0&&now-observedAt(e)<peerMaxAge-4*24*HOUR;
  const priority=e=>{const at=e.checkedAt||observedAt(e);if(saved&&!e.protectionChecked&&protectionBackfill.has(hash(identity(e.id))))return 7;if(!saved&&at&&e.usable&&now-at<4*24*HOUR)return 6;if(!retained(e)&&e.usable&&observedAt(e))return 5;if(!at&&e.observed)return 4;if(!at&&e.sourceUpdatedAt&&now-e.sourceUpdatedAt<90*24*HOUR)return 3;if(!at)return 2;return retained(e)?0:1;};
