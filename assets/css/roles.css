@@ -120,21 +120,21 @@
 #recommendations .hero-stats-art img {transform-origin:55% 30%}
 #recommendations .flex-choice .hero-stats-entry>summary::after {height:2px}
 #recommendations .full-role-ranking:has(>summary:is(:hover,:focus-visible,:active)),
-#performance:has(>summary:is(:hover,:focus-visible,:active)) {
+:is(#performance,.coach-help):has(>summary:is(:hover,:focus-visible,:active)) {
   border-color:var(--role-ink);
   box-shadow:0 0 0 1px var(--role-ink),0 0 .9rem color-mix(in srgb,var(--role-ink) 18%,transparent)
 }
-#recommendations .full-role-ranking[open]>summary,#performance[open]>summary {
+#recommendations .full-role-ranking[open]>summary,:is(#performance,.coach-help)[open]>summary {
   background:color-mix(in srgb,var(--role-shade) 22%,#182a42);
   border-radius:5px 5px 0 0
 }
 #recommendations .full-role-ranking>summary:is(:hover,:focus-visible,:active),
-#performance>summary:is(:hover,:focus-visible,:active) {
+:is(#performance,.coach-help)>summary:is(:hover,:focus-visible,:active) {
   background:color-mix(in srgb,var(--role-shade) 60%,#182a42);
   color:white
 }
 #performance>summary:is(:hover,:focus-visible) small {color:var(--text)}
-#recommendations .full-role-ranking>summary:focus-visible,#performance>summary:focus-visible {
+#recommendations .full-role-ranking>summary:focus-visible,:is(#performance,.coach-help)>summary:focus-visible {
   outline:2px solid white; outline-offset:3px
 }
 
@@ -171,9 +171,9 @@
   }
   #recommendations .pick .hero-stats-entry>summary::before {transition:opacity .18s ease}
   #recommendations .hero-stats-entry>summary::after {transition:transform .23s ease-out}
-  #recommendations .full-role-ranking,#performance {transition:border-color .16s ease, box-shadow .16s ease}
-  #recommendations .full-role-ranking>summary,#performance>summary {transition:background-color .16s ease}
-  #recommendations .full-role-ranking>summary::after,#performance>summary::after {transition:transform .16s ease}
+  #recommendations .full-role-ranking,:is(#performance,.coach-help) {transition:border-color .16s ease, box-shadow .16s ease}
+  #recommendations .full-role-ranking>summary,:is(#performance,.coach-help)>summary {transition:background-color .16s ease}
+  #recommendations .full-role-ranking>summary::after,:is(#performance,.coach-help)>summary::after {transition:transform .16s ease}
   #advice {transition:border-color .16s ease}
   #recommendations article {transition:opacity .18s ease}
   @starting-style {#recommendations article {opacity:.78}}

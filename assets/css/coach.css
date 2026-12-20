@@ -22,18 +22,18 @@ body[data-wallpaper=street] {--scene:var(--city)}
 body::before,body::after,main::before,main::after {content:none}
 .sr {position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
 a {color:var(--mint)}
-:is(#controls,.rail,#settings,#accountMenu,.title-line,.panorama,.guide-grid) svg {
+:is(#controls,.rail,#settings,#accountMenu,.title-line,.panorama,.guide-grid,.health-action) svg {
   width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none
 }
 .frame {width:min(74rem,92%); margin:auto; position:relative; max-width:none}
 main.frame {padding:0 0 2.5rem; margin-top:calc(-1 * var(--banner-overlap))}
-:where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button,.performance-link {
+:where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button,.performance-link,.health-action {
   all:revert; display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
   font:650 .94rem/1.3 "Segoe UI",sans-serif; color:inherit; background:#192a40;
   min-height:44px; border:1px solid #415976; border-radius:.35rem; cursor:pointer; padding:.5rem .9rem; box-sizing:border-box
 }
-:where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button:hover,.performance-link:hover {border-color:#9bbfdf; background-color:#294361}
-:where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button:disabled {opacity:.65; cursor:progress}
+:where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button:hover,.performance-link:hover,.health-action:hover {border-color:#9bbfdf; background-color:#294361}
+:where(.rail,#settings,#profiles,#accountMenu,.title-line,.panorama) button:disabled,.health-action:disabled {opacity:.65; cursor:progress}
 :where(.rail,#settings,#accountMenu) button.primary {
   background:var(--gold); border-color:#ffd08c; color:#101929; font-weight:750
 }
@@ -104,6 +104,68 @@ main.frame {padding:0 0 2.5rem; margin-top:calc(-1 * var(--banner-overlap))}
 .fold>p,.fold>details p {color:#d1dfed; max-width:80ch; font-size:.94rem}
 .fold>details>summary {color:var(--gold); font-size:.94rem}
 #profileProvider {max-width:23rem}
+/* Hero Coach guide and profile health share the ranking disclosure treatment. */
+.coach-help:not([data-tone]) {--role-ink:var(--mint); --role-shade:#1e525a}
+main :is(#recommendationHelp,#connectionPanel) {margin:0 0 .85rem; scroll-margin-top:1rem}
+main :is(#recommendationHelp,#connectionPanel)[open] {padding-bottom:.35rem}
+.coach-help>summary::-webkit-details-marker {display:none}
+.coach-help .pick-guide {grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; margin:1rem 0}
+.pick-guide>div {padding:1rem; border-top:2px solid var(--role-ink)}
+.pick-guide .guide-win {--role-ink:var(--gold)}
+.pick-guide .guide-trial {--role-ink:var(--trial-ink)}
+.pick-guide h3 {font-size:1rem; color:var(--role-ink); align-items:flex-start}
+.pick-guide p {font-size:.92rem; color:#d1dfed}
+.help-list details {all:revert; display:block; border-top:1px solid var(--line)}
+.help-list summary {all:revert; display:flex; align-items:center; gap:1rem; min-height:46px; padding:.55rem .1rem;
+  font:600 .94rem/1.35 "Segoe UI",sans-serif; color:var(--text); cursor:pointer; box-sizing:border-box}
+.help-list summary::after {all:unset; content:"+"; color:var(--role-ink); font-size:1.15rem; margin-left:auto}
+.help-list details[open] summary::after {content:"−"}
+.help-list summary:is(:hover,:focus-visible),.help-list details[open] summary {color:var(--role-ink)}
+.help-list p,.health-overview p {margin:0 0 1rem; max-width:76ch; color:#c9d8ec; font-size:.93rem; line-height:1.5}
+.help-list p strong {color:var(--text)}
+.help-list #aimHeroTiers {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem}
+.help-list #aimHeroTiers p {margin:.3rem 0 .8rem}
+#connectionPanel>summary {flex-wrap:wrap}
+main #connectionPanel>summary::after {margin-left:.5rem}
+.health-status {--signal:var(--muted); color:var(--signal); display:inline-flex; align-items:center;
+  gap:.5rem; font-size:.88rem; font-weight:600; margin:0}
+#healthStatus {margin-left:auto}
+.health-status::before {content:""; width:.5rem; height:.5rem; flex:none; border-radius:50%; background:var(--signal)}
+.health-status[data-state=ok] {--signal:#6df0c0}
+.health-status:is([data-state=limited],[data-state=pending],[data-state=missing]) {--signal:var(--gold)}
+.health-status[data-state=error] {--signal:#ff937c}
+.health-overview {padding:1rem .15rem; color:var(--text)}
+.health-heading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem}
+.health-heading strong {font-size:1.04rem}
+.health-heading p {margin:.22rem 0 0}
+.health-action {color:var(--role-ink); background:#102036}
+#healthRows {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:1rem 0 .7rem;
+  border-radius:6px; border:1px solid var(--line); background:var(--line); gap:1px; overflow:hidden}
+#healthRows>div {display:grid; gap:.3rem; padding:.9rem; background:#102036; align-content:start}
+#healthRows dt {font-size:.93rem; font-weight:600}
+#healthTime {color:var(--muted); font-size:.86rem}
+#connectionAdvanced select {margin:.4rem 0 .6rem}
+.health-diagnostics {background:#102036; border-radius:.4rem; padding:.85rem 1rem; margin-bottom:.8rem}
+.health-diagnostics p,.health-diagnostics small {margin:.35rem 0; font-size:.87rem; max-width:none}
+.health-diagnostics .error {color:#ffb6a8}
+.health-diagnostics a {margin-left:.4rem}
+@media (max-width:1100px) {
+  .coach-help .pick-guide {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #healthRows {grid-template-columns:1fr}
+  #healthRows>div {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; padding:.7rem .85rem}
+}
+@media (max-width:640px) {
+  .coach-help .pick-guide,.help-list #aimHeroTiers {grid-template-columns:1fr}
+  .help-list #aimHeroTiers {gap:0}
+  .coach-help .pick-guide {gap:.6rem; margin:.8rem 0}
+  .pick-guide>div {padding:.85rem}
+  main #connectionPanel>summary {display:grid; grid-template-columns:auto 1fr auto; gap:.15rem .65rem}
+  #connectionPanel>summary::after {grid-column:3; grid-row:1 / 3}
+  #connectionPanel>summary>svg {grid-row:1 / 3}
+  #healthStatus {grid-column:2; margin-left:0; font-size:.82rem}
+  #healthRows dt,#healthRows .health-status {font-size:.84rem}
+  .health-action {width:100%}
+}
 footer {all:revert; border-top:1px solid var(--line); padding:1.75rem 0; display:flex; justify-content:space-between; color:var(--muted); gap:.8rem; flex-wrap:wrap; font-size:.88rem}
 
 /* Role chooser and Less Aim switch */
@@ -228,24 +290,24 @@ button[role=switch][aria-checked=true]::after {margin-left:1.11rem}
 #recommendations .trial-heading .hero-stats-action {margin-left:auto}
 #recommendations .flex-dismiss {top:1.45rem; right:.85rem}
 /* Primary drill-downs. Use the same clickable surface and arrow in both. */
-#recommendations .full-role-ranking,#performance {
+#recommendations .full-role-ranking,:is(#performance,.coach-help) {
   --inset:1rem;
   margin:0; background:#162539; padding:0 var(--inset); border-radius:6px; border:1px solid #425976; min-width:0
 }
-#recommendations .full-role-ranking>summary,#performance>summary {
+#recommendations .full-role-ranking>summary,:is(#performance,.coach-help)>summary {
   display:flex; align-items:center; box-sizing:border-box; gap:.68rem; min-height:3.5rem; border-radius:5px;
   margin-inline:calc(-1 * var(--inset)); padding:.75rem var(--inset); list-style:none;
   color:var(--text); font:650 1.02rem/1.35 "Segoe UI",sans-serif; cursor:pointer
 }
-#recommendations .full-role-ranking>summary svg,#performance>summary svg {
+#recommendations .full-role-ranking>summary svg,:is(#performance,.coach-help)>summary svg {
   color:var(--role-ink); width:1.35rem; height:1.35rem; flex:none;
   stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; fill:none
 }
-#recommendations .full-role-ranking>summary::after,#performance>summary::after {
+#recommendations .full-role-ranking>summary::after,:is(#performance,.coach-help)>summary::after {
   content:""; flex:none; margin:0 .28rem .25rem auto; width:.54rem; height:.54rem;
   border:solid var(--role-ink); border-width:0 2px 2px 0; transform:rotate(45deg)
 }
-#recommendations .full-role-ranking[open]>summary::after,#performance[open]>summary::after {
+#recommendations .full-role-ranking[open]>summary::after,:is(#performance,.coach-help)[open]>summary::after {
   transform:rotate(225deg); margin-block:.25rem 0
 }
 #performance {margin-bottom:1.5rem; scroll-margin-top:1rem}
@@ -329,7 +391,7 @@ button[role=switch][aria-checked=true]::after {margin-left:1.11rem}
   #resetSuggestions {order:3; font-size:.85rem; min-height:38px}
   #pickStatus {font-size:.85rem}
   #recommendations {margin-top:.45rem}
-  #performance {--inset:.7rem}
+  :is(#performance,.coach-help) {--inset:.7rem}
   #performance>summary small {display:none}
   #settings,#profiles {padding:1rem}
   .fold>summary {font-size:.92rem}

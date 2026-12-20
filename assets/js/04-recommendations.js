@@ -592,7 +592,7 @@ function renderProfileRoleAdvice(advice){
  }
  const strongestNote=strongest
   ?strongest.label+' has '+strongest.standoutCount+' heroes ahead in multiple areas against their same-hero benchmarks.'
-  :'The strongest-role badge appears when a role has at least two standout heroes and a clear lead.';
+  :'The strongest-role badge appears when several heroes stand out and the role has a clear lead.';
  panel.replaceChildren(cell('Queue',queue,queue&&!ready?'Best starting point':'',hasEstablished?'Practice first':'Need more data'),
   cell('Practice',practice,practiceNote,'Start in Quick Play'),node('p',strongestNote));
 }
@@ -653,7 +653,7 @@ function renderAdvice() {
 
     if (profileError && profile) context.append(node("small","Rank from saved profile data."));
     const roleEntry = metaEntry(role);
-    if (!metaEntry(role)) context.append(node("small","No recent rank win-rate data (maximum age: 72 hours); refresh to calculate recommendations."));
+    if (!metaEntry(role)) context.append(node("small","Recent win rates for this rank are unavailable. Try refreshing your stats."));
     else if(Date.now()-metaEntry(role).at>86400000) context.append(node("small","Saved rank win-rate data is over 24 hours old; refreshing is recommended."));
     if (!usableMeta(metaCache[metaKey("competitive",goalFor(role))])) context.append(node("small","Target-rank win-rate data is missing; using your current rank as the baseline."));
     if (metaErrors[metaKey("competitive",roleRank(role))]) context.append(node("small","Population stats refresh failed; saved stats remain visible."));
@@ -699,8 +699,11 @@ function renderAdvice() {
       const details=node('div');
       details.append(comparisonTable(flex.hero),coachingSignals(flex.hero),node('strong','Why this trial'),node('p',explanation),evidencePanel(flex.hero));
       details.append(node('p',"Rank win rate "+(flex.meta?percent(flex.meta.winrate):"unavailable")+'. '+flex.assessment.note));
-      if(flex.source){const sourceAssessment=performanceAssessment(flex.source.hero);details.append(node('p','Source assessment: '+sourceAssessment.reason+'. '+(sourceAssessment.strengths[0]?'Measured strength: '+sourceAssessment.strengths[0].label+'.':'Transfer is based on shared mechanics only; no measured strength is established.')));}
-      if(flex.source)details.append(node('p',"Source hero "+flex.source.hero.name+': '+percent(winrate(flex.source.stats))+" wins over "+fmt(flex.source.stats.games_played)+" games. Shared traits suggest a learning opportunity, not proven transferable aim or a guarantee."+(flex.source.hero.role!==role?" Different role: transfer weight is halved.":'')));
+      if(flex.source){
+        const strength=performanceAssessment(flex.source.hero).strengths[0];
+        if(strength)details.append(node('p','One of your strengths on '+flex.source.hero.name+' is '+strength.label.toLowerCase()+'.'));
+      }
+      if(flex.source)details.append(node('p',flex.source.hero.name+' · '+percent(winrate(flex.source.stats))+' wins over '+fmt(flex.source.stats.games_played)+' games. Shared skills can give you a starting point on a new hero.'+(flex.source.hero.role!==role?' The change of role may take practice.':'')));
       top.append(infoPopover(flex.hero.name+' · Full stats',details,flex.hero,{name:flex.hero.name}),dismiss);
     }else flexPanel.append(emptyTrialPanel(trial));
     tail.append(flexPanel);

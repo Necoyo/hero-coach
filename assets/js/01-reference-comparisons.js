@@ -582,10 +582,11 @@ function renderReferences(hero){
  const source=node('a','Counterwatch ranked benchmarks');
  source.href='https://www.counterwatch.gg/stats/overwatch/tier-list?type=Ranked&view=stats';
  source.target='_blank';source.rel='noopener noreferrer';
- const sourceLine=node('p','Primary PC reference: ');sourceLine.append(source,document.createTextNode('. Competitive stats can use 5v5 Ranked match averages. Public profiles supply mode-specific and career medians. Match counts can include repeat players. Console and unavailable comparisons use the public-profile pool.'));
- details.append(sourceLine,node('p','Quick Play and Competitive are compared separately before the results are combined. Each role uses its own Competitive rank for comparison. An unranked role uses a Platinum baseline until its own rank is available. Mixed-rank career comparisons provide context.'),node('p','Personal metric contribution: '+(a.state==='unavailable'?'Unavailable — '+a.reason:fmt(a.score)+' points. '+a.reason)+'. Larger gaps in role-critical stats count more.'));
- const r=referenceResult(hero.key);if(r?.poolPlayers)details.append(node('p','Shared pool: '+r.poolPlayers+' unique public profiles. Your comparison uses only compatible same-hero measurements; the total pool is not your sample size.'+(r.cohortCap?' A maximum of '+r.cohortCap+' players per hero/rank/season is retained.':'')));if(r)details.append(node('p',(r.shared?'Shared GitHub reference cache. ':'Direct browser reference collection. ')+'Reference check: '+date(r.poolAt||r.at)+'. Known current role rank does not establish historical rank or Quick Play MMR. Reference players are a collected sample, not the whole player population.'));
- if(r?.anonymous)details.append(node('p','Published benchmarks contain group statistics. Your comparison excludes your entire name group so your own results cannot enter the median.'));
+ const sourceLine=node('p','On PC, we can compare Competitive stats with ');sourceLine.append(source,document.createTextNode('. These are match averages, so a player can appear more than once.'));
+ details.append(sourceLine,node('p','Public profiles supply peer medians for both modes. We use your role rank when available and Platinum as a fallback. Mixed ranks give context when a closer match is unavailable.'));
+ const r=referenceResult(hero.key);
+ if(r)details.append(node('p','Comparisons checked · '+date(r.poolAt||r.at)+'. Each stat shows its own sample size. Public data can’t tell us your hidden Quick Play rating.'));
+ if(r?.anonymous)details.append(node('p','Your profile is excluded from the group used to calculate these medians.'));
  for(const p of a.group?.players||[]){const link=node('a',(p.name||p.tag.replace(/-(\d+)$/,'#$1'))+' · '+fmt(p.hours)+' h');link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';const line=node('p');line.append(link);details.append(line);}panel.append(details);return panel;
 }
 

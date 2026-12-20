@@ -101,6 +101,7 @@
 
   function updateForm() {
     const loaded = current();
+    renderCoachHealth();
     const id = accountKey() + ":" + account.region;
     if (previousIdentity !== id) {
       previousIdentity = id;
@@ -115,6 +116,7 @@
     ui("intro").hidden = loaded;
     ui("overviewStats").hidden = !loaded;
     ui("welcomeGuide").hidden = loaded || busy;
+    if (!loaded) for (const section of document.querySelectorAll(".coach-help")) delete section.dataset.tone;
     ui("result").hidden = !loaded;
     ui("snapshots").hidden = !account.player;
     ui("metaStatus").hidden = !loaded;
@@ -148,6 +150,7 @@
     const view = manual || defaultView();
     board.dataset.visibleRole = view;
     ui("result").dataset.tone = view;
+    for (const section of document.querySelectorAll(".coach-help")) section.dataset.tone = view;
     buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.pickRole === view)));
     for (const article of board.children) article.hidden = view !== "all" && !article.classList.contains(view);
     const count = board.querySelectorAll("article." + view + " .pick").length;
@@ -293,6 +296,10 @@
     showForm();
     updateForm();
     if (!account.player) syncControls();
+    ui("healthAction").onclick = () => account.player ? refresh({checkSite:true}) : showProfiles();
+    ui("connectionPanel").addEventListener("toggle", () => {
+      if (ui("connectionPanel").open) renderCoachHealth();
+    });
     if (incoming?.player || update?.account?.player) globalThis.overwatchNav?.choose();
     if (incoming?.invalid) notice("This profile link is incomplete. Enter your full BattleTag.",true);
     ui("accountForm").onsubmit = event => {
