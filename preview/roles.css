@@ -1,0 +1,147 @@
+/* Preview palette. Use the same role shades in both selectors, the
+   recommendation columns, the roster and the corresponding full stats. */
+:root {
+  --top-art:linear-gradient(115deg,#3b3336 52%,#805235 52%,#c97e40 73%,#eda353 73%);
+  --trial-ink:#dcb4ff;
+  --trial-shade:#513775;
+}
+:is([data-tone=support],[data-pick-role=support],[data-role=support],article.support,.role-advice-cell.support),
+#performance:has([data-role=support][aria-pressed=true]) {
+  --role-ink:#6df0c0;
+  --role-shade:#07564d;
+}
+:is([data-tone=damage],[data-pick-role=damage],[data-role=damage],article.damage,.role-advice-cell.damage),
+#performance:has([data-role=damage][aria-pressed=true]) {
+  --role-ink:#ff937c;
+  --role-shade:#7a3547;
+}
+:is([data-tone=tank],[data-pick-role=tank],[data-role=tank],article.tank,.role-advice-cell.tank),
+#performance:has([data-role=tank][aria-pressed=true]) {
+  --role-ink:#83caff;
+  --role-shade:#1c5084;
+}
+[data-tone=all],[data-pick-role=all] {
+  --role-ink:#e0ebf9;
+  --role-shade:#394e66;
+}
+
+/* The buttons preview their own role, even while another role is selected. */
+:is(.role-options,.role-tabs) button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
+  font:650 .96rem/1.2 "Segoe UI",sans-serif; color:var(--text); background:#122137;
+  min-height:44px; padding:.5rem .85rem; border:1px solid #415976; border-radius:.35rem
+}
+:is(.role-options,.role-tabs) button svg, .guide-grid svg, #recommendations .role-mark svg {
+  color:var(--role-ink); width:1.15rem; height:1.15rem; flex:none
+}
+:is(.role-options,.role-tabs) button:is(:hover,:focus-visible,:active) {
+  color:white; background:var(--role-shade); border-color:var(--role-ink);
+  box-shadow:0 0 .85rem color-mix(in srgb,var(--role-ink) 17%,transparent)
+}
+:is(.role-options,.role-tabs) button[aria-pressed=true] {
+  background:var(--role-ink); color:#0d192a; border-color:var(--role-ink); font-weight:750
+}
+:is(.role-options,.role-tabs) button[aria-pressed=true] svg {color:currentColor}
+:is(.role-options,.role-tabs) button:focus-visible {outline:2px solid white; outline-offset:3px}
+.guide-grid>div {
+  background:linear-gradient(118deg,color-mix(in srgb,var(--role-shade) 32%,var(--panel)),var(--panel) 70%);
+  border-top:2px solid var(--role-ink)
+}
+#openStats,#roleLabel b,.title-line .advice-basis>summary,
+#recommendations .role-heading,#recommendations .strongest-role-badge,
+#recommendations .full-role-ranking>summary:is(:hover,:focus-visible),
+#performance>summary:is(:hover,:focus-visible),.role-advice-cell .role-advice-label {color:var(--role-ink)}
+#openStats:is(:hover,:active,:focus-visible),#personalToggle:is(:hover,:active,:focus-visible) {
+  border-color:var(--role-ink); background:var(--role-shade); color:white
+}
+#roleLabel .goal-settings>summary:is(:hover,:focus-visible),.title-line .advice-basis>summary:is(:hover,:focus-visible) {
+  color:var(--role-ink); text-decoration:underline; text-underline-offset:.2rem
+}
+#advice {border-left:.24rem solid var(--role-ink); padding-left:.63rem}
+#result[data-tone=all] #advice {border-left:0; padding-left:0}
+#recommendations .role-header {border-bottom:2px solid var(--role-ink)}
+#recommendations .strongest-role-badge {font-weight:700}
+
+/* Rank is a separate cue from role. Gold stays on the personal #1 as
+   you explore its stats. A trial stays purple in every column. */
+#recommendations .pick {
+  --edge:var(--role-ink);
+  --active-fill:var(--role-shade);
+}
+#recommendations .pick .hero-stats-entry>summary {
+  background:linear-gradient(115deg,#20364e 52%,
+    color-mix(in srgb,var(--role-shade) 48%,#305171) 52% 73%,
+    color-mix(in srgb,var(--role-ink) 28%,#305171) 73%)
+}
+#recommendations .pick:not(.is-first) .hero-stats-entry>summary::before {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:var(--lit,0);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--role-shade) 59%,#0e1929) 52%,
+    var(--role-shade) 52% 73%,color-mix(in srgb,var(--role-ink) 49%,var(--role-shade)) 73%)
+}
+#recommendations .pick.is-first {--edge:var(--gold); border-color:var(--gold)}
+#recommendations .pick.is-first .hero-stats-entry>summary {background:var(--top-art)}
+#recommendations .pick .place {color:var(--edge)}
+#recommendations .flex-choice {
+  --edge:var(--trial-ink);
+  --active-fill:var(--trial-shade);
+  background:linear-gradient(110deg,#352946,#211f38 70%);
+  border-color:#795c9b
+}
+#recommendations .trial-heading .hero-stats-art {background:linear-gradient(115deg,#513775,#9261b7)}
+#recommendations .flex-choice :is(.flex-label,.hero-stats-action,details:not(.hero-stats-entry)>summary) {color:var(--trial-ink)}
+
+/* The open dialog keeps its card highlighted on touch. Focus is also
+   visible on the actual control, including the independent dismiss button. */
+#recommendations :is(.pick,.flex-choice:has(.trial-heading)):is(:hover,:active,:has(.hero-stats-entry[open],summary:focus-visible)):not(:has(button:hover)) {
+  --lit:1;
+  --zoom:1.05;
+  --active-text:white;
+  --action-bg:var(--active-fill);
+  border-color:var(--edge);
+  box-shadow:0 0 0 1px var(--edge),0 0 1.05rem color-mix(in srgb,var(--edge) 19%,transparent)
+}
+#recommendations .pick>.hero-stats-action {
+  background:var(--action-bg,transparent);
+  color:var(--active-text,var(--role-ink))
+}
+#recommendations .trial-heading summary {background:var(--action-bg,transparent)}
+#recommendations .trial-heading .hero-stats-action {color:var(--active-text,var(--trial-ink))}
+#recommendations .hero-stats-entry>summary:focus-visible {outline:2px solid white; outline-offset:-4px}
+#recommendations :is(.dismiss-pick,.flex-dismiss):focus-visible {outline:2px solid white; outline-offset:1px}
+
+/* Scope these styles to controls and headings. Stat cells always use
+   the performance verdict assigned by the shared comparison engine. */
+#roster .hero-tile {transform:none; color:var(--text); outline:0; box-shadow:none}
+#roster .hero-tile:is(:hover,:active,:focus-visible,[aria-pressed=true]) {
+  --zoom:1.05;
+  border-color:var(--role-ink);
+  background:var(--role-shade);
+  box-shadow:0 0 0 1px var(--role-ink),0 0 .9rem color-mix(in srgb,var(--role-ink) 20%,transparent)
+}
+#roster .hero-tile[aria-pressed=true] {outline:2px solid var(--role-ink); outline-offset:1px}
+#roster .hero-tile:focus-visible {outline:2px solid white; outline-offset:2px}
+#heroDetail .detail-heading h3 {color:var(--role-ink)}
+#heroDetail .detail-heading>img {border:1px solid var(--role-ink)}
+#roster .hero-tile img {transform-origin:center bottom}
+
+@media (max-width:60rem) {
+  .role-options button {padding:.5rem .65rem}
+}
+@media (max-width:42rem) {
+  .role-tabs button {flex:1; padding:.4rem .24rem; gap:.25rem; font-size:.84rem}
+  .role-tabs button svg {width:1rem; height:1rem}
+  #advice {padding-left:.45rem; font-size:1.29rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.role-options,.role-tabs) button,#openStats,#personalToggle,
+  #roster .hero-tile,#recommendations :is(.pick,.flex-choice,.hero-stats-action,.trial-heading summary) {
+    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease
+  }
+  #recommendations .hero-stats-art img,#roster .hero-tile img {
+    transform:scale(var(--zoom,1)); transition:transform .23s ease
+  }
+  #recommendations .pick .hero-stats-entry>summary::before {transition:opacity .18s ease}
+  #advice {transition:border-color .16s ease}
+  #recommendations article {transition:opacity .18s ease}
+  @starting-style {#recommendations article {opacity:.78}}
+}

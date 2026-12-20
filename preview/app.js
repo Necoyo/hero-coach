@@ -99,6 +99,7 @@
   function showRole() {
     const view = manual || defaultView();
     board.dataset.visibleRole = view;
+    ui("result").dataset.tone = view;
     buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.pickRole === view)));
     for (const article of board.children) article.hidden = view !== "all" && !article.classList.contains(view);
     const count = board.querySelectorAll("article." + view + " .pick").length;
@@ -111,13 +112,13 @@
       previous.open = false;
       previous.querySelector("summary").textContent = "Rank & source";
       previous.querySelector("summary").removeAttribute("aria-label");
-      board.querySelector("article." + previous.dataset.role + " .rank-flow").append(previous);
+      board.querySelector("article." + previous.dataset.rankRole + " .rank-flow").append(previous);
     }
     context.replaceChildren();
     if (view !== "all" && rank) {
       const flow = rank.closest(".rank-flow");
       const settings = flow.querySelector(".goal-settings");
-      settings.dataset.role = view;
+      settings.dataset.rankRole = view;
       const summary = settings.querySelector("summary");
       summary.textContent = rank.textContent;
       summary.title = "Rank & source";
@@ -146,6 +147,10 @@
 
   function decorate() {
     for (const article of board.children) {
+      // Use the same role icon in the comparison columns and the two role selectors.
+      const selector = buttons.find(button => article.classList.contains(button.dataset.pickRole));
+      const icon = selector?.querySelector("svg");
+      if (icon) article.querySelector(".role-mark")?.replaceChildren(icon.cloneNode(true));
       const tail = article.querySelector(".role-tail");
       // The original uses a shared row count across roles. A player with
       // few Tank games must still get one full row of Support picks here.

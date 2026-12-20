@@ -7,7 +7,8 @@
   <meta name="theme-color" content="#10192c">
   <meta name="referrer" content="same-origin">
   <title>Hero Coach Preview · Overwatch Tools</title>
-  <link rel="stylesheet" href="preview.css?v=1">
+  <link rel="stylesheet" href="preview.css?v=2">
+  <link rel="stylesheet" href="roles.css?v=1">
   <link rel="stylesheet" href="../assets/tool-nav.css?v=1">
   <script src="../assets/tool-nav.js?v=1"></script>
 </head>
@@ -144,7 +145,11 @@
     <details class="fold" id="performance">
       <summary id="heroes">Hero performance <small>Competitive + Quick Play</small></summary>
       <div class="panel">
-<div class="row role-tabs" aria-label="Choose role"><button data-role="support" aria-pressed="true">✚ Support</button><button data-role="damage" aria-pressed="false">⚔ DPS</button><button data-role="tank" aria-pressed="false">⬡ Tank</button></div>
+        <div class="role-tabs" role="group" aria-label="Choose role">
+          <button data-role="support" aria-pressed="true"><svg aria-hidden="true"><use href="#support"/></svg>Support</button>
+          <button data-role="damage" aria-pressed="false"><svg aria-hidden="true"><use href="#damage"/></svg>DPS</button>
+          <button data-role="tank" aria-pressed="false"><svg aria-hidden="true"><use href="#tank"/></svg>Tank</button>
+        </div>
 <div id="roster" class="roster" aria-label="Choose a hero"></div><p id="empty" class="muted"></p><div id="heroDetail" aria-live="polite"></div>
       </div>
     </details>
@@ -152,9 +157,9 @@
   <section id="welcomeGuide" aria-label="About Hero Coach">
     <h2>What you’ll get</h2>
     <div class="guide-grid">
-      <div><h3><svg aria-hidden="true"><use href="#support"/></svg>Your best picks</h3><p>See who you play best in each role, plus a hero to try when you want a change.</p></div>
-      <div><h3><svg aria-hidden="true"><use href="#damage"/></svg>A focus for your next game</h3><p>Find one thing you do well and one thing to work on for each pick.</p></div>
-      <div><h3><svg aria-hidden="true"><use href="#tank"/></svg>A closer look at your stats</h3><p>Compare your results with players at your rank on the same hero.</p></div>
+      <div data-tone="support"><h3><svg aria-hidden="true"><use href="#support"/></svg>Your best picks</h3><p>See who you play best in each role, plus a hero to try when you want a change.</p></div>
+      <div data-tone="damage"><h3><svg aria-hidden="true"><use href="#damage"/></svg>A focus for your next game</h3><p>Find one thing you do well and one thing to work on for each pick.</p></div>
+      <div data-tone="tank"><h3><svg aria-hidden="true"><use href="#tank"/></svg>A closer look at your stats</h3><p>Compare your results with players at your rank on the same hero.</p></div>
     </div>
   </section>
   <details class="fold"><summary>How do recommendations work?</summary>
@@ -194,7 +199,7 @@
 <script defer src="../assets/js/04-recommendations.js?v=16f0ffe66079"></script>
 <script defer src="../assets/js/05-hero-details.js?v=c6dc1df562fc"></script>
 <script defer src="../assets/js/06-data-sources.js?v=ffcabb3b0a7b"></script>
-<script defer src="app.js?v=1"></script>
+<script defer src="app.js?v=2"></script>
 <script defer src="../assets/js/07-account-controls.js?v=056684e7e7a4"></script>
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
 <script defer src="../assets/js/08-world.js?v=4ea2f108e4b1"></script>
