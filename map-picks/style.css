@@ -132,14 +132,14 @@ input:not([type=checkbox]),select{border:1px solid #49617e;border-radius:.35rem;
 .identity{max-width:64%;text-shadow:0 2px 6px #081727}
 .art small{color:#b4e9ff}
 .calculation{padding:.52rem .7rem;border-radius:.32rem;background:#112236;font-size:.88rem;color:#deebfa}
-.calculation summary{color:#d8eaff}
-.calculation summary strong{float:right;font-variant-numeric:tabular-nums}
+.calculation summary{color:var(--ink)}
 .calculation[open] summary{margin-bottom:.55rem}
-.calculation .contribution{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;gap:.45rem}
 .calculation a,.calculation small,.reviewNote{display:block;margin:.5rem 0 0;overflow-wrap:anywhere}
 .calculation a{color:var(--mint)}
 .calculation p,.calculation small{font-size:.84rem;line-height:1.45}
 .reviewNote{border-top:1px solid var(--line);padding-top:.55rem}
+.calculation .pastTrends>summary{margin:.65rem 0 0;padding:.3rem 0;font-size:.84rem;color:var(--muted)}
+.calculation .pastTrends>summary:hover{color:var(--ink)}
 #extraFit{margin-top:1rem;padding:1rem 1.15rem;border:1px solid #3c6170;border-radius:.48rem;background:#142b3c}
 #extraFit summary{color:var(--mint)}
 #otherHeroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem;margin-top:.85rem}
@@ -158,7 +158,71 @@ h3{margin-top:.45rem;font-size:clamp(1.8rem,3vw,2.75rem);overflow-wrap:anywhere}
 .copy p:last-of-type{margin-bottom:auto}
 .delta{padding-top:.65rem;border-top:1px solid var(--line);font-size:.96rem}
 .rates{font-size:.87rem;margin-top:1rem;color:var(--muted)}
-.notes{margin:1.8rem 0;border-top:1px solid var(--line);padding-top:1rem;max-width:100%}
+/* Same disclosure, role and status treatments as Hero Coach. */
+.coach-help {margin:0 0 .85rem; scroll-margin-top:1rem; overflow-wrap:anywhere; font-size:.95rem}
+#mapHelp {margin-top:1.55rem}
+.coach-help>summary {font-size:1.02rem; line-height:1.35}
+.coach-help>summary svg {width:1.35rem; height:1.35rem; color:var(--ink)}
+.coach-help a {color:var(--mint)}
+.coach-help .pick-guide {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; margin:1rem 0}
+.pick-guide>div {padding:1rem; background:var(--panel); border:1px solid var(--line); border-radius:8px; border-top:2px solid var(--accent)}
+.pick-guide>div:first-child {--accent:#6df0c0}
+.pick-guide>div:nth-child(2) {--accent:#83caff}
+.pick-guide>div:nth-child(3) {--accent:var(--gold)}
+.pick-guide>div:last-child {--accent:#c2b1dd}
+.pick-guide h3 {display:flex; gap:.55rem; align-items:flex-start; font:650 1rem/1.25 "Segoe UI",sans-serif;
+  letter-spacing:normal; text-transform:none; color:var(--accent)}
+.pick-guide p {font-size:.92rem; color:#d1dfed; margin:.5rem 0 0}
+.profile-actions,#mapHealth {display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; justify-content:space-between}
+#mapHealth {margin-top:.7rem; border-top:1px solid var(--line); padding-top:.7rem}
+#connectionAdvanced label {font-size:.9rem; font-weight:600}
+.help-list details {all:revert; display:block; border-top:1px solid var(--line)}
+.help-list summary {all:revert; display:flex; align-items:center; gap:1rem; min-height:46px; padding:.55rem .1rem;
+  font:600 .94rem/1.35 "Segoe UI",sans-serif; color:var(--text); cursor:pointer; box-sizing:border-box}
+.help-list summary::after {all:unset; content:"+"; color:var(--ink); font-size:1.15rem; margin-left:auto}
+.help-list details[open] summary::after {content:"−"}
+.help-list summary:is(:hover,:focus-visible),.help-list details[open] summary {color:var(--ink)}
+.help-list p,.health-overview p {margin:0 0 1rem; max-width:76ch; color:#c9d8ec; font-size:.93rem; line-height:1.5}
+.help-list p strong {color:var(--text)}
+main #connection>summary {flex-wrap:wrap}
+main #connection>summary::after {margin-left:.5rem}
+.health-status {--signal:var(--muted); color:var(--signal); display:inline-flex; align-items:center;
+  gap:.5rem; font-size:.88rem; font-weight:600; margin:0}
+#healthStatus {margin-left:auto}
+.health-status::before {content:""; width:.5rem; height:.5rem; flex:none; border-radius:50%; background:var(--signal)}
+.health-status[data-state=ok] {--signal:#6df0c0}
+.health-status:is([data-state=limited],[data-state=pending],[data-state=missing]) {--signal:var(--gold)}
+.health-status[data-state=error] {--signal:#ff937c}
+.health-overview {padding:1rem .15rem; color:var(--text)}
+.health-heading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem}
+.health-heading strong {font-size:1.04rem}
+.health-heading p {margin:.22rem 0 0}
+.health-action {color:var(--ink); background:#102036; border-color:#415976; min-height:44px}
+#healthRows {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:1rem 0 .7rem;
+  border-radius:6px; border:1px solid var(--line); background:var(--line); gap:1px; overflow:hidden}
+#healthRows>div {display:grid; gap:.3rem; padding:.9rem; background:#102036; align-content:start}
+#healthRows dt {font-size:.93rem; font-weight:600}
+#healthTime {color:var(--muted); font-size:.86rem}
+#connectionAdvanced select {display:block; max-width:23rem; font-weight:400; margin:.4rem 0 .6rem}
+.health-diagnostics {background:#102036; border-radius:.4rem; padding:.85rem 1rem; margin-bottom:.8rem}
+.health-diagnostics p,.health-diagnostics small {margin:.35rem 0; font-size:.87rem; max-width:none}
+.health-diagnostics .error {color:#ffb6a8}
+.health-diagnostics a {margin-left:.4rem}
+@media (max-width:1100px) {
+  .coach-help .pick-guide {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #healthRows {grid-template-columns:1fr}
+  #healthRows>div {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; padding:.7rem .85rem}
+}
+@media (max-width:640px) {
+  .coach-help .pick-guide {grid-template-columns:1fr; gap:.6rem; margin:.8rem 0}
+  .pick-guide>div {padding:.85rem}
+  main #connection>summary {display:grid; grid-template-columns:auto 1fr auto; gap:.15rem .65rem}
+  main #connection>summary::after {grid-column:3; grid-row:1 / 3}
+  main #connection>summary>svg {grid-row:1 / 3}
+  #healthStatus {grid-column:2; margin-left:0; font-size:.82rem}
+  #healthRows dt,#healthRows .health-status {font-size:.84rem}
+  .health-action {width:100%}
+}
 summary{font-weight:650}
 details p{font-size:.93rem;margin:.5rem 0;max-width:56rem}
 footer{padding:1rem 0 2rem;font-size:.85rem;flex-wrap:wrap}
@@ -240,7 +304,7 @@ dialog details label{margin-top:.85rem}
   .copy{gap:.5rem;font-size:.95rem}
   .stats,.fit{font-size:.9rem}
   .stats{padding-bottom:.55rem}
-  .notes,footer{font-size:.82rem}
+  footer{font-size:.82rem}
 }
 @media(max-width:23rem){.options{flex-wrap:wrap}.roles button{padding:.5rem}.profile svg:first-child{display:none}.modes button{font-size:.71rem;padding:.25rem .1rem}}
 @media(prefers-reduced-motion:reduce){.tile img{transition:none}}
@@ -613,33 +677,33 @@ body:has(#sides:not([hidden]) [data-key=""][aria-pressed=true]) #context {color:
 .calculation>summary {padding:.6rem .7rem; border-radius:.3rem}
 .calculation[open] {padding:0 .7rem .65rem}
 .calculation[open]>summary {margin-inline:-.7rem}
-#extraFit,#caution {background:var(--panel); padding:0; border:1px solid #3a526e; border-radius:.48rem}
-:is(#extraFit,#caution)>summary {
+#extraFit,#caution,.coach-help {background:var(--panel); padding:0; border:1px solid #3a526e; border-radius:.48rem}
+:is(#extraFit,#caution,.coach-help)>summary {
   color:var(--text); min-height:3.5rem; display:flex; align-items:center; gap:.75rem;
   padding:.8rem 1.15rem; list-style:none; border-radius:.42rem
 }
-:is(#extraFit,#caution)>summary::-webkit-details-marker {display:none}
-:is(#extraFit,#caution)>summary::after {
+:is(#extraFit,#caution,.coach-help)>summary::-webkit-details-marker {display:none}
+:is(#extraFit,#caution,.coach-help)>summary::after {
   content:""; width:.55rem; height:.55rem; margin-left:auto; flex:none;
   border:solid var(--ink); border-width:0 2px 2px 0; transform:rotate(45deg)
 }
-:is(#extraFit,#caution)[open]>summary::after {transform:rotate(225deg)}
-:is(#extraFit,#caution)[open] {padding:0 1.15rem 1rem}
-:is(#extraFit,#caution)[open]>summary {margin-inline:-1.15rem; background:color-mix(in srgb,var(--shade) 22%,#182a42)}
-:is(#extraFit,#caution,.calculation):has(>summary:is(:hover,:active,:focus-visible)) {
+:is(#extraFit,#caution,.coach-help)[open]>summary::after {transform:rotate(225deg)}
+:is(#extraFit,#caution,.coach-help)[open] {padding:0 1.15rem 1rem}
+:is(#extraFit,#caution,.coach-help)[open]>summary {margin-inline:-1.15rem; background:color-mix(in srgb,var(--shade) 22%,#182a42)}
+:is(#extraFit,#caution,.coach-help,.calculation):has(>summary:is(:hover,:active,:focus-visible)) {
   border-color:var(--ink); box-shadow:0 0 0 1px var(--ink),0 0 .9rem color-mix(in srgb,var(--ink) 18%,transparent)
 }
-:is(#extraFit,#caution,.calculation)>summary:is(:hover,:active,:focus-visible) {
+:is(#extraFit,#caution,.coach-help,.calculation)>summary:is(:hover,:active,:focus-visible) {
   background:var(--shade); color:white
 }
 @media (prefers-reduced-motion:no-preference) {
   :is(#roles,#rosterFilter) button,#teamButton,.toggle,#copySetup,#picks .pick,#shortlist button,
-  :is(#extraFit,#caution,.calculation),:is(#extraFit,#caution,.calculation)>summary {
+  :is(#extraFit,#caution,.coach-help,.calculation),:is(#extraFit,#caution,.coach-help,.calculation)>summary {
     transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease
   }
   #picks .art img,#shortlist img {transform:scale(calc(1 + .13 * var(--lit,0))); transition:transform .25s ease-out}
   #picks .art::before {transition:opacity .18s ease}
   #picks .art::after,#shortlist button::before {transition:transform .23s ease-out}
-  :is(#extraFit,#caution)>summary::after {transition:transform .16s ease}
+  :is(#extraFit,#caution,.coach-help)>summary::after {transition:transform .16s ease}
   #resultsTitle {transition:border-color .16s ease}
 }

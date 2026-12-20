@@ -166,7 +166,7 @@ function explainPick({lead,picks,changed,conflict},available,role,needs){
   const conditional=text=>({label:'Situational',text});
   if(!first.adjustment||first.level!=='supported'||first.early||first.smallerSample)
     return conditional(!first.match.reviewed?'The current kit needs review.':'More games would make this comparison stronger.');
-  if(conflict)return conditional('The population trend vetoed a switch between close personal picks.');
+  if(conflict)return conditional('The map win rates favor keeping your usual pick when your personal results are close.');
   const challengers=[];
   for(const other of available.slice(1)){
     const gap=personalGap(role,lead,other);
@@ -184,11 +184,11 @@ function explainPick({lead,picks,changed,conflict},available,role,needs){
     if(rival.level!=='supported')return conditional('There are too few reliable results for '+other+' to challenge '+name+'.');
     if(!rival.adjustment)return conditional(other+' is awaiting an ability review.');
     if(compareLessAim(lead.aimFit,rival.aimFit))return conditional('Less Aim favours '+name+' over '+other+'.');
-    if(Math.abs(lead.band-rival.band)>1)return conditional(name+' stays ahead of '+other+' because your results are more than one performance band apart.');
+    if(Math.abs(lead.band-rival.band)>1)return conditional(name+' stays ahead of '+other+' because your personal results are much stronger.');
     if(role==='tank'&&lead.tankCore&&rival.tankCore){
       const metric=rival.tankCore.survivalGap>lead.tankCore.survivalGap?'survivability':
         rival.tankCore.gaps>lead.tankCore.gaps?'overall tank performance':'impact';
-      return conditional('Your '+metric+' gives '+name+' a protected lead over '+other+'.');
+      return conditional('Your '+metric+' keeps '+name+' ahead of '+other+'.');
     }
     return conditional('There isn’t enough comparable performance data to switch from '+name+' to '+other+'.');
   }
@@ -203,19 +203,18 @@ function explainPick({lead,picks,changed,conflict},available,role,needs){
   const strength=delta(factor)>.005?fields[factor]:'overall fit';
   const difference=first.adjustment.points-rival.adjustment.points;
   let text;
-  if(changed)text=name+' gains '+difference.toFixed(2)+' adjustment points over '+rival.hero.name+
-    ', enough to cover a '+gap.toFixed(2)+' personal gap. Biggest advantage · '+strength+'.';
-  else if(gap>3)text='Your '+gap.toFixed(2)+' point lead over '+rival.hero.name+' exceeds the 3-point switch limit.';
+  if(changed)text=name+' moves ahead of '+other+' because the difference in '+strength+' outweighs your usual advantage on '+other+'.';
+  else if(gap>3)text='You play '+name+' well enough to keep the lead over '+other+' on this setup.';
   else if(!next&&rival.match.weight<Math.max(4,first.match.weight)){
     const focus=fitNames[needs.split(' ')[0]].toLowerCase();
     text=rival.match.weight<4?other+' misses the main priority here, '+focus+'.':
       name+' covers more of this setup’s priorities than '+other+(advantage?', especially '+fitNames[advantage].toLowerCase():'')+'.';
   }
   else if(!next)return conditional('The map win trend for '+other+' does not support a switch from '+name+'.');
-  else if(difference<0)text=rival.hero.name+' gains '+(-difference).toFixed(2)+' here but needs more than '+(gap+.1).toFixed(2)+' to pass '+name+'.';
-  else text=(gap<.005?'Your personal comparison is tied with '+other:name+' leads '+other+' by '+gap.toFixed(2)+' on personal performance')+
-    (difference>.005?'. '+name+' gains '+difference.toFixed(2)+' here, mainly from '+strength+'.':'. Their map adjustments are tied.');
-  if(changed&&next?.gain>0&&margin<.5)text+=' '+next.other.hero.name+' trails by '+margin.toFixed(2)+' points.';
+  else if(difference<0)text=other+' fits this setup better, but your results on '+name+' still give you the edge.';
+  else text=(gap<.005?'Your personal results on '+name+' and '+other+' are close.':'Your personal results favor '+name+' over '+other+'.')+
+    (difference>.005?' The biggest advantage here is '+strength+'.':' Both heroes fit this setup equally well.');
+  if(changed&&next?.gain>0&&margin<.5)text+=' '+next.other.hero.name+' is also a close option.';
   if(first.match.weight<4||first.adjustment.evidence.pending||first.adjustment.evidence.mixed||!first.rates||!rival.rates)
     return conditional(text);
   return {label:margin<.5?'Close call':'Clear favourite',text};

@@ -86,7 +86,10 @@ test('the verdict compares the first slot and keeps the original scores and pers
     const pick=(gap,pair={all:table,map:table})=>mapOrder([candidate('moira',55),candidate('juno',55-gap)],'support','speed move',pair,[],'',{enemies:['tracer']});`);
   assert.equal(run('pick(.2).decision.label'),'Clear favourite');
   assert.equal(run('pick(.2).picks[0].parts.total'),54.8);
-  assert.match(run('pick(.2).decision.text'),/Moira.*personal gap/);
+  assert.match(run('pick(.2).decision.text'),/Juno moves ahead of Moira/);
+  for(const gap of [.2,1.5,3.1]){
+    assert.doesNotMatch(run('pick('+gap+').decision.text'),/points?|personal gap|switch limit|performance band|\d+\.\d+/i);
+  }
   assert.equal(run('pick(.2,null).decision.label'),'Situational');
   assert.equal(run('pick(3.1).changed'),false);
   assert.ok(run(`const near=mapOrder([candidate('juno',55),candidate('lucio',54.9)],'support','speed move',

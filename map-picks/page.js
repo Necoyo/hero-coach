@@ -3,6 +3,8 @@ function setAccount(next){ switchCoachProfile(next); }
 (() => {
   applyMapUpdates();
   byId('updateStatus').textContent=updateDescription();
+  byId('sourceCheck').textContent='Source check · '+mapUpdates.checked+' · Latest patch detected · '+mapUpdates.latest+
+    (mapUpdates.pending.length?' · Some advice is paused for review.':'');
   const roleNames={support:'Support',damage:'DPS',tank:'Tank'};
   const search=byId('search'),matches=byId('matches'),dialog=byId('profiles');
   // Opt in for this map or mode only. Never carry the choice in a shared link.
@@ -109,7 +111,7 @@ function setAccount(next){ switchCoachProfile(next); }
     const resetAim=personal;
     personal=false;
     if(resetAim&&hasAccount)persist();
-    document.querySelector('.notes').open=false;
+    for(const panel of document.querySelectorAll('.coach-help,.coach-help details'))panel.open=false;
     findAlly.value='';
     draft=[];
     draftFormat=defaultFormat;
@@ -426,74 +428,100 @@ function setAccount(next){ switchCoachProfile(next); }
     render();
     byId('resultsTitle').focus({preventScroll:true});
   };
-  byId('reconnect').onclick=()=>{
-    showProfiles();
-    byId('connection').open=true;
-    byId('connection').querySelector('summary').focus();
-  };
+  function openConnection(){
+    if(dialog.open)dialog.close();
+    const panel=byId('connection');
+    panel.open=true;
+    panel.querySelector('summary').focus({preventScroll:true});
+    panel.scrollIntoView({block:'start'});
+  }
+  byId('reconnect').onclick=byId('connectionShortcut').onclick=openConnection;
   byId('close').onclick=()=>dialog.close();
   byId('accountForm').onsubmit=e=>{
     e.preventDefault();
     load({player:byId('tag').value.trim().replace(/#(\d+)$/,'-$1'),platform:byId('platform').value,region:byId('region').value});
   };
-  byId('profileProvider').onchange=()=>{profileProvider=byId('profileProvider').value;if(hasAccount)persist();};
-  byId('refresh').onclick=()=>load(account);
-
-  const signed=x=>{
-    const digits=Math.abs(x).toFixed(2);
-    return digits==='0.00'?digits:(x>0?'+':'−')+digits;
+  byId('profileProvider').onchange=()=>{
+    if(busy)return;
+    profileProvider=byId('profileProvider').value;
+    if(hasAccount){persist();refreshProfile();}
   };
+  function refreshProfile(){
+    if(!hasAccount||busy)return;
+    generalRequested=false;
+    loadRates(null);
+    void refresh();
+  }
+  byId('refresh').onclick=()=>{dialog.close();refreshProfile();};
+  byId('healthAction').onclick=()=>hasAccount?refreshProfile():showProfiles();
+  byId('retryRates').onclick=()=>{loadRates(null);update();};
+  // Refresh only the display. Personal health comes from the same checks as
+  // Hero Coach. No profile or rate request is started by opening this panel.
+  function showHealth(picks){
+    if(hasAccount)renderCoachHealth();
+    const checking=rateState==='loading'||busy;
+    const showRates=chosen&&(generalRequested||Object.keys(data).length>0);
+    const status=byId('mapRateHealth');
+    byId('mapHealth').hidden=!showRates;
+    if(!showRates)return;
+    const rated=picks.filter(p=>p.rates);
+    const missing=rateState==='missing'||(rateState==='ready'&&picks.length&&!rated.length);
+    const partial=!missing&&rated.length<picks.length;
+    const limited=rated.some(p=>p.rates.limited);
+    const message=checking?'Checking map stats…':missing?'Map stats unavailable':partial?'Partial map stats':
+      limited?'Map stats available · sample or patch unverified':'Map stats available';
+    status.textContent=chosen.name+' · '+message;
+    status.dataset.state=checking?'pending':missing||partial||limited?'limited':'ok';
+    byId('retryRates').hidden=busy||rateState!=='missing';
+    const badge=byId('healthStatus');
+    if(hasAccount&&badge.dataset.state==='ok'&&(checking||missing||partial)){
+      badge.dataset.state=checking?'pending':'limited';
+      badge.textContent=checking?'Update pending':'Limited data';
+      byId('healthHint').textContent=checking?'Checking rates for '+chosen.name+'…':
+        'Some map stats are missing. Your personal results and available tactical advice still apply.';
+    }
+  }
+
   function showExtraFit(others){
     const box=byId('extraFit'),root=byId('otherHeroes');
     box.hidden=!others.length;
     box.querySelector('summary').textContent='Other heroes suited to this '+(chosen?'map':'mode')+' ('+others.length+')';
     root.replaceChildren(...others.map(item=>{
       const row=node('div','','otherHero'),text=node('div');
-      const {hero,usual,match,parts}=item;
-      text.append(node('strong',hero.name),node('small','Usual #'+usual+' · Coach index '+parts.total.toFixed(1)),node('p',match.reason+' · '+(item.adjustment.side?.tip||match.tip)));
+      const {hero,usual,match}=item;
+      text.append(node('strong',hero.name),node('small','Hero Coach #'+usual),node('p',match.reason+' · '+(item.adjustment.side?.tip||match.tip)));
       text.append(adjustmentDetails(item));
       row.append(portrait(hero),text);
       return row;
     }));
   }
   function adjustmentDetails(item){
-    const {components,evidence,points,capped,held,side:fit,enemy}=item.adjustment;
+    const {evidence,held,side:fit,enemy}=item.adjustment;
     const details=node('details','','calculation');
     details.dataset.hero=item.hero.key;
-    const heading=node('summary','Map adjustment');
-    heading.append(node('strong',signed(points),points>0?'good':points<0?'warning':''));
-    details.append(heading);
-    const rows=[['Ability fit',components.strategy],
-      ...(fit?[[sideLabels[fit.side]+' fit · '+fit.matches.length+'/2',components.side]]:[]),
-      ...(enemy?[['Enemy matchups',components.enemy]]:[]),
-      ['Guides and players',components.opinion],
-      ['Win rate',components.win],['Pick rate',components.pick]];
-    for(const [name,value] of rows){
-      const row=node('div','','contribution');
-      row.append(node('span',name),node('strong',signed(value)));
-      details.append(row);
-    }
+    details.append(node('summary','Why this pick?'));
+    if(item.parts){
+      const areas=item.parts.assessment?.areas;
+      if(item.level==='supported'&&areas?.length)details.append(node('p','Your strengths on '+item.hero.name+' include '+areas.slice(0,2).join(' and ').toLowerCase()+'.'));
+      else details.append(node('p','Your Hero Coach ranking puts '+item.hero.name+' at #'+item.usual+' for this role.'));
+    }else details.append(node('p','This suggestion uses the map and match setup without personal stats.'));
+    if(!item.match.weight)details.append(node('p','This hero misses the main priorities here. Check the alternatives if your team needs a different approach.'));
+    else if(item.match.reason)details.append(node('p',item.hero.name+' can help with '+item.match.reason.toLowerCase()+'.'));
     if(enemy)for(const d of enemy.duels)details.append(node('small',d.name+' · '+d.tip));
     if(fit){
       for(const task of fit.tasks){
-        const label=fit.matches.includes(task)?'Strength':'Trade-off';
-        details.append(node('small',label+' · '+sideTasks[fit.side][task]));
+        const label=fit.matches.includes(task)?'You can help ':'Ask a teammate to ';
+        details.append(node('small',label+sideTasks[fit.side][task].toLowerCase()+'.'));
       }
-    }
-    if(item.parts){
-      const total=item.parts.total+points;
-      details.append(node('p','Adjusted index '+total.toFixed(2)+(capped?' · adjustment capped':'')+'. Role comparisons still apply.'));
-    }else{
-      details.append(node('p','General picks use the adjustment to break ties in ability fit.'));
     }
     if(!chosen){
       details.append(node('p','Choose a map for published opinions and population rates.'));
       return details;
     }
     if(evidence.pending)details.append(node('small','Advice awaiting review is excluded.','warning'));
-    const note=held?'One favourable source · no bonus without a matching strength or a second source':
-      evidence.mixed?'Mixed views · neutral':!evidence.count?'No applicable opinion · neutral':
-      evidence.count===1?'One source · limited weight':'Several sources agree';
+    const note=held?'One source favors this pick, but the hero misses the main map priorities.':
+      evidence.mixed?'Guides and players disagree.':!evidence.count?'No current advice for this setup.':
+      evidence.count===1?'One relevant source':'Several sources agree';
     details.append(node('strong',note,'reviewNote'));
     for(const [id,weight,at,scope] of evidence.opinions){
       const [label,url]=reviewSources[id];
@@ -504,14 +532,17 @@ function setAccount(next){ switchCoachProfile(next); }
       details.append(link);
     }
     const trend=x=>x>0?'more often':x<0?'less often':'no clear shift';
-    details.append(node('small','PC pick trends · EU and Americas · 16 Dec 2026'));
-    details.append(node('p','All ranks · '+trend(evidence.publicTrend)+' / Grandmaster · '+trend(evidence.masterTrend)+'.'));
+    const history=node('details','','pastTrends');
+    history.append(node('summary','Historical trends'));
+    history.append(node('small','PC pick trends · EU and Americas · 16 Dec 2026'));
+    history.append(node('p','All ranks · '+trend(evidence.publicTrend)+' / Grandmaster · '+trend(evidence.masterTrend)+'.'));
     if(evidence.appearances){
       const link=node('a','OWCS snapshot · '+evidence.appearances+(evidence.appearances===1?' team appearance':' team appearances'));
       link.href='https://github.com/napori0929/owcs-stats/blob/c6eb543cdf6da604e2260e61273a84771f452538/data/hero_usage_by_map.csv';
-      link.target='_blank';link.rel='noopener noreferrer';details.append(link);
+      link.target='_blank';link.rel='noopener noreferrer';history.append(link);
     }
-    details.append(node('small','Regional trends and early 2026 tournament picks add no extra points.'));
+    history.append(node('small','Regional trends and tournament appearances are shown for context.'));
+    details.append(history);
     return details;
   }
   function pickCard(item,index,general){
@@ -527,11 +558,11 @@ function setAccount(next){ switchCoachProfile(next); }
     copy.dataset.title=(index===0?'Top pick':position)+' · '+hero.name;
     if(!general){
       const line=node('div','','stats');
-      line.append(node('span','Usual #'+usual),node('span','Coach index '+(Number.isFinite(parts?.total)?parts.total.toFixed(1):'—')));
+      line.append(node('span','Hero Coach #'+usual),node('span',fmt(item.stats.games_played)+(item.stats.games_played===1?' game':' games')));
       copy.append(line);
       if(level!=='supported'||item.smallerSample){
         const label=item.early?'Early sample':item.smallerSample?'Smaller sample':level==='limited'?'Provisional':'Unassessed';
-        copy.append(node('small',label+' · '+fmt(item.stats.games_played)+' games','warning'));
+        copy.append(node('small',label,'warning'));
       }
     }
     if(match){
@@ -542,10 +573,10 @@ function setAccount(next){ switchCoachProfile(next); }
       if(match.teamTip)copy.append(node('p','Team fit · '+match.teamTip,'teamTip'));
     }else{
       const strong=parts?.assessment?.areas;
-      copy.append(node('p',fmt(item.stats.games_played)+' games · '+percent(winrate(item.stats))+' wins'));
+      copy.append(node('p','Personal win rate · '+percent(winrate(item.stats))));
       if(strong?.length)copy.append(node('p',strong.length+' performance '+(strong.length===1?'area ahead':'areas ahead')+' of the hero benchmark.'));
     }
-    if(item.adjustment&&(general?(chosen||side||enemies.length):item.level==='supported'))copy.append(adjustmentDetails(item));
+    if(item.adjustment)copy.append(adjustmentDetails(item));
     if(item.rates){
       const r=item.rates;
       const row=node('div','','delta');
@@ -664,6 +695,7 @@ function setAccount(next){ switchCoachProfile(next); }
       }
       else explain=lead+' is your usual #1 and fits this '+(chosen?'map':'mode')+' for '+picks[0].match.reason.toLowerCase()+'.';
     }
+    showHealth(picks);
     const heading=byId('resultsTitle');
     heading.textContent=prompt?'No profile loaded':general?'General picks':waiting?role+' picks':
       !chosen&&label?label+' · '+role:'Your '+role+' picks';
@@ -698,7 +730,7 @@ function setAccount(next){ switchCoachProfile(next); }
     if(!info.hidden&&format==='6v6')info.textContent+=' · 6v6 team uses standard benchmarks';
     if(chosen){
       const rated=picks.filter(p=>p.rates);
-      const state=!rated.length?'Map rates unavailable. Population adjustment is neutral.':
+      const state=!rated.length?'Map rates unavailable. These picks use the other available evidence.':
         (rated.length<picks.length?'Partial coverage. ':'')+(rated.some(p=>p.rates.limited)?'Match count or patch unverified. ':'')+'Population rates via OverFast.';
       info.textContent+=(hasSides(mode)?' · Whole map, both sides · ':' · Whole map · ')+state;
     }
@@ -719,7 +751,12 @@ function setAccount(next){ switchCoachProfile(next); }
     byId('lessAim').checked=personal;
     byId('lessAim').disabled=!Object.keys(data).length;
     byId('lessAim').parentNode.title=byId('lessAim').disabled?'Load a profile to use Less Aim':'Prefer less aim-intensive heroes when your results support the pick';
-    if(dialog.open)renderProviders();
+    renderProviders();
+    byId('dataDetails').replaceChildren(...Object.entries(modes).map(([key,label])=>{
+      const entry=data[key];
+      const info=entry?[entry.source,Number.isFinite(entry.at)?date(entry.at):'Unknown retrieval time']:['No profile data'];
+      return node('p',[label,...info,errors[key],careerErrors[key]].filter(Boolean).join(' · '));
+    }));
     const base=metaURL(active,roleRank(selectedRole));
     loadRates(chosen&&(generalRequested||Object.keys(data).length)?{base,url:base+'&map='+chosen.key,baseline:metaEntry(selectedRole)}:null);
     draw();

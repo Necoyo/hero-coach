@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#101b2c">
   <meta name="description" content="Choose an Overwatch map or mode to find the best fit among your Hero Coach picks.">
   <link rel="stylesheet" href="../assets/css/tool-banner.css?v=9427fa02046d">
-  <link rel="stylesheet" href="style.css?v=87d4aa24dd5d">
+  <link rel="stylesheet" href="style.css?v=32bdd81b11da">
   <link rel="stylesheet" href="/hero-coach/assets/tool-nav.css?v=1">
 <script src="/hero-coach/assets/tool-nav.js?v=2"></script>
 <script defer src="../assets/js/00-peer-profiles.js?v=4e9695b20ecc"></script>
@@ -18,13 +18,14 @@
 <script defer src="../assets/js/05-hero-details.js?v=ff3f0c0d9793"></script>
 <script defer src="../assets/js/06-data-sources.js?v=ffcabb3b0a7b"></script>
 <script defer src="../assets/js/08-progress-tracking.js?v=9ffd4ac349e4"></script>
+  <script defer src="../assets/js/coach-health.js?v=c330fe60f524"></script>
   <script defer src="update-data.js?v=188db5c5a7a2"></script>
   <script defer src="guide.js?v=eba56a3daddd"></script>
   <script defer src="match.js?v=2a13def64e9c"></script>
   <script defer src="evidence.js?v=866c26bdf201"></script>
   <script defer src="reviews.js?v=39f417ad6688"></script>
-  <script defer src="ranking.js?v=80cb6a268f74"></script>
-  <script defer src="page.js?v=c22dc14289cd"></script>
+  <script defer src="ranking.js?v=9f5427f9e28e"></script>
+  <script defer src="page.js?v=f79272b73b1f"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -47,6 +48,12 @@
     <symbol id="attack" viewBox="0 0 24 24"><path d="M4 13 12 5l8 8M4 20l8-8 8 8"/></symbol>
     <symbol id="defense" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v8"/></symbol>
     <symbol id="flashpoint" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
+    <symbol id="performanceIcon" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-7M16 5h5v5"/></symbol>
+    <symbol id="helpIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3v.1"/></symbol>
+    <symbol id="peerIcon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></symbol>
+    <symbol id="discoveryIcon" viewBox="0 0 24 24"><path d="m10 4 2.2 6.8L19 13l-6.8 2.2L10 22l-2.2-6.8L1 13l6.8-2.2ZM19 2v6m-3-3h6"/></symbol>
+    <symbol id="signalIcon" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="reloadIcon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 .5 6"/></symbol>
   </svg>
 <nav class="tool-nav" aria-label="Overwatch tools">
   <div class="tool-row">
@@ -82,7 +89,7 @@
           <p id="status"></p>
           <p id="privacyHelp" hidden><strong>Check that your profile is public</strong><br>Overwatch → Options → Social → Privacy → Career Profile Visibility → Public.</p>
         </div>
-        <button class="textAction" id="reconnect" aria-haspopup="dialog">Data and connection</button>
+        <button class="textAction" id="reconnect" aria-controls="connection">Data and connection</button>
       </div>
       <section id="browse" aria-labelledby="galleryTitle">
         <div class="sectionTitle">
@@ -154,22 +161,91 @@
           <div id="cautionHeroes"></div>
         </details>
       </section>
-      <details class="notes">
-        <summary>How Map Picks works</summary>
-        <p>Load a public profile to start with your Hero Coach ranking for Competitive and Quick Play. Your Coach index stays the same. If your role rank is unavailable, the default benchmark is Platinum. You can choose a different benchmark in Hero Coach.</p>
-        <p>For each of the three places, we start with your highest remaining Coach pick. A challenger needs a strong fit, at least as much ability coverage and an advantage that clears the personal gap by more than 0.1 points. A gap over 3 points keeps the personal pick ahead. Evidence, Less Aim, performance bands and Tank checks still apply.</p>
-        <p><strong>Map adjustment</strong> uses ability fit (40%), coaching and player opinions (25%), relative win rate (20%) and relative pick rate (15%). On Attack or Defense, the 40% splits into 30% for the map or section and 10% for the side. The adjustment ranges from −3 to +3. Clear restores your usual order.</p>
-        <p>Open Map adjustment for guide and player sources. GitHub checks public US and EU Blizzard forum posts, Maps &amp; Codes lineups and Hardstuck hero guides on a rotation. Only named tactical advice from Hardstuck counts. Win-rate lists are excluded. Forum votes expire after 180 days. Unclear advice stays out of the score. Missing, historical and conflicting views add no points. When none of the selected strengths match, a positive opinion needs a second source to earn a bonus.</p>
-        <p>Fit labels cover movement, range, height and objective control. Choose Show general picks to see recommendations without personal stats for the current map or mode. General picks use the map adjustment to break ties in ability fit. Regional trends and tournament appearances are background only.</p>
-        <p>Competitive rates compare the same hero here and across all maps. Unverified samples have half weight. Missing data adds zero. A clear negative win trend can prevent a switch. None of these numbers predicts your personal win rate.</p>
-        <p>Press / to search for a map. Use the up and down arrows to browse, left and right on a highlighted map to choose a side, and Enter to open it. On small screens, tap a hero in the top three for details.</p>
-        <p>On Escort and Hybrid, tap the preview for both sides or choose Attack or Defense directly. Each side changes the route priorities and sets two tasks. Matching both adds 0.50 points, one is neutral and missing both subtracts 0.50. These are coaching estimates. Only advice relevant to your side and section counts. Win and pick rates cover the whole map across both sides.</p>
-        <p>Choose up to four teammates in 5v5 or five in 6v6. Their heroes leave the available pool. A hero who already fits well can gain one fit point for covering a team need. The lineup highlights Dive, Brawl or Poke when at least two teammates share a style. Both formats use the same statistical benchmarks.</p>
-        <p>Add known enemies to check for pressure on your team. A matching response can use up to 5 percentage points of ability fit. These are tactical estimates based on abilities. You can mirror an enemy hero.</p>
-        <p>A clear favourite has a strong fit and a decisive personal comparison. A close call means less than half a point separates viable picks. Situational covers limited samples, missing comparisons, conflicting evidence or weaker fits. These labels describe the decision, not your odds of winning.</p>
-        <p>Use Copy setup link to reopen a selection in another browser. The link carries the map or mode, role, side, area, team size, teammates, enemies and Less Aim setting. Select the Map Picks logo to reset the match and keep your profile.</p>
-        <p id="updateStatus"></p>
-        <p><a href="https://overwatch.blizzard.com/en-us/news/patch-notes/live/">Blizzard patch notes</a> · <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard Hero Statistics</a> · <a href="https://overfast-api.tekrop.fr/">OverFast</a> · <a data-tool href="/hero-coach/">Hero Coach</a></p>
+      <details class="coach-help" id="mapHelp">
+        <summary><svg aria-hidden="true"><use href="#helpIcon"/></svg>How Map Picks works</summary>
+        <div class="pick-guide">
+          <div>
+            <h3><svg aria-hidden="true"><use href="#performanceIcon"/></svg>Your stats come first</h3>
+            <p>With a profile loaded, we start from your <a data-tool href="/hero-coach/">Hero Coach</a> ranking. A hero you play well can stay ahead even when another hero suits the map better.</p>
+          </div>
+          <div>
+            <h3><svg aria-hidden="true"><use href="#hybrid"/></svg>Map and side</h3>
+            <p>High ground, sightlines and tight corners change which abilities help most. Choose a section or side to focus on the next fight.</p>
+          </div>
+          <div>
+            <h3><svg aria-hidden="true"><use href="#peerIcon"/></svg>Team and enemies</h3>
+            <p>Add teammates to see who can fill a gap. Add enemies to see how your heroes can respond to threats like flankers or long-range damage.</p>
+          </div>
+          <div>
+            <h3><svg aria-hidden="true"><use href="#discoveryIcon"/></svg>Guides and trends</h3>
+            <p>We check tactical advice from guides and players alongside map win and pick rates. Open <strong>Why this pick?</strong> on a hero to see the available evidence.</p>
+          </div>
+        </div>
+        <div class="help-list">
+          <details><summary>Why is my top pick different from Hero Coach?</summary>
+            <p>When two heroes are close for you, a better fit for this fight can change their order. Your usual ranking stays the same in Hero Coach. Less Aim still favors forgiving heroes when your results support them.</p>
+          </details>
+          <details><summary>Can I get picks without a profile?</summary>
+            <p>Choose a map or mode, then select <strong>Show general picks</strong>. These use the map and your match setup without personal stats. Load a public profile to see your own picks instead.</p>
+          </details>
+          <details><summary>What changes on Attack or Defense?</summary>
+            <p>On Escort and Hybrid, choose a side directly on the map preview. Attack can favor getting through a choke while Defense can favor holding it. Choose Both for advice across sides. Use Section to focus on one part of the route.</p>
+            <p>Win and pick rates cover both sides across the whole map. Side-specific tips come from hero abilities and relevant tactical advice.</p>
+          </details>
+          <details><summary>How do teammates and enemies affect my picks?</summary>
+            <p>Use Team &amp; enemies to choose 5v5 or 6v6. Heroes taken by teammates leave your list. You can mirror an enemy hero. Matchups suggest ways to handle threats, and both formats use the same statistical benchmarks.</p>
+          </details>
+          <details><summary>What do the confidence labels mean?</summary>
+            <p><strong>Clear favourite</strong> means one hero stands out. <strong>Close call</strong> means another hero is a strong option too. <strong>Situational</strong> means the fit depends on the fight or the evidence is limited or mixed.</p>
+            <p>These labels describe the choice. Population win rates can’t predict your chance of winning.</p>
+          </details>
+          <details><summary>How do I switch maps or share a setup?</summary>
+            <p>Press <kbd>/</kbd> to search, ↑ or ↓ to browse, ← or → to choose a side, and Enter to select. On mobile, tap any of the top three portraits for details.</p>
+            <p>Copy setup link shares your match settings without your profile. Select the Map Picks logo to reset the match and keep your profile loaded.</p>
+          </details>
+        </div>
+      </details>
+      <details class="coach-help" id="connection">
+        <summary><svg aria-hidden="true"><use href="#signalIcon"/></svg>Data and connection
+          <span class="health-status" id="healthStatus" role="status" data-state="idle">No profile loaded</span>
+        </summary>
+        <div class="health-overview">
+          <div class="health-heading">
+            <div><strong id="healthTitle">Check your profile data</strong>
+              <p id="healthHint">Enter your BattleTag or choose a quick profile.</p>
+            </div>
+            <button type="button" class="health-action" id="healthAction"><svg aria-hidden="true"><use href="#person"/></svg><span>Load profile</span></button>
+          </div>
+          <dl id="healthRows" hidden></dl>
+          <small id="healthTime" hidden></small>
+          <div id="mapHealth" hidden>
+            <span class="health-status" id="mapRateHealth"></span>
+            <button type="button" id="retryRates" class="textAction" hidden>Retry map stats</button>
+          </div>
+        </div>
+        <div class="help-list">
+          <details><summary>Data sources</summary>
+            <p><strong>Personal stats</strong> come from public Blizzard profiles through <a href="https://owapi.eu/">OWAPI.EU</a> and <a href="https://overfast-api.tekrop.fr/">OverFast</a>. Hero Coach compares your results with public profiles and, for Competitive on PC, <a href="https://www.counterwatch.gg/stats/overwatch/tier-list?type=Ranked&amp;view=stats">Counterwatch</a> match averages when available.</p>
+            <p><strong>Map statistics</strong> compare each hero’s Competitive win and pick rates here with their rates across all maps. OverFast supplies <a href="https://overwatch.blizzard.com/en-us/rates/">Blizzard hero statistics</a>. If your role rank is unknown, Platinum is the default benchmark.</p>
+            <p><strong>Tactical advice</strong> includes community discussions, hero guides and map lineups. We check for new advice and <a href="https://overwatch.blizzard.com/en-us/news/patch-notes/live/">patch changes</a> regularly. Conflicting or outdated opinions are left out of the recommendation.</p>
+            <p id="sourceCheck"></p>
+          </details>
+          <details id="connectionAdvanced"><summary>Advanced connection settings</summary>
+            <label>Profile source<select id="profileProvider">
+              <option value="auto">Automatic · OWAPI.EU + OverFast</option>
+              <option value="eu">OWAPI.EU only</option>
+              <option value="overfast">OverFast only</option>
+            </select></label>
+            <p>Automatic checks both sources for missing or newer stats. Changing the source refreshes the current profile.</p>
+            <div class="health-diagnostics">
+              <p id="connectionStatus">Load a public profile to get personal picks.</p>
+              <div id="providerDiagnostics"></div>
+              <div id="dataDetails"></div>
+              <p id="updateStatus"></p>
+              <p id="storageNote"></p>
+            </div>
+          </details>
+        </div>
       </details>
       <footer>Fan-made tools by Necoyo <span>Overwatch and game artwork © Blizzard Entertainment</span></footer>
     </div>
@@ -193,7 +269,7 @@
   </dialog>
   <dialog id="profiles" aria-labelledby="dialogTitle">
     <div class="sectionTitle"><h2 id="dialogTitle">Player profile</h2><button id="close" aria-label="Close profiles">×</button></div>
-    <p>Shared with Hero Coach in this browser.</p>
+    <p>Your selected profile follows you to Hero Coach through the navigation links.</p>
     <div id="presets"></div>
     <form id="accountForm">
       <label class="tag">BattleTag<input id="tag" placeholder="Player#1234" required maxlength="45" pattern=".{2,32}#[0-9]{3,12}" autocomplete="off" title="Enter your complete BattleTag, including # and the number."></label>
@@ -201,14 +277,14 @@
       <label>Region<select id="region"><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia</option></select></label>
       <button class="action" type="submit">Load profile</button>
     </form>
-    <details id="connection"><summary>Data and connection</summary>
-      <label>Profile source<select id="profileProvider"><option value="auto">Automatic</option><option value="eu">OWAPI.EU</option><option value="overfast">OverFast</option></select></label>
-      <p id="connectionStatus">Load a public profile to get personal picks.</p>
-      <div id="providerDiagnostics"></div>
-      <p id="storageNote">Profile data is saved in this browser.</p><p id="historyStorage"></p>
+    <div class="profile-actions">
       <button type="button" id="refresh" class="more">Refresh current profile</button>
-    </details>
+      <button type="button" id="connectionShortcut" class="textAction" aria-controls="connection">Data and connection</button>
+    </div>
   </dialog>
+  <!-- The shared history writer auto-expands a surrounding disclosure on
+       storage failure. Map Picks shows the concise storageNote in diagnostics. -->
+  <span id="historyStorage" hidden></span>
   <noscript>Enable JavaScript to view Map Picks.</noscript>
 </body>
 </html>
