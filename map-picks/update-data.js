@@ -455,7 +455,7 @@ const mapUpdates={
       "since": "2026-12-18"
     }
   ],
-  "checked": "2026-12-20",
+  "checked": "2026-12-21",
   "unavailable": [],
   "newHeroes": [],
   "newMaps": [],
@@ -463,32 +463,32 @@ const mapUpdates={
   "changedKits": [],
   "research": {
     "report": {
-      "checked": "2026-12-20",
+      "checked": "2026-12-21",
       "maps": [
-        "busan",
-        "havana",
-        "neon-junction",
-        "rialto"
+        "circuit-royal",
+        "hollywood",
+        "nepal",
+        "route-66"
       ],
       "guides": 4,
       "searches": 8,
-      "posts": 223,
+      "posts": 212,
       "feed": 100,
       "unavailable": [],
       "regions": {
         "us": {
           "feed": 50,
-          "posts": 221,
+          "posts": 209,
           "searches": 4
         },
         "eu": {
           "feed": 50,
-          "posts": 2,
+          "posts": 3,
           "searches": 4
         }
       },
       "tactical": 45,
-      "heroGuides": 24,
+      "heroGuides": 21,
       "listed": 54
     },
     "lineups": {
@@ -645,6 +645,50 @@ const mapUpdates={
           "tracer",
           "winston"
         ]
+      },
+      "circuit-royal": {
+        "checked": "2026-12-21",
+        "picks": [
+          "ana",
+          "baptiste",
+          "orisa",
+          "sigma",
+          "sojourn",
+          "widowmaker"
+        ]
+      },
+      "hollywood": {
+        "checked": "2026-12-21",
+        "picks": [
+          "cassidy",
+          "lucio",
+          "reaper",
+          "reinhardt",
+          "zarya",
+          "zenyatta"
+        ]
+      },
+      "nepal": {
+        "checked": "2026-12-21",
+        "picks": [
+          "brigitte",
+          "cassidy",
+          "junker-queen",
+          "lucio",
+          "mei",
+          "ramattra"
+        ]
+      },
+      "route-66": {
+        "checked": "2026-12-21",
+        "picks": [
+          "ana",
+          "ashe",
+          "baptiste",
+          "orisa",
+          "sigma",
+          "widowmaker"
+        ]
       }
     },
     "heroGuides": {
@@ -686,12 +730,12 @@ const mapUpdates={
       },
       "anran": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "ashe": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "baptiste": {
@@ -720,7 +764,7 @@ const mapUpdates={
       },
       "bastion": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "brigitte": {
@@ -770,17 +814,17 @@ const mapUpdates={
       },
       "domina": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "doomfist": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "dva": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": [
           [
             "dorado",
@@ -875,17 +919,17 @@ const mapUpdates={
       },
       "junker-queen": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "junkrat": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "juno": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": [
           [
             "circuit-royal",
@@ -926,7 +970,7 @@ const mapUpdates={
       },
       "lifeweaver": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-21",
         "entries": []
       },
       "lucio": {
@@ -970,7 +1014,7 @@ const mapUpdates={
       },
       "mizuki": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "moira": {
@@ -1005,7 +1049,7 @@ const mapUpdates={
       },
       "orisa": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-21",
         "entries": [
           [
             "havana",
@@ -1029,7 +1073,7 @@ const mapUpdates={
       },
       "pharah": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "ramattra": {
@@ -1044,7 +1088,7 @@ const mapUpdates={
       },
       "reinhardt": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": [
           [
             "numbani",
@@ -1068,7 +1112,7 @@ const mapUpdates={
       },
       "roadhog": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "shion": {
@@ -1078,7 +1122,7 @@ const mapUpdates={
       },
       "sierra": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "sigma": {
@@ -1098,7 +1142,7 @@ const mapUpdates={
       },
       "sombra": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "symmetra": {
@@ -1108,12 +1152,12 @@ const mapUpdates={
       },
       "torbjorn": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "tracer": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": [
           [
             "circuit-royal",
@@ -1160,7 +1204,7 @@ const mapUpdates={
       },
       "widowmaker": {
         "version": 2,
-        "checked": "2026-12-20",
+        "checked": "2026-12-21",
         "entries": []
       },
       "winston": {
@@ -1193,7 +1237,7 @@ const mapUpdates={
       },
       "zarya": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-21",
         "entries": []
       },
       "zenyatta": {
@@ -1216,7 +1260,11 @@ const mapUpdates={
       "busan": "2026-12-20",
       "havana": "2026-12-20",
       "neon-junction": "2026-12-20",
-      "rialto": "2026-12-20"
+      "rialto": "2026-12-20",
+      "circuit-royal": "2026-12-21",
+      "hollywood": "2026-12-21",
+      "nepal": "2026-12-21",
+      "route-66": "2026-12-21"
     },
     "euSearched": {
       "antarctic-peninsula": "2026-12-18",
@@ -1232,7 +1280,11 @@ const mapUpdates={
       "busan": "2026-12-20",
       "havana": "2026-12-20",
       "neon-junction": "2026-12-20",
-      "rialto": "2026-12-20"
+      "rialto": "2026-12-20",
+      "circuit-royal": "2026-12-21",
+      "hollywood": "2026-12-21",
+      "nepal": "2026-12-21",
+      "route-66": "2026-12-21"
     },
     "posts": [
       {
