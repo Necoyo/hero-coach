@@ -455,7 +455,7 @@ const mapUpdates={
       "since": "2026-12-18"
     }
   ],
-  "checked": "2026-12-22",
+  "checked": "2026-12-23",
   "unavailable": [],
   "newHeroes": [],
   "newMaps": [],
@@ -463,22 +463,22 @@ const mapUpdates={
   "changedKits": [],
   "research": {
     "report": {
-      "checked": "2026-12-22",
+      "checked": "2026-12-23",
       "maps": [
-        "colosseo",
-        "ilios",
-        "new-junk-city",
-        "runasapi"
+        "dorado",
+        "junkertown",
+        "new-queen-street",
+        "samoa"
       ],
       "guides": 4,
       "searches": 8,
-      "posts": 182,
+      "posts": 211,
       "feed": 100,
       "unavailable": [],
       "regions": {
         "us": {
           "feed": 50,
-          "posts": 182,
+          "posts": 211,
           "searches": 4
         },
         "eu": {
@@ -733,6 +733,50 @@ const mapUpdates={
           "reaper",
           "reinhardt"
         ]
+      },
+      "dorado": {
+        "checked": "2026-12-23",
+        "picks": [
+          "dva",
+          "genji",
+          "juno",
+          "lucio",
+          "tracer",
+          "winston"
+        ]
+      },
+      "junkertown": {
+        "checked": "2026-12-23",
+        "picks": [
+          "ana",
+          "ashe",
+          "baptiste",
+          "orisa",
+          "sigma",
+          "widowmaker"
+        ]
+      },
+      "new-queen-street": {
+        "checked": "2026-12-23",
+        "picks": [
+          "brigitte",
+          "junker-queen",
+          "lucio",
+          "mei",
+          "reaper",
+          "reinhardt"
+        ]
+      },
+      "samoa": {
+        "checked": "2026-12-23",
+        "picks": [
+          "dva",
+          "genji",
+          "kiriko",
+          "lucio",
+          "tracer",
+          "winston"
+        ]
       }
     },
     "heroGuides": {
@@ -774,12 +818,12 @@ const mapUpdates={
       },
       "anran": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "ashe": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "baptiste": {
@@ -808,7 +852,7 @@ const mapUpdates={
       },
       "bastion": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "brigitte": {
@@ -843,7 +887,7 @@ const mapUpdates={
       },
       "cassidy": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": []
       },
       "dmon": {
@@ -858,17 +902,17 @@ const mapUpdates={
       },
       "domina": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "doomfist": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "dva": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": [
           [
             "dorado",
@@ -909,7 +953,7 @@ const mapUpdates={
       },
       "emre": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": []
       },
       "freja": {
@@ -958,22 +1002,22 @@ const mapUpdates={
       },
       "jetpack-cat": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": []
       },
       "junker-queen": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "junkrat": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "juno": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": [
           [
             "circuit-royal",
@@ -1043,7 +1087,7 @@ const mapUpdates={
       },
       "mauga": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": []
       },
       "mei": {
@@ -1058,7 +1102,7 @@ const mapUpdates={
       },
       "mizuki": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "moira": {
@@ -1117,12 +1161,12 @@ const mapUpdates={
       },
       "pharah": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "ramattra": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": []
       },
       "reaper": {
@@ -1132,7 +1176,7 @@ const mapUpdates={
       },
       "reinhardt": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": [
           [
             "numbani",
@@ -1156,7 +1200,7 @@ const mapUpdates={
       },
       "roadhog": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "shion": {
@@ -1166,7 +1210,7 @@ const mapUpdates={
       },
       "sierra": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "sigma": {
@@ -1176,7 +1220,7 @@ const mapUpdates={
       },
       "sojourn": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": []
       },
       "soldier-76": {
@@ -1186,7 +1230,7 @@ const mapUpdates={
       },
       "sombra": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "symmetra": {
@@ -1196,12 +1240,12 @@ const mapUpdates={
       },
       "torbjorn": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "tracer": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": [
           [
             "circuit-royal",
@@ -1230,7 +1274,7 @@ const mapUpdates={
       },
       "venture": {
         "version": 2,
-        "checked": "2026-12-18",
+        "checked": "2026-12-23",
         "entries": [
           [
             "blizzard-world",
@@ -1248,7 +1292,7 @@ const mapUpdates={
       },
       "widowmaker": {
         "version": 2,
-        "checked": "2026-12-22",
+        "checked": "2026-12-23",
         "entries": []
       },
       "winston": {
@@ -1312,7 +1356,11 @@ const mapUpdates={
       "colosseo": "2026-12-22",
       "ilios": "2026-12-22",
       "new-junk-city": "2026-12-22",
-      "runasapi": "2026-12-22"
+      "runasapi": "2026-12-22",
+      "dorado": "2026-12-23",
+      "junkertown": "2026-12-23",
+      "new-queen-street": "2026-12-23",
+      "samoa": "2026-12-23"
     },
     "euSearched": {
       "antarctic-peninsula": "2026-12-18",
@@ -1336,7 +1384,11 @@ const mapUpdates={
       "colosseo": "2026-12-22",
       "ilios": "2026-12-22",
       "new-junk-city": "2026-12-22",
-      "runasapi": "2026-12-22"
+      "runasapi": "2026-12-22",
+      "dorado": "2026-12-23",
+      "junkertown": "2026-12-23",
+      "new-queen-street": "2026-12-23",
+      "samoa": "2026-12-23"
     },
     "posts": [
       {
