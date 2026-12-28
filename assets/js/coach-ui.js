@@ -739,16 +739,15 @@ async function loadPersonal(token,signal){
   }
   // OWAPI.EU can provide career stats and role ratings separately. In automatic
   // mode, merge OverFast's summary to fill any missing role-specific rank.
+  let ranksCheck;
   if(profileProvider==='auto'&&freshProfile&&!roleSummaryAttempted){
     notice("Comparing public profile sources…");
-    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary',loaded=await loadProfile(url,token,next,signal);
-    if(token!==generation)return;
-    diagnostics.push({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks merged.":"Role ranks could not be refreshed; available profile ranks were kept."});
+    const url='https://overfast-api.tekrop.fr/players/'+encodeURIComponent(account.player)+'/summary';
+    ranksCheck=loadProfile(url,token,next,signal).then(loaded=>({name:"OverFast · role ranks",url,ok:loaded,message:loaded?"Profile and role ranks merged.":"Role ranks could not be refreshed; available profile ranks were kept."}));
   }
-  if(profileProvider==='auto')for(const mode of Object.keys(modes)){
-    if(token!==generation)return;
+  const comparisons=profileProvider==='auto'?Object.keys(modes).map(async mode=>{
     const primary=next.data[mode];
-    if(primary?.source!=='OWAPI.EU' || next.errors[mode])continue;
+    if(primary?.source!=='OWAPI.EU' || next.errors[mode])return;
     const url=endpoint(mode);
     try{const alternate=await request(url,signal);if(token!==generation)return;
       if(!valid(alternate))throw new Error("No usable alternative stats.");
@@ -756,10 +755,12 @@ async function loadPersonal(token,signal){
       const advanced=advancesProfileCounters(old,newer);
       if(advanced){next.data[mode]={stats:alternate,source:'OverFast',at:Date.now(),url};delete next.career[mode];}
       const reason=newer.games_played>old.games_played?"More games reported. Used OverFast.":"More playtime reported. Used OverFast.";
-      diagnostics.push({name:'OverFast · '+modes[mode],url,ok:true,message:advanced?reason:"No advance in comparable counters. Kept OWAPI.EU."});
-    }catch(error){diagnostics.push({name:"OverFast · comparison "+modes[mode],url,ok:false,message:errorText(error)});}
-  }
+      return {name:'OverFast · '+modes[mode],url,ok:true,message:advanced?reason:"No advance in comparable counters. Kept OWAPI.EU."};
+    }catch(error){return {name:"OverFast · comparison "+modes[mode],url,ok:false,message:errorText(error)};}
+  }):[];
+  const checked=await Promise.all([ranksCheck,...comparisons]);
   if(token!==generation)return;
+  diagnostics.push(...checked.filter(Boolean));
   ({data,career,errors,profile}=next);
   profileError=!freshProfile;
   providerDiagnostics=diagnostics;
@@ -1022,10 +1023,11 @@ function pickReadiness(){
   if(!hasProfile)return {hold:true,text:Object.keys(errors).length?'Picks unavailable · See Data and connection for the profile error.':'Load a public profile to see your hero picks.'};
   if(referencePending.has(key)||batch?.state==='loading'||batch?.partial)
     return {hold:true,text:'Profile loaded · Comparing your heroes with peers before ranking your picks…'};
-  if(busy||['support','damage','tank'].some(role=>pendingMeta.has(metaKey(active,roleRank(role)))))
+  if(busy||(typeof waitForCoachMeta!=='function'&&['support','damage','tank'].some(role=>pendingMeta.has(metaKey(active,roleRank(role))))))
     return {hold:true,text:'Updating profile and rank stats before ranking your picks…'};
   if(Object.keys(modes).every(mode=>errors[mode]))return {text:'Saved profile · The refresh failed. Picks use the last available stats.'};
   if(batch?.state!=='ready')return {text:'Peer check unavailable · Picks use the data on hand. Refresh to retry.'};
+  if(pendingMeta.size)return {text:'Rank win rates are updating. Picks may change.'};
   if(kitsLoading)return {text:personal?'Peer check complete · Less Aim picks may change as hero abilities update.':'Top three ready · Checking hero abilities for trial picks.'};
   return {text:''};
 }
@@ -1082,7 +1084,7 @@ function errorText(error) {
   if (error instanceof TypeError) return "Dashboard data error: " + (error.message || "an unexpected value could not be processed") + ". Reload the page; this is not a confirmed network failure.";
   return error.message || "An unexpected dashboard error occurred.";
 }
-async function loadMeta(force = false,division = roleRank()) {
+async function loadMeta(force = false,division = roleRank(),background = false) {
   const key = metaKey(active,division);
   if (pendingMeta.has(key)) return pendingMeta.get(key);
   if (!force && metaCache[key] && Date.now() - metaCache[key].at < 3600000) return;
@@ -1097,20 +1099,20 @@ async function loadMeta(force = false,division = roleRank()) {
     finally {
       pendingMeta.delete(key);
       persist();
-      render();
+      if(!background)render();
     }
   })();
   pendingMeta.set(key,task);
-  renderAdvice();
+  if(!background)renderAdvice();
   return task;
 }
 
-async function loadAllMeta(force = false,token = generation) {
+async function loadAllMeta(force = false,token = generation,background = false) {
   const divisions = [...new Set(["support","damage","tank"].map(roleRank).concat(["support","damage","tank"].map(goalFor)))];
   // Sequential requests stay within the public instance's burst limit.
   for (const division of divisions) {
     if (token !== generation) return;
-    await loadMeta(force,division);
+    await loadMeta(force,division,background);
   }
 }
 async function loadCareer(mode,token,signal) {
@@ -1178,11 +1180,12 @@ async function refresh({checkSite = false,nextAccount = account} = {}) {
       setAccount(nextAccount);
       token = generation;
     }
+    const coach = typeof prepareCoachScore === 'function';
+    if (coach) prepareCoachScore(account.platform);
     notice(checkSite?"Checking for a site update…":"Starting profile refresh…");
     for (const id of ["refresh","file","profileProvider"]) if(byId(id))byId(id).disabled=true;
     if (switching) render(); else renderAdvice();
-    if (checkSite && await reloadUpdatedSite(signal)) return;
-    if (token !== generation) return;
+    const siteUpdate = checkSite ? reloadUpdatedSite(signal) : false;
     captureProgress();
     refreshStage = "loading the profile sources";
     // The catalog has a complete local fallback. Refresh it in the background so
@@ -1190,8 +1193,8 @@ async function refresh({checkSite = false,nextAccount = account} = {}) {
     void loadCatalog().then(() => {
       if (token === generation && !busy) render();
     }).catch(error => console.warn("Could not update the hero list", error));
-    await loadPersonal(token,signal);
-    if(token!==generation)return;
+    const [updated] = await Promise.all([siteUpdate,loadPersonal(token,signal)]);
+    if(updated||token!==generation)return;
     if (Object.keys(errors).length === Object.keys(modes).length) {
       render();
       const cached = Object.keys(data).length ? " Previously loaded stats remain visible." : "";
@@ -1203,7 +1206,12 @@ async function refresh({checkSite = false,nextAccount = account} = {}) {
     render();
     queueReferences();
     refreshStage = "refreshing rank and meta data";
-    await Promise.all([loadAllMeta(true,token), ...Object.keys(modes).filter(mode=>data[mode]?.source === "OverFast" && !errors[mode]).map(mode=>loadCareer(mode,token,signal))]);
+    const metaRefresh=loadAllMeta(true,token,coach);
+    if(coach)void metaRefresh.then(()=>{
+      if(token===generation&&!busy)render();
+    }).catch(error=>console.warn('Could not render updated rank win rates',error));
+    const detailed=Object.keys(modes).filter(mode=>data[mode]?.source === "OverFast" && !errors[mode]).map(mode=>loadCareer(mode,token,signal));
+    await Promise.all([coach?waitForCoachMeta(metaRefresh):metaRefresh,...detailed]);
     if (token !== generation) return;
     captureProgress();
     queueReferences();
@@ -1398,7 +1406,20 @@ function scoreFailure(target,message,retry){
 
 ;
 const coachRequest=makeRequest(),detailRequest=makeRequest();
-let currentReport=null, initialRoster=null;
+let currentReport=null, initialRoster=null, reportGeneration, scoreWarmup;
+function prepareCoachScore(platform){
+  if(!account.player)return;
+  void loadCounterwatch(platform);
+  if(scoreWarmup||!scoreEndpoint.startsWith('https://'))return;
+  const url=new URL('/health',scoreEndpoint);
+  scoreWarmup=fetch(url,{mode:'no-cors',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(70000)})
+    .catch(()=>{}).finally(()=>{scoreWarmup=null;});
+}
+function waitForCoachMeta(refresh){
+  let timer;
+  const headStart=new Promise(resolve=>{timer=setTimeout(resolve,2000);});
+  return Promise.race([refresh,headStart]).finally(()=>clearTimeout(timer));
+}
 function renderAimHeroList(){
   const target=byId('aimHeroTiers');
   if(target&&currentReport)target.replaceChildren(...currentReport.parts.aimHeroTiers.map(displayNode));
@@ -1440,18 +1461,26 @@ function renderRoster(){
   }
 }
 function requestBoard(board,status,readiness){
-  if(readiness.hold){coachRequest.reset();detailRequest.reset();initialRoster=null}
-  initialRoster??={role:selectedRole,hero:selectedHero};
+  if(reportGeneration!==generation){
+    coachRequest.reset();detailRequest.reset();initialRoster=null;currentReport=null;
+    board.replaceChildren();renderProfileRoleAdvice(null);
+    reportGeneration=generation;
+  }
+  if(!readiness.hold)initialRoster??={role:selectedRole,hero:selectedHero};
   const report=readiness.hold?null:coachRequest({tool:'coach',...initialRoster,state:scoreInput()},render);
-  currentReport=report?.parts?report:null;
-  if(!currentReport){
-    detailRequest.reset();
-    board.replaceChildren();renderProfileRoleAdvice(null);renderRoster();
-    board.setAttribute('aria-busy',String(!readiness.hold&&!report));
-    if(report?.error)scoreFailure(status,report.error,()=>{coachRequest.reset();render()});
-    else if(!readiness.hold)status.textContent='Comparing your heroes…';
+  board.setAttribute('aria-busy',String(Boolean(!report&&(!readiness.hold||busy))));
+  if(!report?.parts){
+    if(!currentReport)renderRoster();
+    if(report?.error){
+      const message=currentReport?report.error+' Showing your last picks.':report.error;
+      scoreFailure(status,message,()=>{coachRequest.reset();render()});
+    }else if(!readiness.hold){
+      status.textContent=currentReport?'Updating your hero picks…':'Ranking your heroes…';
+    }
     return;
   }
+  if(currentReport===report)return;
+  currentReport=report;
   const label={support:'Support',damage:'DPS',tank:'Tank'};
   const role=k=>k?{role:k,label:label[k]}:null;
   renderProfileRoleAdvice({strongest:role(report.summary?.strongest),queue:role(report.summary?.queue)});
