@@ -796,6 +796,8 @@ async function loadKits(){
   if(kitsLoading)return;
   const needed=catalog.filter(hero=>!heroKits[hero.key]||Date.now()-heroKits[hero.key].at>=86400000);
   if(!needed.length)return;
+  // Keep the scoring input stable while individual descriptions arrive.
+  const updated=Object.create(null);
   kitsLoading=true;kitError='';renderAdvice();let failures=0;
   try{
     for(const hero of needed){
@@ -803,12 +805,12 @@ async function loadKits(){
         const result=await request('https://overfast-api.tekrop.fr/heroes/'+encodeURIComponent(hero.key)+'?locale=en-us');
         const entry={abilities:result.abilities,at:Date.now()};
         if(!validKit(entry))throw new Error("No usable hero description.");
-        heroKits[hero.key]={abilities:entry.abilities.map(a=>({name:a.name,description:a.description})),at:entry.at};
+        updated[hero.key]={abilities:entry.abilities.map(a=>({name:a.name,description:a.description})),at:entry.at};
       }catch(error){failures++;kitError="Some mechanics could not be refreshed. "+errorText(error);if(failures>=3)break;}
       // Respect the public endpoint's rate limit, including for the first full catalog load.
       await new Promise(resolve=>setTimeout(resolve,400));
     }
-  }finally{kitsLoading=false;persist();render();}
+  }finally{restoreKits(updated);kitsLoading=false;persist();render();}
 }
 
 let playerPreferences = {}; // Legacy import compatibility only; never contributes to scoring.
